@@ -22,12 +22,14 @@
     bw: {
       ink: '#000000', ghost: '#c4c4c4', prev: '#cdcdcd', accent: '#1a1a1a', arrow: '#555555', rose: '#444444',
       rule: '#9a9a9a', ruleDark: '#4a4a4a', band: '#f3f3f3', slant: '#dddddd',
-      label: '#4a4a4a', faint: '#858585', hair: '#c8c8c8', card: '#f3f3f3', zebra: '#f6f6f6'
+      label: '#4a4a4a', faint: '#858585', hair: '#c8c8c8', card: '#f3f3f3', zebra: '',
+      bandEnds: 7   // shade only a short tab at each end of the x-height band
     },
     color: {
       ink: '#1c1726', ghost: '#f2b3c3', prev: '#cbc5d9', accent: '#3d2c9f', arrow: '#3d2c9f', rose: '#b4405f',
       rule: '#8da0be', ruleDark: '#46587a', band: '#f0f2f8', slant: '#d6dde9',
-      label: '#57546a', faint: '#8b8898', hair: '#c9cbd6', card: '#f4f4f8', zebra: '#f7f7fa'
+      label: '#57546a', faint: '#8b8898', hair: '#c9cbd6', card: '#f4f4f8', zebra: '#f7f7fa',
+      bandEnds: 0
     }
   };
   let C = PALETTES.bw;
@@ -37,7 +39,10 @@
   };
   const SETS = {
     af: ['a–f', 'abcdef'], lc: ['a–z', 'abcdefghijklmnopqrstuvwxyz'],
-    uc: ['A–Z', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'], num: ['0–9', '0123456789'], custom: ['Custom', '']
+    uc: ['A–Z', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'], num: ['0–9', '0123456789'],
+    sym: ['symbols', '.,\'"!?:;-–—()/+=#%$'],
+    all: ['a–z, A–Z, 0–9 and symbols', 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,\'"!?:;-–—()/+=#%$'],
+    custom: ['Custom', '']
   };
   const VIEWS = ['paper', 'strokes', 'letters', 'order', 'words', 'study'];
   const VIEW_NAMES = { paper: 'Ruled paper', strokes: 'Basic strokes and drills', letters: 'Letter sheets', order: 'Stroke order', words: 'Words', study: 'Random quote' };
@@ -45,7 +50,7 @@
     view: 'letters', pen: 2, paper: 'letter', orient: 'portrait', slant: 7, set: 'af', custom: 'gjy',
     coll: 'pangrams', quote: '0', layout: 'copy', text: 'Anyone can learn calligraphy.', angle: 45,
     ink: 'bw', studyColl: 'everything', studyPick: '', strokesShow: 'each',
-    wscale: 1, track: 0, wordsp: 3.8
+    wscale: 1, track: 0, wordsp: 3.8, arrange: 'group', combos: 'both'
   };
 
   /* ---------------- small helpers ---------------- */
@@ -206,7 +211,9 @@
   function ruling(x0, x1, top, u, o) {
     o = o || {};
     const t = tanS(), yA = top, yW = top + ZONE.asc * u, yB = yW + ZONE.x * u, yD = yB + ZONE.desc * u;
-    let s = '<rect x="' + r2(x0) + '" y="' + r2(yW) + '" width="' + r2(x1 - x0) + '" height="' + r2(ZONE.x * u) + '" fill="' + C.band + '"/>';
+    const band = (bx, bw) => '<rect x="' + r2(bx) + '" y="' + r2(yW) + '" width="' + r2(bw) + '" height="' + r2(ZONE.x * u) + '" fill="' + C.band + '"/>';
+    const ends = C.bandEnds && x1 - x0 > 4 * C.bandEnds ? C.bandEnds : 0;
+    let s = ends ? band(x0, ends) + band(x1 - ends, ends) : band(x0, x1 - x0);
     if (o.slant !== false) {
       const step = 6 * u, lo = ZONE.desc * u * t, hi = 9 * u * t;
       for (let bx = x0 + lo + step * 0.5; bx + hi <= x1; bx += step) s += line(bx - lo, yD, bx + hi, yA, C.slant, 0.18);
@@ -351,12 +358,13 @@
   }
   const unitWidth = un => un.reduce((a, w) => a + textWidth(w), 0) + WORD_GAP * (un.length - 1);
   /* word lists: whole names (never split) run along each line */
-  function wrapUnits(units, room) {
+  function wrapUnits(units, room, gap) {
     const lines = []; let cur = [], used = 0;
+    gap = gap || ITEM_GAP;
     units.forEach(un => {
       const w = unitWidth(un);
-      if (cur.length && used + ITEM_GAP + w > room) { lines.push(cur); cur = []; used = 0; }
-      if (cur.length) { cur.push(ITEM_GAP); used += ITEM_GAP; }
+      if (cur.length && used + gap + w > room) { lines.push(cur); cur = []; used = 0; }
+      if (cur.length) { cur.push(gap); used += gap; }
       un.forEach(x => cur.push(x)); used += w;
     });
     if (cur.length) lines.push(cur);
@@ -592,36 +600,120 @@
     return out.join('');
   }
 
+  /* ---------------- stroke order: grouped families, stroke names spelled out, then combination practice ---------------- */
+  const KIND_PLURAL = { lc: 'Lowercase', uc: 'Capitals', num: 'Numerals', punct: 'Symbols' };
+  const KIND_ORDER = ['lc', 'uc', 'num', 'punct'];
+  /* letters grouped by the stroke they start with (within lowercase, capitals, numerals, symbols) */
+  function orderGroups(chars, arrange) {
+    const list = [...chars].filter(c => KIT.glyphs[c]), out = [];
+    if (arrange !== 'group') {
+      KIND_ORDER.forEach(k => {
+        const of = list.filter(c => kindOf(c) === k);
+        if (of.length) out.push({ title: '', label: KIND_PLURAL[k] + ': ' + of.join(' '), chars: of });
+      });
+      return out;
+    }
+    KIND_ORDER.forEach(k => {
+      const byFirst = new Map();
+      list.filter(c => kindOf(c) === k).forEach(c => {
+        const f = KIT.glyphs[c].s[0][0];
+        if (!byFirst.has(f)) byFirst.set(f, []);
+        byFirst.get(f).push(c);
+      });
+      [...byFirst.keys()].sort((a, b) => a - b).forEach(f => {
+        const title = KIND_PLURAL[k] + ' that start with stroke ' + f + ', ' + KIT.strokes[f].name.toLowerCase();
+        out.push({ title: title, label: title + ': ' + byFirst.get(f).join(' '), chars: byFirst.get(f) });
+      });
+    });
+    return out;
+  }
   function sheetsOrder(chars) {
-    const P = paper(), x0 = M.l, x1 = P.w - M.r, u = 1.3, rowH = 13 * u + 5.2, labelW = 33, cols = 5;
-    const cw = (x1 - x0 - labelW) / cols, list = [...chars].filter(c => KIT.glyphs[c]), out = [];
+    const P = paper(), x0 = M.l, x1 = P.w - M.r, u = 1.3, capH = 3.4, rowH = 13 * u + 4.6 + capH, labelW = 33, cols = 5, bandH = 7;
+    const cw = (x1 - x0 - labelW) / cols, out = [], groups = orderGroups(chars, S.arrange);
+    const items = [];
+    groups.forEach(gr => { if (gr.title) items.push({ band: gr }); gr.chars.forEach(c => items.push({ ch: c })); });
     let i = 0;
-    while (i < list.length) {
+    while (i < items.length) {
       const sh = Sheet('Stroke order');
-      let y = header(sh, 'Stroke order', 'Grey: strokes already made. Black: the stroke to make now. Dot: where the nib starts. Arrow: which way to pull. Chip: stroke number on the card.');
+      let y = header(sh, 'Stroke order', 'Grey: strokes done. Black: the next stroke. Dot: start. Arrow: direction. Square: stroke number on the card. Under each step: the stroke by name.');
       ['Letter', 'Step 1', 'Step 2', 'Step 3', 'Step 4', 'Finished'].forEach((h, k) => {
         const hx = k === 0 ? x0 : x0 + labelW + (k - 1) * cw + cw / 2;
         sh.add(txt(hx, y + 2.2, h.toUpperCase(), 2.1, C.label, { weight: 600, ls: 0.3, anchor: k === 0 ? 'start' : 'middle' }));
       });
       y += 4.5;
-      const perPage = Math.max(1, Math.floor((P.h - M.b - y) / rowH));
-      for (let r = 0; r < perPage && i < list.length; r++, i++) {
-        const ch = list[i], g = KIT.glyphs[ch], ry = y + r * rowH;
-        if (r % 2 === 0) sh.add('<rect x="' + r2(x0) + '" y="' + r2(ry) + '" width="' + r2(x1 - x0) + '" height="' + r2(rowH) + '" fill="' + C.zebra + '"/>');
-        sh.add(txt(x0 + 2, ry + rowH / 2 + 3, ch, 9, C.ink, { font: F.disp, italic: true, weight: 500 }));
+      const bottom = P.h - M.b; let r = 0;
+      while (i < items.length) {
+        const it = items[i];
+        if (it.band) {
+          if (y + bandH + rowH > bottom) break;                  // never strand a group title at the foot of a page
+          sh.add(line(x0, y + 0.4, x1, y + 0.4, C.ruleDark, 0.35));
+          sh.add(txt(x0, y + 4.6, it.band.title, 2.9, C.ink, { weight: 600 }));
+          sh.add(txt(x1, y + 4.6, it.band.chars.join('  '), 3.2, C.label, { anchor: 'end', font: F.disp, italic: true }));
+          y += bandH; i++; r = 0; continue;
+        }
+        if (y + rowH > bottom) break;
+        const ch = it.ch, g = KIT.glyphs[ch];
+        if (C.zebra && r % 2 === 0) sh.add('<rect x="' + r2(x0) + '" y="' + r2(y) + '" width="' + r2(x1 - x0) + '" height="' + r2(rowH) + '" fill="' + C.zebra + '"/>');
+        else if (!C.zebra) sh.add(line(x0, y + rowH, x1, y + rowH, C.hair, 0.2));
+        sh.add(txt(x0 + 2, y + rowH / 2 + 2.4, ch, 9, C.ink, { font: F.disp, italic: true, weight: 500 }));
         let cx = x0 + 12;
-        g.s.forEach(st => { sh.add(chip(st[0], cx, ry + rowH / 2 - 1.7, 3.4)); cx += chipW(st[0], 3.4) + 0.8; });
+        g.s.forEach(st => { sh.add(chip(st[0], cx, y + rowH / 2 - 2.6, 3.4)); cx += chipW(st[0], 3.4) + 0.8; });
         const steps = g.s.length;
         for (let k = 0; k < cols; k++) {
           const isFinal = k === cols - 1, j = isFinal ? steps : k;
           if (!isFinal && k >= steps) continue;
-          sh.add(stepCell(g, j, x0 + labelW + k * cw + 1, ry + 2.6, u, cw - 2, ch));
+          const cx0 = x0 + labelW + k * cw + 1;
+          sh.add(stepCell(g, j, cx0, y + 2.2, u, cw - 2, ch));
+          const cap = isFinal ? 'finished' : KIT.strokes[g.s[j][0]].name;
+          sh.add(txt(cx0 + (cw - 2) / 2, y + 2.2 + 13 * u + 2.9, (isFinal ? '' : (k + 1) + '. ') + cap, 2.1, isFinal ? C.faint : C.label, { anchor: 'middle' }));
         }
+        y += rowH; i++; r++;
       }
+      out.push(sh.html());
+    }
+    if (S.combos !== 'none') out.push(sheetsCombos(S.arrange === 'group' ? groups : orderGroups(chars, 'alpha')));
+    return out.join('');
+  }
+
+  /* combination practice: every pair within a small group (aa ab ac ...), or n-letter-n for big ones, then words */
+  const SYMBOL_LINES = ['Yes! No? Maybe.', 'Note: one; two, three.', 'It\'s "fine" (mostly).', 'well-known 1-2 and/or',
+    '2 + 2 = 4', 'Rule #1: 100% effort', 'Price: $5', 'wait — what?', '1–9 a/b'];
+  function comboContent(cs) {
+    const all = k => cs.every(c => kindOf(c) === k), uniq = a => [...new Set(a)];
+    if (all('lc')) {
+      const pairs = cs.length <= 8 ? cs.flatMap(a => cs.map(b => a + b)) : cs.map(c => 'n' + c + 'n');
+      let words = KIT.wordList.filter(w => [...w].every(c => cs.includes(c)));
+      if (words.length < 6) words = uniq(words.concat(cs.flatMap(c => KIT.words[c] || [])));
+      return { pairs: pairs, words: words.slice(0, 30) };
+    }
+    if (all('uc')) return { pairs: cs.map(c => c + 'n'), words: uniq(cs.flatMap(c => KIT.words[c] || [])).slice(0, 30) };
+    if (all('num')) return { pairs: cs.length <= 10 ? cs.flatMap(a => cs.map(b => a + b)) : cs, words: uniq(cs.flatMap(c => KIT.words[c] || [])).slice(0, 30) };
+    return { pairs: [], words: SYMBOL_LINES.filter(l => cs.some(c => l.includes(c))) };
+  }
+  function sheetsCombos(groups) {
+    const u = S.pen, g = rowGeometry(u), room = (g.end - g.x) / u, tasks = [];
+    groups.forEach(gr => {
+      const c = comboContent(gr.chars);
+      let first = true;
+      const push = lines => lines.forEach(ln => { tasks.push({ words: ln, by: '' }); tasks.push({ words: null, by: first ? gr.label : '' }); first = false; });
+      if (c.pairs.length) push(wrapUnits(c.pairs.map(p => [p]), room, WORD_GAP * 1.4));
+      if (c.words.length) {
+        const units = c.words.map(w => normalize(w).split(' '));
+        push(all_symbols(gr.chars) ? wrapUnits(units, room) : wrapWords(c.words, room, room));
+      }
+    });
+    if (!tasks.length) return '';
+    const out = [], st = { i: 0 };
+    for (let p = 0; p < 60 && st.i < tasks.length; p++) {
+      const sh = Sheet('Combination practice');
+      const rows = writingRows(sh, header(sh, 'Combination practice', 'Letters joined in pairs, then in words, group by group. Trace each light line, then copy it on the line below. ' + specLine()) + 1, {});
+      if (!rows.length) break;
+      runTasks(sh, rows, tasks, st);
       out.push(sh.html());
     }
     return out.join('');
   }
+  const all_symbols = cs => cs.every(c => kindOf(c) === 'punct');
 
   /* ---------------- words and quotes ---------------- */
   const collection = () => QUOTES.find(c => c.id === S.coll) || null;
@@ -721,7 +813,8 @@
     const cellW = (entryW - labelW) / 5, u = Math.min(0.78, (cellW - 3) / 9), rowH = 13 * u + 2.6;
     chars.forEach((ch, k) => {
       const col = k % cols, row = Math.floor(k / cols), ex = x0 + col * (entryW + colGap), ey = y + row * rowH, g = KIT.glyphs[ch];
-      if (row % 2 === 0) sh.add('<rect x="' + r2(ex) + '" y="' + r2(ey) + '" width="' + r2(entryW) + '" height="' + r2(rowH) + '" fill="' + C.zebra + '"/>');
+      if (C.zebra && row % 2 === 0) sh.add('<rect x="' + r2(ex) + '" y="' + r2(ey) + '" width="' + r2(entryW) + '" height="' + r2(rowH) + '" fill="' + C.zebra + '"/>');
+      else if (!C.zebra) sh.add(line(ex, ey + rowH, ex + entryW, ey + rowH, C.hair, 0.2));
       sh.add(txt(ex + 1.2, ey + 9 * u + 1.6, ch, 6, C.ink, { font: F.disp, italic: true, weight: 500 }));
       for (let j = 0; j <= g.s.length; j++) sh.add(stepCell(g, j, ex + labelW + j * cellW, ey + 0.9, u, cellW - 1.2, ch, 2.3));
     });
@@ -785,7 +878,8 @@
   }
   function pdfName() {
     const P = paper(), bits = ['chancery', S.view];
-    if (S.view === 'letters' || S.view === 'order') bits.push(S.set === 'custom' ? currentChars() || 'custom' : SETS[S.set][0].replace('–', '-'));
+    if (S.view === 'letters' || S.view === 'order') bits.push(S.set === 'custom' ? 'custom' : S.set === 'all' ? 'everything' : SETS[S.set][0].replace(/–/g, '-'));
+    if (S.view === 'order') bits.push(S.arrange === 'group' ? 'grouped' : 'a-z-order');
     if (S.view === 'words') bits.push(collection() ? S.coll + (S.quote === 'all' ? '-all' : '-' + (parseInt(S.quote, 10) + 1)) : 'custom');
     if (S.view === 'study') bits.splice(1, 1, 'random-quote', (S.studyPick || '').replace(':', '-'));
     bits.push(S.pen.toFixed(1) + 'mm', P.fmt, S.orient);
@@ -852,7 +946,7 @@
     const q = new URLSearchParams(location.search);
     if (q.get('pen')) S.pen = parseFloat(q.get('pen')) || S.pen;
     if (q.get('slant')) S.slant = parseFloat(q.get('slant'));
-    ['paper', 'orient', 'set', 'custom', 'text', 'view', 'coll', 'quote', 'layout', 'ink', 'studyColl', 'strokesShow'].forEach(k => { if (q.get(k)) S[k] = q.get(k); });
+    ['paper', 'orient', 'set', 'custom', 'text', 'view', 'coll', 'quote', 'layout', 'ink', 'studyColl', 'strokesShow', 'arrange', 'combos'].forEach(k => { if (q.get(k)) S[k] = q.get(k); });
     ['wscale', 'track', 'wordsp'].forEach(k => { if (q.get(k) && !isNaN(parseFloat(q.get(k)))) S[k] = parseFloat(q.get(k)); });
     S.wscale = Math.min(1.15, Math.max(0.75, S.wscale)); S.track = Math.min(2, Math.max(-1.5, S.track)); S.wordsp = Math.min(7, Math.max(1.5, S.wordsp));
     if (q.get('pick')) S.studyPick = q.get('pick');
@@ -929,6 +1023,8 @@
     if (S.view === 'words') fillQuoteControls();
     $('#study-controls').hidden = S.view !== 'study';
     if (S.view === 'study') fillStudyControls();
+    $('#arrange-field').hidden = S.view !== 'order'; $('#combos-field').hidden = S.view !== 'order';
+    $('#arrange').value = S.arrange; $('#combos').value = S.combos;
     $('#strokes-field').hidden = S.view !== 'strokes';
     if (S.view === 'strokes') fillStrokeControls();
 
@@ -999,6 +1095,8 @@
     $('#print-random').addEventListener('click', printRandom);
     $('#slant').addEventListener('change', e => { S.slant = parseFloat(e.target.value); render(); });
     $('#strokes-show').addEventListener('change', e => { S.strokesShow = e.target.value; render(); });
+    $('#arrange').addEventListener('change', e => { S.arrange = e.target.value; render(); });
+    $('#combos').addEventListener('change', e => { S.combos = e.target.value; render(); });
     let st;
     const soon = fn => { clearTimeout(st); st = setTimeout(fn, 160); };
     $('#wscale').addEventListener('input', e => { S.wscale = parseInt(e.target.value, 10) / 100; $('#wscale-out').textContent = e.target.value + '%'; soon(render); });

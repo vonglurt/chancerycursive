@@ -148,10 +148,16 @@
         <option value="lc">a&ndash;z</option>
         <option value="uc">A&ndash;Z</option>
         <option value="num">0&ndash;9</option>
+        <option value="sym">Symbols</option>
+        <option value="all">Everything: a&ndash;z, A&ndash;Z, 0&ndash;9, symbols</option>
         <option value="custom">Pick letters&hellip;</option>
       </select></label>
     <label class="field" id="custom-field"><span class="label">Your letters</span>
       <input id="custom" type="text" autocomplete="off" spellcheck="false" placeholder="e.g. gjy"></label>
+    <label class="field" id="arrange-field"><span class="label">Arrange</span>
+      <select id="arrange"><option value="group">Grouped by first stroke</option><option value="alpha">A to Z</option></select></label>
+    <label class="field" id="combos-field"><span class="label">Then practice</span>
+      <select id="combos"><option value="both">Letter pairs and words</option><option value="none">Nothing more</option></select></label>
     <label class="field" id="strokes-field"><span class="label">Stroke sheets</span>
       <select id="strokes-show"></select></label>
   </section>
