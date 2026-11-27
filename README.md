@@ -13,7 +13,7 @@ Printable practice sheets for Chancery italic, built on the 14 numbered strokes 
 - **Words**: quote lists to trace and copy, from Star Trek, the Rules of Acquisition and the Ten Commandments to Alan Watts, world cities and bucket-list goals.
 - **Random quote**: each press picks a quote, breaks down every letter in it stroke by stroke, then gives full-quote practice lines.
 
-Pen widths: 2.0 mm, 3.0 mm or any custom width. Paper: US Letter or A4, portrait or landscape. Ink: black & white (default) or colour.
+Pen widths: 2.0 mm, 3.0 mm or any custom width. Paper: US Letter or A4, portrait or landscape. Ink: black & white (default) or color.
 
 | Pen | Ascender | x-height | Descender | Gap | Line to line |
 |---|---|---|---|---|---|

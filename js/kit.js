@@ -15,7 +15,7 @@
   const PITCH = ZONE.asc + ZONE.x + ZONE.desc + ZONE.gap; // 14
   const SPACE = 3.2;                                  // word space, nib widths
   const WORD_GAP = SPACE * 1.2;                       // space between words in a line
-  /* Sheet colours. Black & white is the default so every printer gives the same result:
+  /* Sheet colors. Black & white is the default so every printer gives the same result:
      pure black models, light grey letters to trace, grey rules. */
   const PALETTES = {
     bw: {

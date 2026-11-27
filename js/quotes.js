@@ -186,7 +186,7 @@ window.KIT_QUOTES = [
     ['Never put off until tomorrow what you can avoid altogether.', 'Satirical advice'],
     ['Live every day as if it were your last, and you will soon run out of sick days.', 'Satirical advice'],
     ['Dance like nobody is watching. Email like it will be read aloud in court.', 'Office wisdom'],
-    ['Practice makes permanent, so practise the right stroke.', 'Calligraphy advice'],
+    ['Practice makes permanent, so practice the right stroke.', 'Calligraphy advice'],
     ['Your nib does not care about your feelings. Hold it at forty-five degrees.', 'Calligraphy advice'] ] },
 
   { id: 'linkedin', name: 'Inspirational LinkedIn wisdom', note: 'Thought leadership, lovingly parodied.', items: [
@@ -241,7 +241,7 @@ window.KIT_QUOTES = [
     ['Ubuntu: I am because we are.', 'Nguni Bantu philosophy'],
     ['Det finnes ikke dårlig vær, bare dårlige klær: there is no bad weather, only bad clothes.', 'Norwegian saying'] ] },
 
-  { id: 'anime', name: 'Anime and gaming', note: 'Catchphrases, dub lines and the internet\'s favourite mistranslation.', items: [
+  { id: 'anime', name: 'Anime and gaming', note: 'Catchphrases, dub lines and the internet\'s favorite mistranslation.', items: [
     ['All your base are belong to us.', 'Zero Wing, 1991'],
     ['Somebody set up us the bomb.', 'Zero Wing, 1991'],
     ['You have no chance to survive make your time.', 'Zero Wing, 1991'],
