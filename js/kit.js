@@ -46,12 +46,14 @@
   };
   const VIEWS = ['paper', 'strokes', 'letters', 'order', 'words', 'study', 'compose', 'workbook'];
   const VIEW_NAMES = { paper: 'Ruled paper', strokes: 'Basic strokes and drills', letters: 'Letter sheets', order: 'Stroke order', words: 'Words', study: 'Random quote', compose: 'Custom composition', workbook: 'Full workbook' };
+  const COMP_DEFAULT = 'Congratulations!\nYou have completed\nChancery Cursive.';
+  const COMP_OLD_DEFAULT = 'Anyone can learn calligraphy.\n\u2014 Ken Brown';
   const S = {
     view: 'letters', pen: 2, paper: 'letter', orient: 'portrait', slant: 7, set: 'af', custom: 'gjy',
     coll: 'pangrams', quote: '0', layout: 'copy', text: 'Anyone can learn calligraphy.', angle: 45,
     ink: 'bw', studyColl: 'everything', studyPick: '', strokesShow: 'each',
     wscale: 1, track: 0, wordsp: 3.8, arrange: 'group', combos: 'both',
-    paperGuides: 'full', compText: 'Anyone can learn calligraphy.\n\u2014 Ken Brown', compAlign: 'center', compModel: 'ghost',
+    paperGuides: 'full', compText: COMP_DEFAULT, compAlign: 'center', compModel: 'ghost',
     compGuides: 'edges', compEdge: 16, compCenter: true, compExtra: 0, compAppendix: false,
     wbSet: 'lc', wbN: 3, wbPicks: '', wbStrokes: true, wbLetters: true, wbOrder: true, wbQuotes: true, wbCompose: true, wbPaper: true
   };
@@ -785,7 +787,8 @@
 
   /* ---------------- random quote: letter-by-letter breakdown, then the full quote ---------------- */
   function randomPool() {
-    const lists = S.studyColl === 'everything' ? QUOTES.filter(c => !c.flow) : QUOTES.filter(c => c.id === S.studyColl);
+    /* "every quote list" means real quotes: word lists and the pangram drills are left out */
+    const lists = S.studyColl === 'everything' ? QUOTES.filter(c => !c.flow && c.id !== 'pangrams') : QUOTES.filter(c => c.id === S.studyColl);
     const pool = [];
     lists.forEach(c => c.items.forEach((it, i) => pool.push(c.id + ':' + i)));
     return pool;
@@ -982,10 +985,13 @@
       html: withState({ arrange: 'group', combos: 'both' }, () => sheetsOrder(chars)) });
     if (S.wbQuotes && S.wbN > 0) sec.push({ title: 'Random quotes', about: S.wbN + (S.wbN === 1 ? ' quote' : ' quotes') + ' from the lists: every letter broken down stroke by stroke, then the whole quote to trace and copy.',
       html: workbookPicks().map(k => withState({ studyPick: k }, sheetsStudy)).join('') });
-    if (S.wbCompose) sec.push({ title: 'Composition for publication', about: 'Your text from the Custom Composition tab: an example to trace, then a clean page for the finished piece.',
-      html: withState({ compAppendix: false, compExtra: 0 }, sheetsComposition) });
     if (S.wbPaper) sec.push({ title: 'Practice paper', about: 'A sheet of ruled paper and a sheet of composition paper. Photocopy them as often as you like.',
       html: withState({ paperGuides: 'full' }, sheetRuled) + withState({ paperGuides: 'edges' }, sheetRuled) });
+    /* the finale: a centered piece to letter for display, by default the congratulations page */
+    if (S.wbCompose) sec.push({ title: 'Composition for publication',
+      about: S.compText === COMP_DEFAULT ? 'The finale: letter your own congratulations. Trace the centered example, then write it out clean for display.'
+                                         : 'The finale: your text from the Custom Composition tab. Trace the centered example, then write it out clean for display.',
+      html: withState({ compAppendix: false, compExtra: 0 }, sheetsComposition) });
     return sec;
   }
   function withFooter(sheetHtml, text) {
@@ -1177,6 +1183,7 @@
     if (VIEWS.includes(h)) S.view = h;
     if (!VIEWS.includes(S.view)) S.view = 'letters';
     if (S.coll !== 'custom' && !collection()) S.coll = QUOTES.length ? QUOTES[0].id : 'custom';
+    if (S.compText === COMP_OLD_DEFAULT) S.compText = COMP_DEFAULT;
   }
   function save() { try { localStorage.setItem('ccpk', JSON.stringify(S)); } catch (e) { /* ignore */ } }
 
@@ -1354,7 +1361,7 @@
     window.addEventListener('beforeprint', () => markProgress('printed', S.view));
     $('#comp-text').addEventListener('input', e => { S.compText = e.target.value; clearTimeout(st); st = setTimeout(render, 350); });
     $('#comp-random').addEventListener('click', () => {
-      const lists = QUOTES.filter(c => !c.flow), c = lists[Math.floor(Math.random() * lists.length)], it = c.items[Math.floor(Math.random() * c.items.length)];
+      const lists = QUOTES.filter(c => !c.flow && c.id !== 'pangrams'), c = lists[Math.floor(Math.random() * lists.length)], it = c.items[Math.floor(Math.random() * c.items.length)];
       S.compText = it[0] + '\n\u2014 ' + it[1]; $('#comp-text').value = S.compText; render();
     });
     $('#comp-align').addEventListener('change', e => { S.compAlign = e.target.value; render(); });
