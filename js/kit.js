@@ -700,14 +700,15 @@
   function sheetsCombos(groups) {
     const u = S.pen, g = rowGeometry(u), room = (g.end - g.x) / u, tasks = [];
     groups.forEach(gr => {
-      const c = comboContent(gr.chars);
+      const c = comboContent(gr.chars), start = tasks.length;
       let first = true;
-      const push = lines => lines.forEach(ln => { tasks.push({ words: ln, by: '' }); tasks.push({ words: null, by: first ? gr.label : '' }); first = false; });
+      const push = lines => lines.forEach(ln => { tasks.push({ words: ln, by: '', pair: 2 }); tasks.push({ words: null, by: first ? gr.label : '' }); first = false; });
       if (c.pairs.length) push(wrapUnits(c.pairs.map(p => [p]), room, WORD_GAP * 1.4));
       if (c.words.length) {
         const units = c.words.map(w => normalize(w).split(' '));
         push(all_symbols(gr.chars) ? wrapUnits(units, room) : wrapWords(c.words, room, room));
       }
+      if (tasks.length > start) tasks[start].keep = tasks.length - start;
     });
     if (!tasks.length) return '';
     const out = [], st = { i: 0 };
@@ -739,31 +740,40 @@
   /* turn quotes into writing-line tasks: pink words to trace, then (optionally) a blank line to copy onto */
   function quoteTasks(items, opts) {
     const u = S.pen, g = rowGeometry(u), room = (g.end - g.x) / u, tasks = [];
+    const pair = opts.copy ? 2 : 1;   // a traced line and its copy line stay on the same page
     if (opts.flow) {
       wrapUnits(items.map(it => normalize(it.t).split(' ').filter(Boolean)), room).forEach(ln => {
-        tasks.push({ words: ln, by: '' });
+        tasks.push({ words: ln, by: '', pair: pair });
         if (opts.copy) tasks.push({ words: null, by: '' });
       });
       return tasks;
     }
     items.forEach(it => {
-      const words = normalize(it.t).split(' ').filter(Boolean), by = normalize(it.by);
+      const words = normalize(it.t).split(' ').filter(Boolean), by = normalize(it.by), start = tasks.length;
       if (!words.length) return;
       wrapWords(words, room, opts.copy ? room : room - attrWidth(by) / u).forEach((ln, k) => {
-        tasks.push({ words: ln, by: !opts.copy && k === 0 ? by : '' });
+        tasks.push({ words: ln, by: !opts.copy && k === 0 ? by : '', pair: pair });
         if (opts.copy) tasks.push({ words: null, by: k === 0 ? by : '' });
       });
+      tasks[start].keep = tasks.length - start;   // the whole quote stays together when it fits on a page
     });
     return tasks;
   }
-  /* write tasks onto ruled rows, each quote once; lines left over stay blank for free practice */
+  /* how many writing lines a page holds below the standard header */
+  const fullPageRows = () => Math.max(1, Math.floor((paper().h - M.b - (M.t + 23.5) + ZONE.gap * S.pen) / (PITCH * S.pen)));
+  /* write tasks onto ruled rows, each quote once; lines left over stay blank for free practice.
+     Page-break aware: a quote that would be split moves whole to the next page, unless it is longer
+     than a full page anyway; a traced line is never separated from its copy line. */
   function runTasks(sh, rows, tasks, state) {
-    rows.forEach(row => {
+    const cap = fullPageRows();
+    for (let r = 0; r < rows.length; r++) {
       if (state.i >= tasks.length) return;
-      const task = tasks[state.i++];
-      if (task.words) drawWords(sh, row, task.words, C.ghost);
-      if (task.by) drawAttr(sh, row, task.by);
-    });
+      const task = tasks[state.i], left = rows.length - r;
+      if (left < cap && ((task.keep && task.keep > left && task.keep <= cap) || (task.pair && task.pair > left))) return;
+      state.i++;
+      if (task.words) drawWords(sh, rows[r], task.words, C.ghost);
+      if (task.by) drawAttr(sh, rows[r], task.by);
+    }
   }
   function sheetsWords() {
     const c = collection(), items = quoteItems(), all = !!c && S.quote === 'all', copy = S.layout !== 'trace';
@@ -828,19 +838,23 @@
       for (let j = 0; j <= g.s.length; j++) sh.add(stepCell(g, j, ex + labelW + j * cellW, ey + 0.9, u, cellW - 1.2, ch, 2.4, true));
     });
     y += Math.ceil(chars.length / cols) * rowH + 3;
-    sh.add(line(x0, y, x1, y, C.hair, 0.25));
-    sh.add(txt(x0, y + 3.8, 'THE FULL QUOTE', 2.1, C.label, { weight: 600, ls: 0.3 }));
-    sh.add(txt(x1, y + 3.8, 'Trace each light line, then copy it on the line below.', 2.1, C.faint, { anchor: 'end' }));
-    y += 5.5;
-    const tasks = quoteTasks([it], { copy: true, flow: false });
-    const out = [], st = { i: 0 };
-    let rows = writingRows(sh, y, {});
-    runTasks(sh, rows, tasks, st);
+    const tasks = quoteTasks([it], { copy: true, flow: false }), out = [], st = { i: 0 };
+    const avail = Math.max(0, Math.floor((P.h - M.b - (y + 5.5) + ZONE.gap * S.pen) / (PITCH * S.pen)));
+    const moveQuote = tasks.length > avail && tasks.length <= fullPageRows();
+    let rows = [];
+    if (avail > 0) {
+      sh.add(line(x0, y, x1, y, C.hair, 0.25));
+      sh.add(txt(x0, y + 3.8, moveQuote ? 'EXTRA PRACTICE' : 'THE FULL QUOTE', 2.1, C.label, { weight: 600, ls: 0.3 }));
+      sh.add(txt(x1, y + 3.8, moveQuote ? 'The full quote is on the next page, so it stays in one piece.' : 'Trace each light line, then copy it on the line below.', 2.1, C.faint, { anchor: 'end' }));
+      rows = writingRows(sh, y + 5.5, {});
+      if (!moveQuote) runTasks(sh, rows, tasks, st);
+    }
     out.push(sh.html());
-    /* if the quote did not fit under the breakdown, finish it on the next page */
+    /* the full quote on its own page when it moved, or the rest of a quote longer than a page */
     for (let p = 0; p < 10 && st.i < tasks.length; p++) {
-      const sh2 = Sheet('Random quote, continued');
-      rows = writingRows(sh2, header(sh2, 'Random quote, continued', '“' + text + '”') + 1, {});
+      const title2 = st.i === 0 ? 'Random quote: the full quote' : 'Random quote, continued';
+      const sh2 = Sheet(title2);
+      rows = writingRows(sh2, header(sh2, title2, '“' + text + '”' + (st.i === 0 ? ' — ' + by + '. Trace each light line, then copy it on the line below.' : '')) + 1, {});
       if (!rows.length) break;
       runTasks(sh2, rows, tasks, st);
       out.push(sh2.html());
@@ -849,16 +863,21 @@
   }
 
   /* ---------------- composition: guides only at the edges, text centered (or left/right) between them ---------------- */
-  /* the writing area keeps a ladder-width margin on both sides, so centered text sits on the page centre */
+  /* composition layout: the edge marks live in the side margins, outside the writing area, so they never
+     touch the letters. Each margin is as wide as the marks (or the nib ladder, if wider); a 2 mm gap
+     separates the marks from the writing area, and centered text sits on the page centre. */
   function compGeometry(u) {
-    const P = paper(), t = tanS(), lw = LADDER_W(u), xa = M.l + lw, xb = P.w - M.r - lw;
-    return { xa: xa, xb: xb, x: xa + ZONE.desc * u * t + 1, end: xb - 9 * u * t - 1, center: (xa + xb) / 2 };
+    const P = paper(), t = tanS(), E = S.compEdge, gut = Math.max(E, LADDER_W(u)), gap = 2;
+    const lb = M.l + gut, ra = P.w - M.r - gut;                // inner ends of the two margins
+    const wa = lb + gap, wb = ra - gap;                          // the writing area
+    return { left: [lb - E, lb], right: [ra, ra + E], wa: wa, wb: wb,
+      x: wa + ZONE.desc * u * t, end: wb - 9 * u * t, center: (wa + wb) / 2 };
   }
-  /* guideline stubs at both ends of the line: same heights as full ruling, with a slant line or two to set the angle */
-  function edgeRuling(xa, xb, top, u, E) {
+  /* guideline stubs in the margins at the same heights as full ruling, with a slant line or two to set the angle */
+  function edgeRuling(segs, top, u) {
     const t = tanS(), yA = top, yW = top + ZONE.asc * u, yB = yW + ZONE.x * u, yD = yB + ZONE.desc * u, lo = ZONE.desc * u * t, hi = 9 * u * t;
     let s = '';
-    [[xa, xa + E], [xb - E, xb]].forEach(seg => {
+    segs.forEach(seg => {
       const a = seg[0], b = seg[1];
       s += '<rect x="' + r2(a) + '" y="' + r2(yW) + '" width="' + r2(b - a) + '" height="' + r2(ZONE.x * u) + '" fill="' + C.band + '"/>';
       for (let bx = a + lo + 1.5; bx + hi <= b; bx += 6 * u) s += line(bx - lo, yD, bx + hi, yA, C.slant, 0.18);
@@ -866,20 +885,22 @@
     });
     return s;
   }
-  /* one small tick on each line's ascender line marks the centre (shifted with the slant, so it sits over the middle of the letters) */
+  /* a small centre tick in the 1-nib gap just above each line, clear of the letters, leaning with the slant */
   function centerTicks(cx, top, u) {
     const xa = cx + 9 * u * tanS();
-    return line(xa, top - 1.3, xa, top + 1.3, C.ruleDark, 0.3);
+    return line(xa, top - Math.min(1.8, 0.9 * u), xa, top - 0.35, C.ruleDark, 0.3);
   }
-  /* rule up to n rows from yTop ('full' lines or 'edges' only); the nib ladder sits in front of the first row */
+  /* rule up to n rows from yTop: 'full' lines across the writing area, or 'edges' marks in the margins only.
+     The nib ladder sits in the left margin of the first row, in place of that row's left marks. */
   function compRows(sh, yTop, n, guides, withLadder) {
     const P = paper(), u = S.pen, g = compGeometry(u);
     const max = Math.max(0, Math.floor((P.h - M.b - yTop + ZONE.gap * u) / (PITCH * u))), count = Math.min(n, max), rows = [];
     for (let i = 0; i < count; i++) {
-      const top = yTop + i * PITCH * u;
-      sh.add(guides === 'edges' ? edgeRuling(g.xa, g.xb, top, u, Math.min(S.compEdge, (g.xb - g.xa) / 3)) : ruling(g.xa, g.xb, top, u, {}).svg);
+      const top = yTop + i * PITCH * u, ladderHere = withLadder && i === 0;
+      if (guides === 'edges') sh.add(edgeRuling(ladderHere ? [g.right] : [g.left, g.right], top, u));
+      else sh.add(ruling(g.wa, g.wb, top, u, {}).svg);
       if (S.compCenter) sh.add(centerTicks(g.center, top, u));
-      rows.push({ top: top, base: top + 9 * u, x: g.x, end: g.end, right: g.xb, center: g.center, u: u });
+      rows.push({ top: top, base: top + 9 * u, x: g.x, end: g.end, right: g.wb, center: g.center, u: u });
     }
     if (count && withLadder) sh.add(ladder(M.l, yTop, u));
     return rows;
@@ -934,7 +955,9 @@
     /* the composition area: at least one row per line of text, then the rest of the page */
     let need = Math.max(lines.length, 1);
     const howTo = S.compGuides === 'edges' ? 'Write it freehand, ' + align + ' between the edge marks.' : 'Write it freehand, ' + align + '.';
-    if ((paper().h - M.b - y) < 4.2 + 2 * PITCH * u) nextPage();
+    const rowsFrom = top => Math.floor((paper().h - M.b - (top + 4.2) + ZONE.gap * u) / (PITCH * u));
+    const availHere = rowsFrom(y), perPage = rowsFrom(M.t + 22.5);
+    if (availHere < 2 || (availHere < need && need <= perPage)) nextPage();   // never split the composition area if it fits on a page
     y = sectionLabel(sh, y, 'YOUR COMPOSITION', howTo);
     for (let p = 0; p < 20; p++) {
       const rows = compRows(sh, y, Infinity, S.compGuides, fresh);

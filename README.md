@@ -15,7 +15,7 @@ Open the **Full workbook** tab and print it: every lesson in order in one black 
 - **Letter sheets**: each letter built up stroke by stroke right on the writing line (numbered start dots, arrows, stroke numbers), then the same build-up to trace, then letters and sample words.
 - **Stroke order** tables for a–z, A–Z, 0–9 and symbols, or everything at once, grouped into families that start with the same stroke. Each step is captioned with the stroke's name, and combination practice follows: every letter pair within a group (aa ac ad ...), then words made from those letters.
 - **Words**: quote lists to trace and copy, from Star Trek, the Rules of Acquisition and the Ten Commandments to Alan Watts, world cities and bucket-list goals.
-- **Custom Composition**: type any text and it wraps and centers (or aligns left or right) as you type. An example to trace or copy comes first, then a composition area with guidelines only at the left and right edges plus a center mark, so the middle stays clean for your own layout. Optional extra blank pages and an appendix with a letter sheet for every letter in your text.
+- **Custom Composition**: type any text and it wraps and centers (or aligns left or right) as you type. An example to trace or copy comes first, then a composition area whose guide marks sit out in the left and right margins, with a small center tick above each line, so the writing area stays completely clean for your own layout. Optional extra blank pages and an appendix with a letter sheet for every letter in your text.
 - **Random quote**: each press picks a quote, breaks down every letter in it stroke by stroke (with ruled space after each letter for extra practice), then gives full-quote practice lines.
 - **Full workbook**: all of the above in lesson order with a contents page and page numbers. Choose a–f, a–z or everything, how many random quotes, and which lessons to include.
 
@@ -29,6 +29,8 @@ Pen widths: 2.0 mm, 3.0 mm or any custom width. Paper: US Letter or A4, portrait
 ## Printing
 
 Use **Print…** in the kit, or **Save PDF**, and print at **100% / Actual size**. "Fit to page" shrinks the sheets and the nib widths stop matching your pen. Ready-made PDFs are in [`print/`](print/).
+
+Sheets are laid out with page breaks in mind: a quote, a combination group or a composition that would be split across two pages moves whole to the next page, unless it is longer than a page anyway. A traced line always stays on the same page as its copy line.
 
 ## Editing
 
