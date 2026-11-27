@@ -4,6 +4,10 @@ Printable practice sheets for Chancery italic, built on the 14 numbered strokes 
 
 **Open the kit:** https://vonglurt.github.io/chancerycursive/
 
+## Start here
+
+Open the **Full workbook** tab and print it: every lesson in order in one black & white printout, with a contents page, a box to tick for each lesson and page numbers. Basic strokes come first, then letters, stroke order and joins, a few random quotes, and last a composition page for practicing a finished piece. The *Start here* panel on the site links each lesson and remembers which ones you've opened and printed (in your browser only). On an iPad, save the PDF and write over it in a drawing or notes app.
+
 ## What it makes
 
 - **Ruled paper** (full lines, or edge marks only for composition) sized to your pen: small letters 5 nib widths, tall letters 9, descenders 4, and 1 nib between lines (14 nibs from line to line). A nib ladder on the first line shows the 4 / 5 / 4 / 1 spacing.
@@ -12,7 +16,8 @@ Printable practice sheets for Chancery italic, built on the 14 numbered strokes 
 - **Stroke order** tables for a–z, A–Z, 0–9 and symbols, or everything at once, grouped into families that start with the same stroke. Each step is captioned with the stroke's name, and combination practice follows: every letter pair within a group (aa ac ad ...), then words made from those letters.
 - **Words**: quote lists to trace and copy, from Star Trek, the Rules of Acquisition and the Ten Commandments to Alan Watts, world cities and bucket-list goals.
 - **Custom Composition**: type any text and it wraps and centers (or aligns left or right) as you type. An example to trace or copy comes first, then a composition area with guidelines only at the left and right edges plus a center mark, so the middle stays clean for your own layout. Optional extra blank pages and an appendix with a letter sheet for every letter in your text.
-- **Random quote**: each press picks a quote, breaks down every letter in it stroke by stroke, then gives full-quote practice lines.
+- **Random quote**: each press picks a quote, breaks down every letter in it stroke by stroke (with ruled space after each letter for extra practice), then gives full-quote practice lines.
+- **Full workbook**: all of the above in lesson order with a contents page and page numbers. Choose a–f, a–z or everything, how many random quotes, and which lessons to include.
 
 Pen widths: 2.0 mm, 3.0 mm or any custom width. Paper: US Letter or A4, portrait or landscape. Ink: black & white (default) or color. Sliders set letter width, letter spacing (kerning) and word spacing.
 

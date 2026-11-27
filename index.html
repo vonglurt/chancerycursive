@@ -45,7 +45,7 @@
   .lede { margin: 12px 0 0; max-width: 62ch; color: var(--muted); }
 
   .tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px; margin: 8px 0 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
-  .tabs button { flex: 1 1 auto; border: 0; background: transparent; color: var(--muted); font: 500 14px var(--font-ui); padding: 9px 12px; border-radius: 7px; cursor: pointer; }
+  .tabs button { flex: 1 1 auto; border: 0; background: transparent; color: var(--muted); font: 500 13px var(--font-ui); padding: 9px 8px; border-radius: 7px; cursor: pointer; }
   .tabs button:hover { color: var(--fg); }
   .tabs button[aria-selected="true"] { background: var(--accent); color: var(--on-accent); }
 
@@ -63,6 +63,27 @@
   .words-controls, .spacing-controls { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--line); }
   .slider { min-width: 170px; }
   .comp-text { flex: 1 1 100%; }
+  .checks { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 18px; flex: 1 1 100%; min-width: 0; }
+  .checks legend { padding: 0; margin-bottom: 2px; }
+  .guide-wrap { margin-bottom: 18px; }
+  .guide { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 0; }
+  .guide summary { cursor: pointer; list-style-position: inside; padding: 14px 18px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+  .guide summary::marker { color: var(--accent); }
+  .guide-kicker { font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+  .guide-title { font: italic 500 21px/1.25 var(--font-display); }
+  .guide-body { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px 28px; padding: 0 18px 18px; }
+  .guide-text p { margin: 0 0 10px; max-width: 62ch; }
+  .guide-text a, .lessons a { color: var(--accent); font-weight: 500; }
+  .lessons { margin: 0; padding-left: 1.4em; display: grid; gap: 6px; }
+  .lessons li { padding-left: 4px; }
+  .lessons li > a { margin-right: 8px; }
+  .lessons.extras { list-style: none; padding-left: 0; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
+  .lesson-status { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .lessons li.is-seen .lesson-status { color: var(--fg); }
+  .lessons li.is-printed .lesson-status { color: var(--accent); font-weight: 600; }
+  .lessons li.is-printed .lesson-status::before { content: "\2713  "; }
+  .linkish { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; }
+  @media (max-width: 720px) { .guide-body { grid-template-columns: minmax(0, 1fr); } }
   textarea { width: 100%; min-height: 4.6em; resize: vertical; font: 400 15px/1.45 var(--font-ui); color: var(--fg); background: var(--surface);
     border: 1px solid var(--line); border-radius: 7px; padding: 8px 11px; }
   textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -104,7 +125,7 @@
   @media print {
     html, body { background: #ffffff !important; padding: 0 !important; margin: 0 !important; }
     :root { padding: 0 !important; }
-    .ui { display: none !important; }
+    .ui, .guide-wrap { display: none !important; }
     .sheets { display: block; padding: 0; margin: 0; gap: 0; }
     .sheet { width: var(--pw); height: var(--ph); max-width: none; overflow: hidden; box-shadow: none; border-radius: 0; margin: 0;
       break-after: page; page-break-after: always; }
@@ -121,8 +142,36 @@
   </div>
 </header>
 
+<section class="wrap ui guide-wrap" aria-labelledby="guide-title">
+  <details class="guide" id="guide" open>
+    <summary><span class="guide-kicker">Start here</span> <span class="guide-title" id="guide-title">Work through the full workbook, lesson by lesson</span></summary>
+    <div class="guide-body">
+      <div class="guide-text">
+        <p>The <a href="#workbook" data-go="workbook">Full workbook</a> puts every lesson in order in one black &amp; white printout: the basic strokes first, then letters, stroke order and joins, a few random quotes, and last a composition page where you practice a finished piece for publication.</p>
+        <p>Use this site as a screen reference that makes the printouts. Print at 100% and work page by page, or open single lessons from the tabs. On an iPad, save the PDF and write over the pages in a drawing or notes app.</p>
+        <button type="button" class="act act-primary" data-go="workbook">Open the full workbook</button>
+      </div>
+      <div class="guide-progress">
+        <ol class="lessons">
+          <li data-lesson="strokes"><a href="#strokes" data-go="strokes">Basic strokes</a><span class="lesson-status"></span></li>
+          <li data-lesson="letters"><a href="#letters" data-go="letters">Letter sheets</a><span class="lesson-status"></span></li>
+          <li data-lesson="order"><a href="#order" data-go="order">Stroke order and joins</a><span class="lesson-status"></span></li>
+          <li data-lesson="words"><a href="#words" data-go="words">Words and quotes</a><span class="lesson-status"></span></li>
+          <li data-lesson="study"><a href="#study" data-go="study">Random quote</a><span class="lesson-status"></span></li>
+          <li data-lesson="compose"><a href="#compose" data-go="compose">Custom Composition</a><span class="lesson-status"></span></li>
+        </ol>
+        <ul class="lessons extras">
+          <li data-lesson="workbook"><a href="#workbook" data-go="workbook">Full workbook, everything at once</a><span class="lesson-status"></span></li>
+          <li data-lesson="paper"><a href="#paper" data-go="paper">Ruled paper, any time</a><span class="lesson-status"></span></li>
+        </ul>
+        <p class="note">Progress is kept in this browser only. <button type="button" class="linkish" id="reset-progress">Reset progress</button></p>
+      </div>
+    </div>
+  </details>
+</section>
+
 <div class="wrap ui">
-  <nav class="tabs" aria-label="Sheet type">
+  <nav class="tabs" id="tabs" aria-label="Sheet type">
     <button type="button" id="tab-paper" data-view="paper">Ruled paper</button>
     <button type="button" id="tab-strokes" data-view="strokes">Basic strokes</button>
     <button type="button" id="tab-letters" data-view="letters">Letter sheets</button>
@@ -130,6 +179,7 @@
     <button type="button" id="tab-words" data-view="words">Words</button>
     <button type="button" id="tab-study" data-view="study">Random quote</button>
     <button type="button" id="tab-compose" data-view="compose">Custom Composition</button>
+    <button type="button" id="tab-workbook" data-view="workbook">Full workbook</button>
   </nav>
 
   <section class="controls" aria-label="Sheet settings">
@@ -209,6 +259,23 @@
     <label class="field"><span class="label">Extra blank pages</span>
       <select id="comp-extra"><option value="0">None</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
     <label class="check"><input type="checkbox" id="comp-appendix"> Appendix: a letter sheet for each letter used</label>
+  </section>
+
+  <section class="controls words-controls" id="workbook-controls" aria-label="Full workbook">
+    <label class="field"><span class="label">Letters</span>
+      <select id="wb-set"><option value="af">a&ndash;f</option><option value="lc">a&ndash;z</option><option value="all">Everything: a&ndash;z, A&ndash;Z, 0&ndash;9, symbols</option></select></label>
+    <label class="field"><span class="label">Random quotes</span>
+      <select id="wb-n"><option value="1">1</option><option value="3">3</option><option value="5">5</option><option value="10">10</option></select></label>
+    <button type="button" id="wb-reroll" class="ghost-btn">New random quotes</button>
+    <fieldset class="checks"><legend class="label">Lessons to include</legend>
+      <label class="check"><input type="checkbox" id="wb-strokes"> Basic strokes</label>
+      <label class="check"><input type="checkbox" id="wb-letters"> Letters</label>
+      <label class="check"><input type="checkbox" id="wb-order"> Stroke order and joins</label>
+      <label class="check"><input type="checkbox" id="wb-quotes"> Random quotes</label>
+      <label class="check"><input type="checkbox" id="wb-compose"> Composition</label>
+      <label class="check"><input type="checkbox" id="wb-paper"> Practice paper</label>
+    </fieldset>
+    <p class="note">The composition lesson uses the text from the Custom Composition tab.</p>
   </section>
 
   <section class="controls words-controls" id="study-controls" aria-label="Random quote">

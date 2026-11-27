@@ -44,15 +44,16 @@
     all: ['a–z, A–Z, 0–9 and symbols', 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,\'"!?:;-–—()/+=#%$'],
     custom: ['Custom', '']
   };
-  const VIEWS = ['paper', 'strokes', 'letters', 'order', 'words', 'study', 'compose'];
-  const VIEW_NAMES = { paper: 'Ruled paper', strokes: 'Basic strokes and drills', letters: 'Letter sheets', order: 'Stroke order', words: 'Words', study: 'Random quote', compose: 'Custom composition' };
+  const VIEWS = ['paper', 'strokes', 'letters', 'order', 'words', 'study', 'compose', 'workbook'];
+  const VIEW_NAMES = { paper: 'Ruled paper', strokes: 'Basic strokes and drills', letters: 'Letter sheets', order: 'Stroke order', words: 'Words', study: 'Random quote', compose: 'Custom composition', workbook: 'Full workbook' };
   const S = {
     view: 'letters', pen: 2, paper: 'letter', orient: 'portrait', slant: 7, set: 'af', custom: 'gjy',
     coll: 'pangrams', quote: '0', layout: 'copy', text: 'Anyone can learn calligraphy.', angle: 45,
     ink: 'bw', studyColl: 'everything', studyPick: '', strokesShow: 'each',
     wscale: 1, track: 0, wordsp: 3.8, arrange: 'group', combos: 'both',
     paperGuides: 'full', compText: 'Anyone can learn calligraphy.\n\u2014 Ken Brown', compAlign: 'center', compModel: 'ghost',
-    compGuides: 'edges', compEdge: 16, compCenter: true, compExtra: 0, compAppendix: false
+    compGuides: 'edges', compEdge: 16, compCenter: true, compExtra: 0, compAppendix: false,
+    wbSet: 'lc', wbN: 3, wbPicks: '', wbStrokes: true, wbLetters: true, wbOrder: true, wbQuotes: true, wbCompose: true, wbPaper: true
   };
 
   /* ---------------- small helpers ---------------- */
@@ -306,9 +307,9 @@
       line(x, yW, x + w, yW, C.hair, 0.2) + line(x, yB, x + w, yB, C.rule, 0.28) + line(x, top + 13 * u, x + w, top + 13 * u, C.hair, 0.15, '0.6 0.6');
   }
   /* one cell of a stroke-order strip: earlier strokes grey, this stroke black, dot at the start, arrow for direction */
-  function stepCell(g, j, x, top, u, w, ch, chipH) {
+  function stepCell(g, j, x, top, u, w, ch, chipH, noGuides) {
     const b = bounds(g), yB = top + 9 * u, ox = x + (w - b.span * u) / 2 - b.min * u;
-    let s = miniGuides(x, top, u, w, ch && kindOf(ch) === 'num');
+    let s = noGuides ? '' : miniGuides(x, top, u, w, ch && kindOf(ch) === 'num');
     if (j >= g.s.length) return s + glyphAt(g, ox, yB, u, C.ink);
     for (let i = 0; i < j; i++) s += ink(place(g.s[i][1], ox, yB, u), u, C.prev);
     const P = place(g.s[j][1], ox, yB, u);
@@ -814,13 +815,14 @@
     sh.add(txt(x1, y + 2.4, chars.length + ' letters and marks, in the order they first appear. Dot: start. Arrow: direction.', 2.1, C.faint, { anchor: 'end' }));
     y += 4;
     const cols = P.land ? 3 : 2, colGap = 5, entryW = (x1 - x0 - colGap * (cols - 1)) / cols, labelW = 8;
-    const cellW = (entryW - labelW) / 5, u = Math.min(0.78, (cellW - 3) / 9), rowH = 13 * u + 2.6;
+    /* bigger examples; each letter's guidelines run the full column width, so the space after the
+       finished letter is ruled for extra practice. No shading. */
+    const cellW = (entryW - labelW) / 5, u = Math.min(1.0, (cellW - 3) / 9), rowH = 13 * u + 3.4;
     chars.forEach((ch, k) => {
       const col = k % cols, row = Math.floor(k / cols), ex = x0 + col * (entryW + colGap), ey = y + row * rowH, g = KIT.glyphs[ch];
-      if (C.zebra && row % 2 === 0) sh.add('<rect x="' + r2(ex) + '" y="' + r2(ey) + '" width="' + r2(entryW) + '" height="' + r2(rowH) + '" fill="' + C.zebra + '"/>');
-      else if (!C.zebra) sh.add(line(ex, ey + rowH, ex + entryW, ey + rowH, C.hair, 0.2));
-      sh.add(txt(ex + 1.2, ey + 9 * u + 1.6, ch, 6, C.ink, { font: F.disp, italic: true, weight: 500 }));
-      for (let j = 0; j <= g.s.length; j++) sh.add(stepCell(g, j, ex + labelW + j * cellW, ey + 0.9, u, cellW - 1.2, ch, 2.3));
+      sh.add(miniGuides(ex + labelW, ey + 0.9, u, entryW - labelW, kindOf(ch) === 'num'));
+      sh.add(txt(ex + 1.2, ey + 9 * u + 1.6, ch, 7, C.ink, { font: F.disp, italic: true, weight: 500 }));
+      for (let j = 0; j <= g.s.length; j++) sh.add(stepCell(g, j, ex + labelW + j * cellW, ey + 0.9, u, cellW - 1.2, ch, 2.4, true));
     });
     y += Math.ceil(chars.length / cols) * rowH + 3;
     sh.add(line(x0, y, x1, y, C.hair, 0.25));
@@ -950,6 +952,104 @@
     return out.join('');
   }
 
+  /* ---------------- full workbook: every lesson in order, a contents page, page numbers ---------------- */
+  /* run a sheet builder with some settings swapped in, then put them back */
+  function withState(over, fn) {
+    const saved = {};
+    Object.keys(over).forEach(k => { saved[k] = S[k]; S[k] = over[k]; });
+    try { return fn(); } finally { Object.keys(saved).forEach(k => { S[k] = saved[k]; }); }
+  }
+  const splitSheets = html => (html ? html.split(/(?=<div class="sheet")/).filter(Boolean) : []);
+  /* the workbook's random quotes stay put until "New random quotes", so changing a setting doesn't reshuffle them */
+  function workbookPicks() {
+    const n = S.wbN, have = S.wbPicks ? S.wbPicks.split(',').filter(Boolean) : [];
+    if (have.length === n) return have;
+    const pool = withState({ studyColl: 'everything' }, randomPool), out = [];
+    while (out.length < Math.min(n, pool.length)) {
+      const k = pool[Math.floor(Math.random() * pool.length)];
+      if (!out.includes(k)) out.push(k);
+    }
+    S.wbPicks = out.join(',');
+    return out;
+  }
+  function workbookSections() {
+    const set = SETS[S.wbSet] && S.wbSet !== 'custom' ? S.wbSet : 'lc', chars = SETS[set][1], label = SETS[set][0], sec = [];
+    if (S.wbStrokes) sec.push({ title: 'Basic strokes', about: 'The 14 strokes on one chart, then a sheet for each stroke: on its own, then inside the letters that use it.',
+      html: sheetStrokeChart() + upTo(14).map(i => sheetStroke(i + 1)).join('') });
+    if (S.wbLetters) sec.push({ title: 'Letters ' + label, about: 'Each letter built up stroke by stroke on the line, traced in order, then written with sample words. A review sheet closes the lesson.',
+      html: [...chars].map(sheetLetter).join('') + (chars.length > 1 ? sheetReview(chars, label) : '') });
+    if (S.wbOrder) sec.push({ title: 'Stroke order and joins', about: 'Letters grouped by the stroke they start with, every step named, then letter pairs and words for each group.',
+      html: withState({ arrange: 'group', combos: 'both' }, () => sheetsOrder(chars)) });
+    if (S.wbQuotes && S.wbN > 0) sec.push({ title: 'Random quotes', about: S.wbN + (S.wbN === 1 ? ' quote' : ' quotes') + ' from the lists: every letter broken down stroke by stroke, then the whole quote to trace and copy.',
+      html: workbookPicks().map(k => withState({ studyPick: k }, sheetsStudy)).join('') });
+    if (S.wbCompose) sec.push({ title: 'Composition for publication', about: 'Your text from the Custom Composition tab: an example to trace, then a clean page for the finished piece.',
+      html: withState({ compAppendix: false, compExtra: 0 }, sheetsComposition) });
+    if (S.wbPaper) sec.push({ title: 'Practice paper', about: 'A sheet of ruled paper and a sheet of composition paper. Photocopy them as often as you like.',
+      html: withState({ paperGuides: 'full' }, sheetRuled) + withState({ paperGuides: 'edges' }, sheetRuled) });
+    return sec;
+  }
+  function withFooter(sheetHtml, text) {
+    const P = paper();
+    return sheetHtml.replace(/<\/svg><\/div>\s*$/, txt(P.w / 2, P.h - 4.2, text, 2.2, C.faint, { anchor: 'middle' }) + '</svg></div>');
+  }
+  function sheetsWorkbook() {
+    const sections = workbookSections().map(s => Object.assign(s, { pages: splitSheets(s.html) })).filter(s => s.pages.length);
+    let page = 2;
+    sections.forEach((s, i) => { s.n = i + 1; s.start = page; page += s.pages.length; s.end = page - 1; });
+    const total = page - 1, P = paper(), x0 = M.l, x1 = P.w - M.r, chars = Math.floor((x1 - x0) / 1.32);
+    const sh = Sheet('Workbook contents');
+    let y = header(sh, 'Chancery Cursive Workbook', 'Every lesson in order, from single strokes to a finished composition. ' + specLine());
+    sh.add(txt(x0, y + 3, 'HOW TO USE THIS WORKBOOK', 2.2, C.label, { weight: 600, ls: 0.3 }));
+    y += 7.5;
+    const intro = 'Work through the lessons in order. Trace the light letters first, then write your own beside them. ' +
+      'Tick a lesson’s box and date it when you finish, and come back to any lesson whenever a stroke or a letter feels shaky. ' +
+      'Print at 100% (Actual size) so the nib widths stay true. On an iPad, save the PDF and write over the pages in a drawing or notes app.';
+    wrap(intro, chars).forEach(l => { sh.add(txt(x0, y, l, 2.9, C.ink)); y += 4.3; });
+    y += 3;
+    sh.add(txt(x0, y + 3, 'CONTENTS', 2.2, C.label, { weight: 600, ls: 0.3 }));
+    sh.add(txt(x1, y + 3, total + ' pages', 2.2, C.label, { anchor: 'end' }));
+    y += 6;
+    sections.forEach(s => {
+      sh.add(line(x0, y, x1, y, C.hair, 0.25));
+      sh.add('<rect x="' + r2(x0) + '" y="' + r2(y + 3) + '" width="5" height="5" fill="none" stroke="' + C.ink + '" stroke-width="0.35"/>');
+      sh.add(txt(x0 + 9, y + 5, 'LESSON ' + s.n, 2.1, C.label, { weight: 600, ls: 0.3 }));
+      sh.add(txt(x0 + 9, y + 10.4, s.title, 4.6, C.ink, { font: F.disp, italic: true, weight: 500 }));
+      let ay = y + 15;
+      wrap(s.about, Math.floor((x1 - x0 - 60) / 1.12)).forEach(l => { sh.add(txt(x0 + 9, ay, l, 2.4, C.label)); ay += 3.3; });
+      sh.add(txt(x1, y + 5, s.start === s.end ? 'page ' + s.start : 'pages ' + s.start + '–' + s.end, 2.6, C.ink, { anchor: 'end', weight: 600 }));
+      sh.add(txt(x1, y + 11, 'Done ____________', 2.4, C.faint, { anchor: 'end' }));
+      y = Math.max(ay, y + 17) + 2.5;
+    });
+    sh.add(line(x0, y, x1, y, C.hair, 0.25));
+    const out = [withFooter(sh.html(), 'Chancery Cursive Workbook · contents · page 1 of ' + total)];
+    sections.forEach(s => s.pages.forEach((pg, k) => out.push(withFooter(pg, 'Lesson ' + s.n + ': ' + s.title + ' · page ' + (s.start + k) + ' of ' + total))));
+    return out.join('');
+  }
+
+  /* ---------------- progress: which lessons were opened and printed, kept in this browser ---------------- */
+  const PROGRESS_KEY = 'ccpk-progress';
+  function loadProgress() { try { return JSON.parse(localStorage.getItem(PROGRESS_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function markProgress(kind, view) {
+    try {
+      const p = loadProgress(), today = new Date().toISOString().slice(0, 10);
+      p[kind] = p[kind] || {};
+      if (p[kind][view] === today) return;
+      p[kind][view] = today;
+      localStorage.setItem(PROGRESS_KEY, JSON.stringify(p));
+    } catch (e) { /* storage unavailable: progress just isn't kept */ }
+    renderGuide();
+  }
+  const fmtDay = iso => new Date(iso + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  function renderGuide() {
+    const p = loadProgress(), seen = p.visited || {}, printed = p.printed || {};
+    document.querySelectorAll('[data-lesson]').forEach(li => {
+      const v = li.dataset.lesson, st = li.querySelector('.lesson-status');
+      li.classList.toggle('is-printed', !!printed[v]);
+      li.classList.toggle('is-seen', !!seen[v] && !printed[v]);
+      st.textContent = printed[v] ? 'Printed ' + fmtDay(printed[v]) : seen[v] ? 'Opened ' + fmtDay(seen[v]) : 'Not opened yet';
+    });
+  }
+
   /* ---------------- page set for the current view ---------------- */
   function currentChars() {
     if (S.set === 'custom') return [...new Set([...S.custom])].filter(c => KIT.glyphs[c]).join('');
@@ -968,6 +1068,7 @@
     if (S.view === 'words') return sheetsWords();
     if (S.view === 'study') return sheetsStudy();
     if (S.view === 'compose') return sheetsComposition();
+    if (S.view === 'workbook') return sheetsWorkbook();
     return [...chars].map(sheetLetter).join('') + (chars.length > 1 ? sheetReview(chars, setLabel(chars)) : '');
   }
 
@@ -993,6 +1094,7 @@
     if (S.view === 'letters' || S.view === 'order') bits.push(S.set === 'custom' ? 'custom' : S.set === 'all' ? 'everything' : SETS[S.set][0].replace(/–/g, '-'));
     if (S.view === 'order') bits.push(S.arrange === 'group' ? 'grouped' : 'a-z-order');
     if (S.view === 'compose') bits.splice(1, 1, 'composition');
+    if (S.view === 'workbook') bits.splice(1, 1, 'workbook', (SETS[S.wbSet] ? SETS[S.wbSet][0] : 'a-z').replace(/–/g, '-').replace(/[, ]+/g, '-'));
     if (S.view === 'paper' && S.paperGuides === 'edges') bits.splice(1, 1, 'composition-paper');
     if (S.view === 'words') bits.push(collection() ? S.coll + (S.quote === 'all' ? '-all' : '-' + (parseInt(S.quote, 10) + 1)) : 'custom');
     if (S.view === 'study') bits.splice(1, 1, 'random-quote', (S.studyPick || '').replace(':', '-'));
@@ -1062,7 +1164,10 @@
     if (q.get('slant')) S.slant = parseFloat(q.get('slant'));
     ['paper', 'orient', 'set', 'custom', 'text', 'view', 'coll', 'quote', 'layout', 'ink', 'studyColl', 'strokesShow', 'arrange', 'combos', 'paperGuides', 'compText', 'compAlign', 'compModel', 'compGuides'].forEach(k => { if (q.get(k)) S[k] = q.get(k); });
     ['compEdge', 'compExtra'].forEach(k => { if (q.get(k) && !isNaN(parseFloat(q.get(k)))) S[k] = parseFloat(q.get(k)); });
-    ['compCenter', 'compAppendix'].forEach(k => { if (q.get(k)) S[k] = q.get(k) === '1'; });
+    ['compCenter', 'compAppendix', 'wbStrokes', 'wbLetters', 'wbOrder', 'wbQuotes', 'wbCompose', 'wbPaper'].forEach(k => { if (q.get(k)) S[k] = q.get(k) === '1'; });
+    if (q.get('wbSet')) S.wbSet = q.get('wbSet');
+    if (q.get('wbN')) S.wbN = Math.min(10, Math.max(1, parseInt(q.get('wbN'), 10) || 3));
+    if (q.get('wbPicks')) S.wbPicks = q.get('wbPicks');
     S.compEdge = Math.min(40, Math.max(6, S.compEdge)); S.compExtra = Math.min(3, Math.max(0, Math.round(S.compExtra)));
     ['wscale', 'track', 'wordsp'].forEach(k => { if (q.get(k) && !isNaN(parseFloat(q.get(k)))) S[k] = parseFloat(q.get(k)); });
     S.wscale = Math.min(1.15, Math.max(0.75, S.wscale)); S.track = Math.min(2, Math.max(-1.5, S.track)); S.wordsp = Math.min(7, Math.max(1.5, S.wordsp));
@@ -1143,6 +1248,11 @@
     $('#arrange-field').hidden = S.view !== 'order'; $('#combos-field').hidden = S.view !== 'order';
     $('#paper-guides-field').hidden = S.view !== 'paper'; $('#paper-guides').value = S.paperGuides;
     $('#compose-controls').hidden = S.view !== 'compose';
+    $('#workbook-controls').hidden = S.view !== 'workbook';
+    $('#wb-set').value = S.wbSet; $('#wb-n').value = String(S.wbN);
+    ['strokes', 'letters', 'order', 'quotes', 'compose', 'paper'].forEach(k => { $('#wb-' + k).checked = S['wb' + k[0].toUpperCase() + k.slice(1)]; });
+    $('#print').textContent = S.view === 'workbook' ? 'Print the workbook\u2026' : 'Print\u2026';
+    $('#save-pdf').textContent = S.view === 'workbook' ? 'Save the workbook PDF' : 'Save PDF';
     $('#edge-field').hidden = !(S.view === 'compose' || (S.view === 'paper' && S.paperGuides === 'edges'));
     $('#center-field').hidden = $('#edge-field').hidden;
     $('#comp-edge').value = String(S.compEdge); $('#comp-edge-out').textContent = S.compEdge + ' mm';
@@ -1170,6 +1280,7 @@
     $('#status').textContent = VIEW_NAMES[S.view] + ' · ' + count + (count === 1 ? ' sheet' : ' sheets') + ' · ' + P.name + ' · ' + u.toFixed(1) + ' mm nib';
     $('#pdf-status').textContent = '';
     save();
+    markProgress('visited', S.view);
   }
 
   /* each press: a new random quote, its letter breakdown, then straight to the printer (or a PDF in the Claude viewer) */
@@ -1197,6 +1308,7 @@
         setTimeout(() => URL.revokeObjectURL(url), 60000);
       }
       st.textContent = 'Saved ' + name + '. Print it at 100% (Actual size) so the nib widths stay true.';
+      markProgress('printed', S.view);
     } catch (e) {
       const code = e && e.code;
       if (code === 'declined') st.textContent = 'Download cancelled.';
@@ -1223,6 +1335,23 @@
     $('#strokes-show').addEventListener('change', e => { S.strokesShow = e.target.value; render(); });
     $('#arrange').addEventListener('change', e => { S.arrange = e.target.value; render(); });
     $('#paper-guides').addEventListener('change', e => { S.paperGuides = e.target.value; render(); });
+    $('#wb-set').addEventListener('change', e => { S.wbSet = e.target.value; render(); });
+    $('#wb-n').addEventListener('change', e => { S.wbN = parseInt(e.target.value, 10) || 3; S.wbPicks = ''; render(); });
+    $('#wb-reroll').addEventListener('click', () => { S.wbPicks = ''; render(); });
+    ['strokes', 'letters', 'order', 'quotes', 'compose', 'paper'].forEach(k => {
+      $('#wb-' + k).addEventListener('change', e => { S['wb' + k[0].toUpperCase() + k.slice(1)] = e.target.checked; render(); });
+    });
+    /* the Start here guide: lesson links switch tabs; progress shows what was opened and printed */
+    const go = v => {
+      S.view = v; if (location.hash !== '#' + v) location.hash = v; render();
+      const tabs = $('#tabs'); if (tabs) tabs.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    };
+    document.querySelectorAll('[data-go]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); go(a.dataset.go); }));
+    $('#reset-progress').addEventListener('click', () => { try { localStorage.removeItem(PROGRESS_KEY); } catch (e) { /* ignore */ } markProgress('visited', S.view); });
+    const guide = $('#guide');
+    try { if (localStorage.getItem('ccpk-guide') === 'closed') guide.open = false; } catch (e) { /* ignore */ }
+    guide.addEventListener('toggle', () => { try { localStorage.setItem('ccpk-guide', guide.open ? 'open' : 'closed'); } catch (e) { /* ignore */ } });
+    window.addEventListener('beforeprint', () => markProgress('printed', S.view));
     $('#comp-text').addEventListener('input', e => { S.compText = e.target.value; clearTimeout(st); st = setTimeout(render, 350); });
     $('#comp-random').addEventListener('click', () => {
       const lists = QUOTES.filter(c => !c.flow), c = lists[Math.floor(Math.random() * lists.length)], it = c.items[Math.floor(Math.random() * c.items.length)];
