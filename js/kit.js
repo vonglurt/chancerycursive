@@ -13,8 +13,9 @@
   const M = { t: 11, r: 11, b: 9, l: 12 };          // page margins, mm
   const ZONE = { asc: 4, x: 5, desc: 4, gap: 1 };     // nib widths
   const PITCH = ZONE.asc + ZONE.x + ZONE.desc + ZONE.gap; // 14
-  const SPACE = 3.2;                                  // word space, nib widths
-  const WORD_GAP = SPACE * 1.2;                       // space between words in a line
+  let SPACE = 3.8;                                    // word space in nibs (the Word spacing slider)
+  let WORD_GAP = 3.8;                                 // space between words in a line
+  let ITEM_GAP = 3.8 * 2.2;                           // space between names in a word list
   /* Sheet colors. Black & white is the default so every printer gives the same result:
      pure black models, light grey letters to trace, grey rules. */
   const PALETTES = {
@@ -43,7 +44,8 @@
   const S = {
     view: 'letters', pen: 2, paper: 'letter', orient: 'portrait', slant: 7, set: 'af', custom: 'gjy',
     coll: 'pangrams', quote: '0', layout: 'copy', text: 'Anyone can learn calligraphy.', angle: 45,
-    ink: 'bw', studyColl: 'everything', studyPick: ''
+    ink: 'bw', studyColl: 'everything', studyPick: '', strokesShow: 'each',
+    wscale: 1, track: 0, wordsp: 3.8
   };
 
   /* ---------------- small helpers ---------------- */
@@ -117,7 +119,8 @@
   /* nib units (y up, upright) -> page mm (y down), with the italic slant applied */
   function place(d, ox, oy, u) {
     const t = tanS();
-    return centreline(d).map(p => [ox + (p[0] + p[1] * t) * u, oy - p[1] * u]);
+    const w = S.wscale;   // Letter width slider: narrows the path, never the nib
+    return centreline(d).map(p => [ox + (p[0] * w + p[1] * t) * u, oy - p[1] * u]);
   }
   /* Sweep a broad nib of width u, held at S.angle, along the centreline.
      Each step is a quadrilateral; all are wound the same way so the
@@ -143,12 +146,14 @@
     return g.s.map(st => ink(place(st[1], ox, oy, u), u, color)).join('');
   }
   function bounds(g) {
-    const t = tanS(); let a = Infinity, b = -Infinity;
-    g.s.forEach(st => centreline(st[1]).forEach(p => { const x = p[0] + p[1] * t; if (x < a) a = x; if (x > b) b = x; }));
+    const t = tanS(), w = S.wscale; let a = Infinity, b = -Infinity;
+    g.s.forEach(st => centreline(st[1]).forEach(p => { const x = p[0] * w + p[1] * t; if (x < a) a = x; if (x > b) b = x; }));
     return { min: a - 0.45, max: b + 0.45, span: b - a + 0.9 };
   }
   const strokeGlyph = n => ({ w: KIT.strokes[n].w, s: [[n, KIT.strokes[n].d]] });
-  const textWidth = str => { let w = 0; for (const ch of str) w += ch === ' ' || !KIT.glyphs[ch] ? SPACE : KIT.glyphs[ch].w; return w; };
+  /* how far one letter moves the pen: its width scaled by Letter width, plus the Letter spacing (kerning) slider */
+  const advance = g => g.w * S.wscale + S.track;
+  const textWidth = str => { let w = 0; for (const ch of str) w += ch === ' ' || !KIT.glyphs[ch] ? SPACE : advance(KIT.glyphs[ch]); return w; };
 
   /* ---------------- sheet builder ---------------- */
   let SID = 0;
@@ -163,7 +168,7 @@
         if (!ref) { ref = { id: id + 'g' + defs.size, svg: '' }; ref.svg = '<g id="' + ref.id + '">' + glyphAt(g, 0, 0, u, color) + '</g>'; defs.set(k, ref); }
         body += '<use xlink:href="#' + ref.id + '" x="' + r2(ox) + '" y="' + r2(oy) + '"/>';
       },
-      char(ch, ox, oy, u, color) { const g = KIT.glyphs[ch]; if (g) api.glyph(ch, g, ox, oy, u, color); return g ? g.w : SPACE; },
+      char(ch, ox, oy, u, color) { const g = KIT.glyphs[ch]; if (g) api.glyph(ch, g, ox, oy, u, color); return g ? advance(g) : SPACE; },
       text(str, ox, oy, u, color) { let x = ox; for (const ch of str) x += (ch === ' ' ? SPACE : api.char(ch, x, oy, u, color)) * u; return x - ox; },
       html() {
         const P = paper(); let d = '';
@@ -177,8 +182,9 @@
 
   function specLine() {
     const u = S.pen;
+    const custom = S.wscale !== 1 || S.track !== 0 || S.wordsp !== 3.8 ? ' · letters ' + Math.round(S.wscale * 100) + '% wide, spacing ' + (S.track >= 0 ? '+' : '') + S.track.toFixed(1) + ', words ' + S.wordsp.toFixed(1) : '';
     return u.toFixed(1) + ' mm nib · ' + S.slant + '° slant · x-height 5 nibs (' + mm(5 * u) + ') · ascender & descender 4 (' + mm(4 * u) +
-      ') · gap 1 (' + mm(u) + ') · a line every 14 nibs (' + mm(14 * u) + ')';
+      ') · gap 1 (' + mm(u) + ') · a line every 14 nibs (' + mm(14 * u) + ')' + custom;
   }
   function nibIcon(cx, cy) {
     return line(cx - 4.5, cy + 2.6, cx + 4.5, cy + 2.6, C.hair, 0.25) +
@@ -344,7 +350,6 @@
     });
   }
   const unitWidth = un => un.reduce((a, w) => a + textWidth(w), 0) + WORD_GAP * (un.length - 1);
-  const ITEM_GAP = SPACE * 2.6;
   /* word lists: whole names (never split) run along each line */
   function wrapUnits(units, room) {
     const lines = []; let cur = [], used = 0;
@@ -364,41 +369,79 @@
     return words.slice(Math.max(1, fit.length));
   }
 
-  function recipeBand(sh, y, ch) {
-    const g = KIT.glyphs[ch], k = kindOf(ch), x0 = M.l;
-    const ub = 2.0, bw = 34, top = y + 1, b = bounds(g);
-    sh.add(ruling(x0, x0 + bw, top, ub, { num: k === 'num', slant: false }).svg);
-    sh.add(glyphAt(g, x0 + (bw - b.span * ub) / 2 - b.min * ub, top + 9 * ub, ub, C.ink));
-    const rx = x0 + bw + 7;
-    sh.add(txt(rx, y + 3.6, 'STROKES IN ORDER', 2.1, C.label, { weight: 600, ls: 0.3 }));
-    let cx = rx + 27;
-    g.s.forEach((st, i) => {
-      if (i) { sh.add(txt(cx + 0.9, y + 3.9, '+', 3, C.label, { anchor: 'middle' })); cx += 2.6; }
-      sh.add(chip(st[0], cx, y + 0.9, 3.9)); cx += chipW(st[0], 3.9) + 0.9;
-    });
-    const us = 0.92, cw = 25, sy = y + 7.5;
-    for (let j = 0; j <= g.s.length; j++) {
-      const cxj = rx + j * (cw + 2);
-      sh.add(stepCell(g, j, cxj, sy, us, cw, ch));
-      sh.add(txt(cxj + cw / 2, sy + 13 * us + 3.4, j < g.s.length ? 'step ' + (j + 1) : 'finished', 2.1, C.faint, { anchor: 'middle' }));
-    }
-    let ny = sy + 13 * us + 7.6;
-    if (g.note) wrap(g.note, 118).forEach(l => { sh.add(txt(rx, ny, l, 2.3, C.label)); ny += 3; });
-    return Math.max(top + 13 * ub + 2, ny - 1);
+  /* ---------------- stroke order drawn on the writing line, at full size ---------------- */
+  function startMark(p, label, u) {
+    const r = 0.28 * u + 0.6, s = label == null ? '' : String(label);
+    return '<circle cx="' + r2(p[0]) + '" cy="' + r2(p[1]) + '" r="' + r2(r) + '" fill="' + C.accent + '" stroke="#ffffff" stroke-width="0.25"/>' +
+      (s ? txt(p[0], p[1] + r * 0.45, s, r * (s.length > 1 ? 0.95 : 1.25), '#ffffff', { anchor: 'middle', weight: 600 }) : '');
   }
+  function centreOf(sets) {
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    sets.forEach(P => P.forEach(p => { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }));
+    return [(x0 + x1) / 2, (y0 + y1) / 2];
+  }
+  /* draw a letter stroke by stroke: colors[i] per stroke ('' leaves it out), an arrow on each stroke listed
+     in `arrows`, and a start dot wherever labels[i] is set ('' gives a plain dot) */
+  function strokesAt(g, ox, base, u, colors, arrows, labels) {
+    const P = g.s.map(st => place(st[1], ox, base, u)), c = centreOf(P);
+    let s = '';
+    P.forEach((pts, i) => { if (colors[i]) s += ink(pts, u, colors[i]); });
+    arrows.forEach(i => { s += arrow(P[i], u, c); });
+    labels.forEach((l, i) => { if (l != null) s += startMark(P[i][0], l, u); });
+    return s;
+  }
+  const upTo = n => Array.from({ length: n }, (_, i) => i);
 
+  /* the letter built up stroke by stroke on the line itself.
+     Looking row: earlier strokes grey, the new stroke in ink, its card number above, then the finished letter,
+     then light copies showing every stroke's numbered start and direction.
+     Tracing row: strokes 1, 1-2, 1-2-3 ... in light grey to trace in order, then the whole letter. */
+  function buildRow(sh, row, ch, g, trace) {
+    const u = row.u, b = bounds(g), n = g.s.length, gap = 3.2 * u, chipH = Math.min(3.4, 0.9 * u + 1.2);
+    let x = row.x - b.min * u, k = 0;
+    while (x + b.max * u <= row.end) {
+      const j = k % (n + 1);
+      if (!trace && k > n) {
+        sh.add(strokesAt(g, x, row.base, u, g.s.map(() => C.ghost), upTo(n), g.s.map((_, i) => i + 1)));
+      } else if (j === n) {
+        sh.glyph(ch, g, x, row.base, u, trace ? C.ghost : C.ink);
+      } else if (trace) {
+        sh.add(strokesAt(g, x, row.base, u, g.s.map((_, i) => (i <= j ? C.ghost : '')), upTo(j + 1), g.s.map((_, i) => (i <= j ? i + 1 : null))));
+      } else {
+        sh.add(strokesAt(g, x, row.base, u, g.s.map((_, i) => (i < j ? C.prev : i === j ? C.ink : '')), [j], g.s.map((_, i) => (i === j ? i + 1 : null))));
+        sh.add(chip(g.s[j][0], x + b.min * u, row.top + 0.3, chipH));
+      }
+      x += b.span * u + gap; k++;
+    }
+  }
+  function recipeLine(sh, y, g) {
+    const P = paper(), x0 = M.l, x1 = P.w - M.r;
+    sh.add(txt(x0, y + 3.3, 'STROKES IN ORDER', 2.1, C.label, { weight: 600, ls: 0.3 }));
+    let cx = x0 + 27;
+    g.s.forEach((st, i) => {
+      if (i) { sh.add(txt(cx + 0.9, y + 3.6, '+', 3, C.label, { anchor: 'middle' })); cx += 2.6; }
+      sh.add(chip(st[0], cx, y + 0.6, 3.9)); cx += chipW(st[0], 3.9) + 0.9;
+    });
+    sh.add(txt(x1, y + 3.3, 'Numbered dot: where each stroke starts, in order. Arrow: which way to pull. Square: stroke number on the card.', 2.1, C.faint, { anchor: 'end' }));
+    let ny = y + 6;
+    if (g.note) { sh.add(txt(x0, ny + 2.3, g.note, 2.2, C.label)); ny += 3.4; }
+    return ny;
+  }
   function sheetLetter(ch) {
     const g = KIT.glyphs[ch], k = kindOf(ch);
     const sh = Sheet(KIND[k] + ' ' + ch);
     let y = header(sh, KIND[k] + ' ' + ch, specLine());
-    y = recipeBand(sh, y, ch) + 3;
+    y = recipeLine(sh, y, g) + 1;
     const rows = writingRows(sh, y, { num: k === 'num' });
     const words = (KIT.words[ch] || []).slice();
-    const plan = ['run', 'alt', 'words', 'blank', 'model', 'blank', 'words', 'blank', 'blank', 'blank'];
+    const plan = rows.length >= 7 ? ['build', 'steps', 'run', 'alt', 'words', 'blank', 'model', 'blank']
+                                   : ['build', 'steps', 'run', 'words', 'blank'];
     let wq = words.slice();
     rows.forEach((row, i) => {
       const m = plan[i] || 'blank';
-      if (m === 'words') { if (!wq.length) wq = words.slice(); if (wq.length) wq = wordsRow(sh, row, wq, C.ghost); }
+      if (m === 'build') buildRow(sh, row, ch, g, false);
+      else if (m === 'steps') buildRow(sh, row, ch, g, true);
+      else if (m === 'words') { if (wq.length) wq = wordsRow(sh, row, wq, C.ghost); }
       else if (m !== 'blank') fillRow(sh, row, ch, g, m);
     });
     return sh.html();
@@ -477,6 +520,55 @@
       sh.add(txt(lx, ny, nt[0], 2.7, C.ink, { weight: 600 })); ny += 3.3;
       wrap(nt[1], noteChars).forEach(l => { sh.add(txt(lx, ny, l, 2.2, C.label)); ny += 2.8; });
       ny += 1.6;
+    });
+    return sh.html();
+  }
+
+  /* ---------------- one sheet per stroke: the stroke alone, then inside the letters that use it ---------------- */
+  const strokeLetters = n => { const u = usedIn(n); return u.lc.concat(u.uc, u.num); };
+  function strokeRow(sh, row, n, trace) {
+    const g = strokeGlyph(n), b = bounds(g), u = row.u, gap = 2.8 * u;
+    let x = row.x - b.min * u, k = 0;
+    while (x + b.max * u <= row.end) {
+      if (trace) sh.add(strokesAt(g, x, row.base, u, [C.ghost], [0], [k === 0 ? n : '']));
+      else if (k === 0) sh.add(strokesAt(g, x, row.base, u, [C.ink], [0], [n]));
+      else sh.glyph('stroke' + n, g, x, row.base, u, C.ghost);
+      x += b.span * u + gap; k++;
+    }
+  }
+  /* letters that use stroke n: that stroke in ink with its numbered start and arrow, the rest grey.
+     In the tracing version every stroke is light and the guide stays on stroke n. Returns what did not fit. */
+  function contextRow(sh, row, n, list, trace) {
+    const u = row.u, gap = 3.2 * u; let x = row.x, i = 0;
+    for (; i < list.length; i++) {
+      const g = KIT.glyphs[list[i]], b = bounds(g), ox = x - b.min * u;
+      if (ox + b.max * u > row.end) break;
+      const hit = g.s.map(st => st[0] === n);
+      sh.add(strokesAt(g, ox, row.base, u, g.s.map((_, k) => (trace ? C.ghost : hit[k] ? C.ink : C.prev)),
+        upTo(g.s.length).filter(k => hit[k]), g.s.map((_, k) => (hit[k] ? k + 1 : null))));
+      x = ox + b.max * u + gap;
+    }
+    return list.slice(i);
+  }
+  function sheetStroke(n) {
+    const st = KIT.strokes[n], sh = Sheet('Stroke ' + n + ': ' + st.name), P = paper(), x0 = M.l, x1 = P.w - M.r;
+    let y = header(sh, 'Stroke ' + n + ': ' + st.name, st.desc + ' ' + specLine());
+    const list = strokeLetters(n), used = usedIn(n), parts = [];
+    ['lc', 'uc', 'num'].forEach(k => { if (used[k].length) parts.push(used[k].join(' ')); });
+    sh.add(chip(n, x0, y + 0.5, 4));
+    sh.add(txt(x0 + chipW(n, 4) + 2, y + 3.5, clip('Used in: ' + parts.join('  ·  '), 70), 2.4, C.label, { weight: 500 }));
+    sh.add(txt(x1, y + 3.5, 'Dot: where the nib starts. Arrow: which way to pull. In the letters, this stroke is in black.', 2.1, C.faint, { anchor: 'end' }));
+    y += 6.5;
+    const rows = writingRows(sh, y, {});
+    const plan = rows.length >= 7 ? ['model', 'trace', 'blank', 'context', 'contextTrace', 'blank', 'context', 'contextTrace']
+                                   : ['model', 'trace', 'context', 'contextTrace', 'blank'];
+    let rest = list.slice(), shown = [];
+    rows.forEach((row, i) => {
+      const m = plan[i] || 'blank';
+      if (m === 'model') strokeRow(sh, row, n, false);
+      else if (m === 'trace') strokeRow(sh, row, n, true);
+      else if (m === 'context') { shown = rest; rest = contextRow(sh, row, n, rest, false); shown = shown.slice(0, shown.length - rest.length); }
+      else if (m === 'contextTrace') contextRow(sh, row, n, shown, true);
     });
     return sh.html();
   }
@@ -663,7 +755,11 @@
   function buildSheets() {
     const chars = currentChars();
     if (S.view === 'paper') return sheetRuled();
-    if (S.view === 'strokes') return sheetStrokeChart() + sheetsDrill();
+    if (S.view === 'strokes') {
+      if (S.strokesShow === 'drills') return sheetStrokeChart() + sheetsDrill();
+      if (/^\d+$/.test(S.strokesShow) && KIT.strokes[S.strokesShow]) return sheetStroke(+S.strokesShow);
+      return sheetStrokeChart() + upTo(14).map(i => sheetStroke(i + 1)).join('');
+    }
     if (S.view === 'order') return sheetsOrder(chars);
     if (S.view === 'words') return sheetsWords();
     if (S.view === 'study') return sheetsStudy();
@@ -756,7 +852,9 @@
     const q = new URLSearchParams(location.search);
     if (q.get('pen')) S.pen = parseFloat(q.get('pen')) || S.pen;
     if (q.get('slant')) S.slant = parseFloat(q.get('slant'));
-    ['paper', 'orient', 'set', 'custom', 'text', 'view', 'coll', 'quote', 'layout', 'ink', 'studyColl'].forEach(k => { if (q.get(k)) S[k] = q.get(k); });
+    ['paper', 'orient', 'set', 'custom', 'text', 'view', 'coll', 'quote', 'layout', 'ink', 'studyColl', 'strokesShow'].forEach(k => { if (q.get(k)) S[k] = q.get(k); });
+    ['wscale', 'track', 'wordsp'].forEach(k => { if (q.get(k) && !isNaN(parseFloat(q.get(k)))) S[k] = parseFloat(q.get(k)); });
+    S.wscale = Math.min(1.15, Math.max(0.75, S.wscale)); S.track = Math.min(2, Math.max(-1.5, S.track)); S.wordsp = Math.min(7, Math.max(1.5, S.wordsp));
     if (q.get('pick')) S.studyPick = q.get('pick');
     if (!PALETTES[S.ink]) S.ink = 'bw';
     const h = location.hash.slice(1);
@@ -799,8 +897,25 @@
     $('#print-note').hidden = !framed;
   }
 
+  function fillStrokeControls() {
+    const ss = $('#strokes-show');
+    if (!ss.options.length) {
+      ss.innerHTML = '<option value="each">Chart, then a sheet for each stroke</option><option value="drills">Chart, then quick drills</option>' +
+        upTo(14).map(i => '<option value="' + (i + 1) + '">Stroke ' + (i + 1) + ': ' + esc(KIT.strokes[i + 1].name) + '</option>').join('');
+    }
+    ss.value = S.strokesShow;
+    if (ss.value !== S.strokesShow) { S.strokesShow = 'each'; ss.value = 'each'; }
+  }
+  function syncSpacing() {
+    SPACE = S.wordsp; WORD_GAP = S.wordsp; ITEM_GAP = S.wordsp * 2.2;
+    $('#wscale').value = String(Math.round(S.wscale * 100)); $('#wscale-out').textContent = Math.round(S.wscale * 100) + '%';
+    $('#track').value = String(Math.round(S.track * 10)); $('#track-out').textContent = (S.track >= 0 ? '+' : '') + S.track.toFixed(1) + ' nib';
+    $('#wordsp').value = String(Math.round(S.wordsp * 10)); $('#wordsp-out').textContent = S.wordsp.toFixed(1) + ' nibs';
+  }
+
   function render() {
     C = PALETTES[S.ink] || PALETTES.bw;
+    syncSpacing();
     const P = paper();
     $('#page-size').textContent = '@page { size: ' + P.w + 'mm ' + P.h + 'mm; margin: 0; }';
     document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.view === S.view)));
@@ -814,6 +929,8 @@
     if (S.view === 'words') fillQuoteControls();
     $('#study-controls').hidden = S.view !== 'study';
     if (S.view === 'study') fillStudyControls();
+    $('#strokes-field').hidden = S.view !== 'strokes';
+    if (S.view === 'strokes') fillStrokeControls();
 
     const u = S.pen, lines = Math.floor((P.h - M.b - (M.t + 23.5) + u) / (14 * u));
     const rows = [
@@ -881,6 +998,13 @@
     $('#reroll').addEventListener('click', () => { pickRandom(); render(); });
     $('#print-random').addEventListener('click', printRandom);
     $('#slant').addEventListener('change', e => { S.slant = parseFloat(e.target.value); render(); });
+    $('#strokes-show').addEventListener('change', e => { S.strokesShow = e.target.value; render(); });
+    let st;
+    const soon = fn => { clearTimeout(st); st = setTimeout(fn, 160); };
+    $('#wscale').addEventListener('input', e => { S.wscale = parseInt(e.target.value, 10) / 100; $('#wscale-out').textContent = e.target.value + '%'; soon(render); });
+    $('#track').addEventListener('input', e => { S.track = parseInt(e.target.value, 10) / 10; $('#track-out').textContent = (S.track >= 0 ? '+' : '') + S.track.toFixed(1) + ' nib'; soon(render); });
+    $('#wordsp').addEventListener('input', e => { S.wordsp = parseInt(e.target.value, 10) / 10; $('#wordsp-out').textContent = S.wordsp.toFixed(1) + ' nibs'; soon(render); });
+    $('#spacing-reset').addEventListener('click', () => { S.wscale = 1; S.track = 0; S.wordsp = 3.8; render(); });
     $('#set').addEventListener('change', e => { S.set = e.target.value; render(); });
     $('#coll').addEventListener('change', e => { S.coll = e.target.value; S.quote = '0'; render(); });
     $('#quote').addEventListener('change', e => { S.quote = e.target.value; render(); });

@@ -7,13 +7,13 @@ Printable practice sheets for Chancery italic, built on the 14 numbered strokes 
 ## What it makes
 
 - **Ruled paper** sized to your pen: small letters 5 nib widths, tall letters 9, descenders 4, and 1 nib between lines (14 nibs from line to line). A nib ladder on the first line shows the 4 / 5 / 4 / 1 spacing.
-- **Basic strokes**: the 14 strokes on one chart, then a drill line for each.
-- **Letter sheets**: each letter's stroke recipe, a step-by-step strip, letters to trace and sample words.
+- **Basic strokes**: the 14 strokes on one chart, then a full sheet for each stroke: the stroke alone, then inside every letter that uses it, with its start dot and direction drawn at full size. Quick one-line drills are still there too.
+- **Letter sheets**: each letter built up stroke by stroke right on the writing line (numbered start dots, arrows, stroke numbers), then the same build-up to trace, then letters and sample words.
 - **Stroke order** tables for a–z, A–Z and 0–9.
 - **Words**: quote lists to trace and copy, from Star Trek, the Rules of Acquisition and the Ten Commandments to Alan Watts, world cities and bucket-list goals.
 - **Random quote**: each press picks a quote, breaks down every letter in it stroke by stroke, then gives full-quote practice lines.
 
-Pen widths: 2.0 mm, 3.0 mm or any custom width. Paper: US Letter or A4, portrait or landscape. Ink: black & white (default) or color.
+Pen widths: 2.0 mm, 3.0 mm or any custom width. Paper: US Letter or A4, portrait or landscape. Ink: black & white (default) or color. Sliders set letter width, letter spacing (kerning) and word spacing.
 
 | Pen | Ascender | x-height | Descender | Gap | Line to line |
 |---|---|---|---|---|---|

@@ -60,7 +60,11 @@
   .seg button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
   #pen-custom { width: 76px; font-variant-numeric: tabular-nums; }
   input[type="text"] { width: 100%; }
-  .words-controls { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--line); }
+  .words-controls, .spacing-controls { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--line); }
+  .slider { min-width: 170px; }
+  .slider .label { display: flex; justify-content: space-between; gap: 10px; }
+  .slider output { color: var(--fg); font-variant-numeric: tabular-nums; letter-spacing: 0; text-transform: none; }
+  .slider input[type="range"] { width: 100%; padding: 0; border: 0; background: none; accent-color: var(--accent); }
   .ghost-btn, .act { cursor: pointer; }
   .ghost-btn:hover, .act:hover { border-color: var(--accent); color: var(--accent); }
   .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; }
@@ -148,6 +152,18 @@
       </select></label>
     <label class="field" id="custom-field"><span class="label">Your letters</span>
       <input id="custom" type="text" autocomplete="off" spellcheck="false" placeholder="e.g. gjy"></label>
+    <label class="field" id="strokes-field"><span class="label">Stroke sheets</span>
+      <select id="strokes-show"></select></label>
+  </section>
+
+  <section class="controls spacing-controls" id="spacing-controls" aria-label="Letter width and spacing">
+    <label class="field slider"><span class="label">Letter width <output id="wscale-out" for="wscale"></output></span>
+      <input id="wscale" type="range" min="75" max="115" step="1"></label>
+    <label class="field slider"><span class="label">Letter spacing <output id="track-out" for="track"></output></span>
+      <input id="track" type="range" min="-15" max="20" step="1"></label>
+    <label class="field slider"><span class="label">Word spacing <output id="wordsp-out" for="wordsp"></output></span>
+      <input id="wordsp" type="range" min="15" max="70" step="1"></label>
+    <button type="button" id="spacing-reset" class="ghost-btn">Reset spacing</button>
   </section>
 
   <section class="controls words-controls" id="words-controls" aria-label="Words and quotes">
