@@ -62,6 +62,12 @@
   input[type="text"] { width: 100%; }
   .words-controls, .spacing-controls { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--line); }
   .slider { min-width: 170px; }
+  .comp-text { flex: 1 1 100%; }
+  textarea { width: 100%; min-height: 4.6em; resize: vertical; font: 400 15px/1.45 var(--font-ui); color: var(--fg); background: var(--surface);
+    border: 1px solid var(--line); border-radius: 7px; padding: 8px 11px; }
+  textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .check { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; padding-block: 8px; cursor: pointer; }
+  .check input { width: 18px; height: 18px; accent-color: var(--accent); padding: 0; }
   .slider .label { display: flex; justify-content: space-between; gap: 10px; }
   .slider output { color: var(--fg); font-variant-numeric: tabular-nums; letter-spacing: 0; text-transform: none; }
   .slider input[type="range"] { width: 100%; padding: 0; border: 0; background: none; accent-color: var(--accent); }
@@ -123,6 +129,7 @@
     <button type="button" id="tab-order" data-view="order">Stroke order</button>
     <button type="button" id="tab-words" data-view="words">Words</button>
     <button type="button" id="tab-study" data-view="study">Random quote</button>
+    <button type="button" id="tab-compose" data-view="compose">Custom Composition</button>
   </nav>
 
   <section class="controls" aria-label="Sheet settings">
@@ -154,6 +161,11 @@
       </select></label>
     <label class="field" id="custom-field"><span class="label">Your letters</span>
       <input id="custom" type="text" autocomplete="off" spellcheck="false" placeholder="e.g. gjy"></label>
+    <label class="field" id="paper-guides-field"><span class="label">Guides</span>
+      <select id="paper-guides"><option value="full">Full lines</option><option value="edges">Edge marks only, for composition</option></select></label>
+    <label class="field slider" id="edge-field"><span class="label">Edge marks <output id="comp-edge-out" for="comp-edge"></output></span>
+      <input id="comp-edge" type="range" min="6" max="40" step="1"></label>
+    <label class="check" id="center-field"><input type="checkbox" id="comp-center"> Center marks</label>
     <label class="field" id="arrange-field"><span class="label">Arrange</span>
       <select id="arrange"><option value="group">Grouped by first stroke</option><option value="alpha">A to Z</option></select></label>
     <label class="field" id="combos-field"><span class="label">Then practice</span>
@@ -182,6 +194,21 @@
       <input id="text" type="text" autocomplete="off"></label>
     <label class="field"><span class="label">Lines</span>
       <select id="layout"><option value="copy">Trace, then copy</option><option value="trace">Trace only</option></select></label>
+  </section>
+
+  <section class="controls words-controls" id="compose-controls" aria-label="Custom composition">
+    <label class="field comp-text"><span class="label">Your text: it wraps and centers as you type; press Enter for a new line</span>
+      <textarea id="comp-text" rows="3" spellcheck="true"></textarea></label>
+    <button type="button" id="comp-random" class="ghost-btn">Use a random quote</button>
+    <label class="field"><span class="label">Align</span>
+      <select id="comp-align"><option value="center">Centered</option><option value="left">Left</option><option value="right">Right</option></select></label>
+    <label class="field"><span class="label">Example</span>
+      <select id="comp-model"><option value="ghost">Light, to trace</option><option value="ink">Black model</option><option value="none">None</option></select></label>
+    <label class="field"><span class="label">Composition guides</span>
+      <select id="comp-guides"><option value="edges">Edge marks only</option><option value="full">Full lines</option></select></label>
+    <label class="field"><span class="label">Extra blank pages</span>
+      <select id="comp-extra"><option value="0">None</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
+    <label class="check"><input type="checkbox" id="comp-appendix"> Appendix: a letter sheet for each letter used</label>
   </section>
 
   <section class="controls words-controls" id="study-controls" aria-label="Random quote">

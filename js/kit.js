@@ -44,13 +44,15 @@
     all: ['a–z, A–Z, 0–9 and symbols', 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,\'"!?:;-–—()/+=#%$'],
     custom: ['Custom', '']
   };
-  const VIEWS = ['paper', 'strokes', 'letters', 'order', 'words', 'study'];
-  const VIEW_NAMES = { paper: 'Ruled paper', strokes: 'Basic strokes and drills', letters: 'Letter sheets', order: 'Stroke order', words: 'Words', study: 'Random quote' };
+  const VIEWS = ['paper', 'strokes', 'letters', 'order', 'words', 'study', 'compose'];
+  const VIEW_NAMES = { paper: 'Ruled paper', strokes: 'Basic strokes and drills', letters: 'Letter sheets', order: 'Stroke order', words: 'Words', study: 'Random quote', compose: 'Custom composition' };
   const S = {
     view: 'letters', pen: 2, paper: 'letter', orient: 'portrait', slant: 7, set: 'af', custom: 'gjy',
     coll: 'pangrams', quote: '0', layout: 'copy', text: 'Anyone can learn calligraphy.', angle: 45,
     ink: 'bw', studyColl: 'everything', studyPick: '', strokesShow: 'each',
-    wscale: 1, track: 0, wordsp: 3.8, arrange: 'group', combos: 'both'
+    wscale: 1, track: 0, wordsp: 3.8, arrange: 'group', combos: 'both',
+    paperGuides: 'full', compText: 'Anyone can learn calligraphy.\n\u2014 Ken Brown', compAlign: 'center', compModel: 'ghost',
+    compGuides: 'edges', compEdge: 16, compCenter: true, compExtra: 0, compAppendix: false
   };
 
   /* ---------------- small helpers ---------------- */
@@ -321,8 +323,10 @@
   /* ---------------- sheets ---------------- */
   function sheetRuled() {
     const sh = Sheet('Ruled practice paper');
-    const y = header(sh, 'Ruled practice paper', specLine());
-    writingRows(sh, y + 1, {});
+    if (S.paperGuides === 'edges') {
+      const y = header(sh, 'Composition paper', 'Guidelines only at the edges, so the middle stays clean for centered work. ' + specLine());
+      compRows(sh, y + 1, Infinity, 'edges', true);
+    } else writingRows(sh, header(sh, 'Ruled practice paper', specLine()) + 1, {});
     return sh.html();
   }
 
@@ -839,6 +843,113 @@
     return out.join('');
   }
 
+  /* ---------------- composition: guides only at the edges, text centered (or left/right) between them ---------------- */
+  /* the writing area keeps a ladder-width margin on both sides, so centered text sits on the page centre */
+  function compGeometry(u) {
+    const P = paper(), t = tanS(), lw = LADDER_W(u), xa = M.l + lw, xb = P.w - M.r - lw;
+    return { xa: xa, xb: xb, x: xa + ZONE.desc * u * t + 1, end: xb - 9 * u * t - 1, center: (xa + xb) / 2 };
+  }
+  /* guideline stubs at both ends of the line: same heights as full ruling, with a slant line or two to set the angle */
+  function edgeRuling(xa, xb, top, u, E) {
+    const t = tanS(), yA = top, yW = top + ZONE.asc * u, yB = yW + ZONE.x * u, yD = yB + ZONE.desc * u, lo = ZONE.desc * u * t, hi = 9 * u * t;
+    let s = '';
+    [[xa, xa + E], [xb - E, xb]].forEach(seg => {
+      const a = seg[0], b = seg[1];
+      s += '<rect x="' + r2(a) + '" y="' + r2(yW) + '" width="' + r2(b - a) + '" height="' + r2(ZONE.x * u) + '" fill="' + C.band + '"/>';
+      for (let bx = a + lo + 1.5; bx + hi <= b; bx += 6 * u) s += line(bx - lo, yD, bx + hi, yA, C.slant, 0.18);
+      s += line(a, yA, b, yA, C.rule, 0.22) + line(a, yW, b, yW, C.rule, 0.3) + line(a, yB, b, yB, C.ruleDark, 0.42) + line(a, yD, b, yD, C.rule, 0.22, '1.6 1.1');
+    });
+    return s;
+  }
+  /* one small tick on each line's ascender line marks the centre (shifted with the slant, so it sits over the middle of the letters) */
+  function centerTicks(cx, top, u) {
+    const xa = cx + 9 * u * tanS();
+    return line(xa, top - 1.3, xa, top + 1.3, C.ruleDark, 0.3);
+  }
+  /* rule up to n rows from yTop ('full' lines or 'edges' only); the nib ladder sits in front of the first row */
+  function compRows(sh, yTop, n, guides, withLadder) {
+    const P = paper(), u = S.pen, g = compGeometry(u);
+    const max = Math.max(0, Math.floor((P.h - M.b - yTop + ZONE.gap * u) / (PITCH * u))), count = Math.min(n, max), rows = [];
+    for (let i = 0; i < count; i++) {
+      const top = yTop + i * PITCH * u;
+      sh.add(guides === 'edges' ? edgeRuling(g.xa, g.xb, top, u, Math.min(S.compEdge, (g.xb - g.xa) / 3)) : ruling(g.xa, g.xb, top, u, {}).svg);
+      if (S.compCenter) sh.add(centerTicks(g.center, top, u));
+      rows.push({ top: top, base: top + 9 * u, x: g.x, end: g.end, right: g.xb, center: g.center, u: u });
+    }
+    if (count && withLadder) sh.add(ladder(M.l, yTop, u));
+    return rows;
+  }
+  function lineWidth(words) { return words.reduce((a, w) => a + textWidth(w), 0) + WORD_GAP * Math.max(0, words.length - 1); }
+  function drawAligned(sh, row, words, color) {
+    if (!words.length) return;
+    const u = row.u, w = lineWidth(words) * u;
+    const x = S.compAlign === 'left' ? row.x : S.compAlign === 'right' ? row.end - w : row.center - w / 2 - 2.2 * u * tanS();
+    drawWords(sh, Object.assign({}, row, { x: x }), words, color);
+  }
+  /* the typed text: each paragraph (Enter) wraps on its own; an empty line stays empty */
+  function compLines(room) {
+    const lines = [];
+    String(S.compText || '').split(/\r?\n/).forEach(p => {
+      const words = normalize(p).split(' ').filter(Boolean);
+      if (!words.length) lines.push([]); else wrapWords(words, room, room).forEach(l => lines.push(l));
+    });
+    while (lines.length && !lines[lines.length - 1].length) lines.pop();
+    while (lines.length && !lines[0].length) lines.shift();
+    return lines;
+  }
+  function sectionLabel(sh, y, left, right) {
+    const P = paper();
+    sh.add(txt(M.l, y + 2.6, left, 2.1, C.label, { weight: 600, ls: 0.3 }));
+    if (right) sh.add(txt(P.w - M.r, y + 2.6, right, 2.1, C.faint, { anchor: 'end' }));
+    return y + 4.2;
+  }
+  function sheetsComposition() {
+    const u = S.pen, g = compGeometry(u), room = (g.end - g.x) / u, lines = compLines(room);
+    const first = lines.find(l => l.length), title = 'Composition';
+    const sub = (first ? '“' + clip(first.join(' '), 60) + (lines.length > 1 ? ' …' : '') + '” · ' : '') + specLine();
+    const align = { center: 'centered', left: 'aligned left', right: 'aligned right' }[S.compAlign] || 'centered';
+    const out = [];
+    let sh = Sheet(title), y = header(sh, title, sub), fresh = true;
+    const nextPage = () => { out.push(sh.html()); sh = Sheet(title + ', continued'); y = header(sh, title + ', continued', sub); fresh = true; };
+
+    if (S.compModel !== 'none' && lines.length) {
+      y = sectionLabel(sh, y, S.compModel === 'ink' ? 'EXAMPLE' : 'EXAMPLE TO TRACE',
+        S.compModel === 'ink' ? 'Study the layout, then write it below.' : 'Trace the light letters to feel the spacing and line breaks.');
+      let i = 0;
+      while (i < lines.length) {
+        const rows = compRows(sh, y, lines.length - i, 'full', fresh);
+        if (!rows.length) { nextPage(); continue; }
+        fresh = false;
+        rows.forEach(row => drawAligned(sh, row, lines[i++], S.compModel === 'ink' ? C.ink : C.ghost));
+        y = rows[rows.length - 1].top + PITCH * u;
+        if (i < lines.length) nextPage();
+      }
+      y += 2;
+    }
+    /* the composition area: at least one row per line of text, then the rest of the page */
+    let need = Math.max(lines.length, 1);
+    const howTo = S.compGuides === 'edges' ? 'Write it freehand, ' + align + ' between the edge marks.' : 'Write it freehand, ' + align + '.';
+    if ((paper().h - M.b - y) < 4.2 + 2 * PITCH * u) nextPage();
+    y = sectionLabel(sh, y, 'YOUR COMPOSITION', howTo);
+    for (let p = 0; p < 20; p++) {
+      const rows = compRows(sh, y, Infinity, S.compGuides, fresh);
+      fresh = false; need -= rows.length;
+      if (need <= 0) break;
+      nextPage();
+    }
+    out.push(sh.html());
+    for (let k = 0; k < S.compExtra; k++) {
+      const shx = Sheet('Composition practice');
+      compRows(shx, header(shx, 'Composition practice', howTo + ' ' + specLine()) + 1, Infinity, S.compGuides, true);
+      out.push(shx.html());
+    }
+    if (S.compAppendix) {
+      const seen = [...new Set([...normalize(String(S.compText || '').replace(/\r?\n/g, ' '))].filter(c => c !== ' ' && KIT.glyphs[c]))];
+      seen.forEach(c => out.push(sheetLetter(c)));
+    }
+    return out.join('');
+  }
+
   /* ---------------- page set for the current view ---------------- */
   function currentChars() {
     if (S.set === 'custom') return [...new Set([...S.custom])].filter(c => KIT.glyphs[c]).join('');
@@ -856,6 +967,7 @@
     if (S.view === 'order') return sheetsOrder(chars);
     if (S.view === 'words') return sheetsWords();
     if (S.view === 'study') return sheetsStudy();
+    if (S.view === 'compose') return sheetsComposition();
     return [...chars].map(sheetLetter).join('') + (chars.length > 1 ? sheetReview(chars, setLabel(chars)) : '');
   }
 
@@ -880,6 +992,8 @@
     const P = paper(), bits = ['chancery', S.view];
     if (S.view === 'letters' || S.view === 'order') bits.push(S.set === 'custom' ? 'custom' : S.set === 'all' ? 'everything' : SETS[S.set][0].replace(/–/g, '-'));
     if (S.view === 'order') bits.push(S.arrange === 'group' ? 'grouped' : 'a-z-order');
+    if (S.view === 'compose') bits.splice(1, 1, 'composition');
+    if (S.view === 'paper' && S.paperGuides === 'edges') bits.splice(1, 1, 'composition-paper');
     if (S.view === 'words') bits.push(collection() ? S.coll + (S.quote === 'all' ? '-all' : '-' + (parseInt(S.quote, 10) + 1)) : 'custom');
     if (S.view === 'study') bits.splice(1, 1, 'random-quote', (S.studyPick || '').replace(':', '-'));
     bits.push(S.pen.toFixed(1) + 'mm', P.fmt, S.orient);
@@ -946,7 +1060,10 @@
     const q = new URLSearchParams(location.search);
     if (q.get('pen')) S.pen = parseFloat(q.get('pen')) || S.pen;
     if (q.get('slant')) S.slant = parseFloat(q.get('slant'));
-    ['paper', 'orient', 'set', 'custom', 'text', 'view', 'coll', 'quote', 'layout', 'ink', 'studyColl', 'strokesShow', 'arrange', 'combos'].forEach(k => { if (q.get(k)) S[k] = q.get(k); });
+    ['paper', 'orient', 'set', 'custom', 'text', 'view', 'coll', 'quote', 'layout', 'ink', 'studyColl', 'strokesShow', 'arrange', 'combos', 'paperGuides', 'compText', 'compAlign', 'compModel', 'compGuides'].forEach(k => { if (q.get(k)) S[k] = q.get(k); });
+    ['compEdge', 'compExtra'].forEach(k => { if (q.get(k) && !isNaN(parseFloat(q.get(k)))) S[k] = parseFloat(q.get(k)); });
+    ['compCenter', 'compAppendix'].forEach(k => { if (q.get(k)) S[k] = q.get(k) === '1'; });
+    S.compEdge = Math.min(40, Math.max(6, S.compEdge)); S.compExtra = Math.min(3, Math.max(0, Math.round(S.compExtra)));
     ['wscale', 'track', 'wordsp'].forEach(k => { if (q.get(k) && !isNaN(parseFloat(q.get(k)))) S[k] = parseFloat(q.get(k)); });
     S.wscale = Math.min(1.15, Math.max(0.75, S.wscale)); S.track = Math.min(2, Math.max(-1.5, S.track)); S.wordsp = Math.min(7, Math.max(1.5, S.wordsp));
     if (q.get('pick')) S.studyPick = q.get('pick');
@@ -1024,6 +1141,15 @@
     $('#study-controls').hidden = S.view !== 'study';
     if (S.view === 'study') fillStudyControls();
     $('#arrange-field').hidden = S.view !== 'order'; $('#combos-field').hidden = S.view !== 'order';
+    $('#paper-guides-field').hidden = S.view !== 'paper'; $('#paper-guides').value = S.paperGuides;
+    $('#compose-controls').hidden = S.view !== 'compose';
+    $('#edge-field').hidden = !(S.view === 'compose' || (S.view === 'paper' && S.paperGuides === 'edges'));
+    $('#center-field').hidden = $('#edge-field').hidden;
+    $('#comp-edge').value = String(S.compEdge); $('#comp-edge-out').textContent = S.compEdge + ' mm';
+    $('#comp-center').checked = S.compCenter;
+    if (document.activeElement !== $('#comp-text')) $('#comp-text').value = S.compText;
+    $('#comp-align').value = S.compAlign; $('#comp-model').value = S.compModel; $('#comp-guides').value = S.compGuides;
+    $('#comp-extra').value = String(S.compExtra); $('#comp-appendix').checked = S.compAppendix;
     $('#arrange').value = S.arrange; $('#combos').value = S.combos;
     $('#strokes-field').hidden = S.view !== 'strokes';
     if (S.view === 'strokes') fillStrokeControls();
@@ -1096,6 +1222,19 @@
     $('#slant').addEventListener('change', e => { S.slant = parseFloat(e.target.value); render(); });
     $('#strokes-show').addEventListener('change', e => { S.strokesShow = e.target.value; render(); });
     $('#arrange').addEventListener('change', e => { S.arrange = e.target.value; render(); });
+    $('#paper-guides').addEventListener('change', e => { S.paperGuides = e.target.value; render(); });
+    $('#comp-text').addEventListener('input', e => { S.compText = e.target.value; clearTimeout(st); st = setTimeout(render, 350); });
+    $('#comp-random').addEventListener('click', () => {
+      const lists = QUOTES.filter(c => !c.flow), c = lists[Math.floor(Math.random() * lists.length)], it = c.items[Math.floor(Math.random() * c.items.length)];
+      S.compText = it[0] + '\n\u2014 ' + it[1]; $('#comp-text').value = S.compText; render();
+    });
+    $('#comp-align').addEventListener('change', e => { S.compAlign = e.target.value; render(); });
+    $('#comp-model').addEventListener('change', e => { S.compModel = e.target.value; render(); });
+    $('#comp-guides').addEventListener('change', e => { S.compGuides = e.target.value; render(); });
+    $('#comp-extra').addEventListener('change', e => { S.compExtra = parseInt(e.target.value, 10) || 0; render(); });
+    $('#comp-appendix').addEventListener('change', e => { S.compAppendix = e.target.checked; render(); });
+    $('#comp-center').addEventListener('change', e => { S.compCenter = e.target.checked; render(); });
+    $('#comp-edge').addEventListener('input', e => { S.compEdge = parseInt(e.target.value, 10); $('#comp-edge-out').textContent = S.compEdge + ' mm'; clearTimeout(st); st = setTimeout(render, 160); });
     $('#combos').addEventListener('change', e => { S.combos = e.target.value; render(); });
     let st;
     const soon = fn => { clearTimeout(st); st = setTimeout(fn, 160); };
