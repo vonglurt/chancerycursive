@@ -357,13 +357,6 @@
     if (cur.length) lines.push(cur);
     return lines;
   }
-  /* a short phrase is repeated across the line so the whole row gets used */
-  function repeatAcross(words, room) {
-    const w = unitWidth(words), n = Math.max(1, Math.floor((room + ITEM_GAP) / (w + ITEM_GAP)));
-    const out = [];
-    for (let i = 0; i < n; i++) { if (i) out.push(ITEM_GAP); words.forEach(x => out.push(x)); }
-    return out;
-  }
   /* lay out words greedily so they fit the row; returns the words that did not fit */
   function wordsRow(sh, row, words, color) {
     const room = (row.end - row.x) / row.u, fit = wrapWords(words, room, room)[0] || [];
@@ -565,19 +558,17 @@
     items.forEach(it => {
       const words = normalize(it.t).split(' ').filter(Boolean), by = normalize(it.by);
       if (!words.length) return;
-      let lines = wrapWords(words, room, opts.copy ? room : room - attrWidth(by) / u);
-      if (opts.repeat && lines.length === 1) lines = [repeatAcross(words, opts.copy ? room : room - attrWidth(by) / u)];
-      lines.forEach((ln, k) => {
+      wrapWords(words, room, opts.copy ? room : room - attrWidth(by) / u).forEach((ln, k) => {
         tasks.push({ words: ln, by: !opts.copy && k === 0 ? by : '' });
         if (opts.copy) tasks.push({ words: null, by: k === 0 ? by : '' });
       });
     });
     return tasks;
   }
-  /* write tasks onto ruled rows; a single quote repeats to fill the page, a full list runs once */
-  function runTasks(sh, rows, tasks, state, once) {
+  /* write tasks onto ruled rows, each quote once; lines left over stay blank for free practice */
+  function runTasks(sh, rows, tasks, state) {
     rows.forEach(row => {
-      if (state.i >= tasks.length) { if (once) return; state.i = 0; state.cycled = true; }
+      if (state.i >= tasks.length) return;
       const task = tasks[state.i++];
       if (task.words) drawWords(sh, row, task.words, C.ghost);
       if (task.by) drawAttr(sh, row, task.by);
@@ -586,19 +577,19 @@
   function sheetsWords() {
     const c = collection(), items = quoteItems(), all = !!c && S.quote === 'all', copy = S.layout !== 'trace';
     const flow = !!(c && c.flow && all);
-    const tasks = quoteTasks(items, { copy: copy, flow: flow, repeat: !all });
+    const tasks = quoteTasks(items, { copy: copy, flow: flow });
     if (!tasks.length) return '';
     const title = c ? c.name : 'Words';
     const howTo = copy ? 'Trace each light line, then copy it on the line below.' : 'Trace each light line.';
     const sub = all ? c.note + ' ' + howTo : '“' + normalize(items[0].t) + '”' + (items[0].by ? ' — ' + normalize(items[0].by) : '');
-    const out = [], st = { i: 0, cycled: false };
+    const out = [], st = { i: 0 };
     for (let p = 0; p < 120; p++) {
       const sh = Sheet(title);
       const rows = writingRows(sh, header(sh, title, sub) + 1, {});
       if (!rows.length) break;
-      runTasks(sh, rows, tasks, st, all);
+      runTasks(sh, rows, tasks, st);
       out.push(sh.html());
-      if (st.cycled || st.i >= tasks.length) break;
+      if (st.i >= tasks.length) break;
     }
     return out.join('');
   }
@@ -647,18 +638,18 @@
     sh.add(txt(x0, y + 3.8, 'THE FULL QUOTE', 2.1, C.label, { weight: 600, ls: 0.3 }));
     sh.add(txt(x1, y + 3.8, 'Trace each light line, then copy it on the line below.', 2.1, C.faint, { anchor: 'end' }));
     y += 5.5;
-    const tasks = quoteTasks([it], { copy: true, flow: false, repeat: true });
-    const out = [], st = { i: 0, cycled: false };
+    const tasks = quoteTasks([it], { copy: true, flow: false });
+    const out = [], st = { i: 0 };
     let rows = writingRows(sh, y, {});
-    runTasks(sh, rows, tasks, st, false);
+    runTasks(sh, rows, tasks, st);
     out.push(sh.html());
-    /* if the quote did not fit under the breakdown, carry on with full practice pages */
-    for (let p = 0; p < 10 && !st.cycled && st.i < tasks.length; p++) {
+    /* if the quote did not fit under the breakdown, finish it on the next page */
+    for (let p = 0; p < 10 && st.i < tasks.length; p++) {
       const sh2 = Sheet('Random quote, continued');
       rows = writingRows(sh2, header(sh2, 'Random quote, continued', '“' + text + '”') + 1, {});
-      runTasks(sh2, rows, tasks, st, false);
+      if (!rows.length) break;
+      runTasks(sh2, rows, tasks, st);
       out.push(sh2.html());
-      if (st.cycled) break;
     }
     return out.join('');
   }
