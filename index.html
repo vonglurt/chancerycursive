@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+</head>
+<body>
+<title>Chancery Cursive Practice Kit</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style id="page-size">@page { size: 215.9mm 279.4mm; margin: 0; }</style>
+<style>
+  /* Layout: a narrow control column of tools above a stack of true-scale paper sheets.
+     Indigo comes from the numbered stroke bar on the video; rose from its pink tracing models. */
+  :root {
+    --bg: #eceef4; --surface: #ffffff; --fg: #1c1a26; --muted: #5b586b; --line: #d4d7e2;
+    --accent: #3d2c9f; --accent-soft: #e7e3fb; --on-accent: #ffffff; --rose: #b4405f;
+    --shadow: 0 1px 2px rgba(28, 23, 38, .08), 0 8px 24px rgba(28, 23, 38, .10);
+    --font-display: "EB Garamond", Garamond, Georgia, "Times New Roman", serif;
+    --font-ui: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14131a; --surface: #1d1c26; --fg: #ecebf3; --muted: #a29fb4; --line: #33313f;
+      --accent: #aa9dff; --accent-soft: #2a2550; --on-accent: #14131a; --rose: #f09ab0;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 24px rgba(0, 0, 0, .45); color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14131a; --surface: #1d1c26; --fg: #ecebf3; --muted: #a29fb4; --line: #33313f;
+    --accent: #aa9dff; --accent-soft: #2a2550; --on-accent: #14131a; --rose: #f09ab0;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 24px rgba(0, 0, 0, .45); color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 var(--font-ui);
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .wrap { max-width: 880px; margin: 0 auto; }
+  .masthead { padding-block: 40px 20px; }
+  .eyebrow { margin: 0 0 6px; font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+  h1 { margin: 0; font: 500 clamp(34px, 6vw, 52px)/1.05 var(--font-display); letter-spacing: -.01em; text-wrap: balance; }
+  h1 em { font-style: italic; color: var(--accent); }
+  .lede { margin: 12px 0 0; max-width: 62ch; color: var(--muted); }
+
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px; margin: 8px 0 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+  .tabs button { flex: 1 1 auto; border: 0; background: transparent; color: var(--muted); font: 500 14px var(--font-ui); padding: 9px 12px; border-radius: 7px; cursor: pointer; }
+  .tabs button:hover { color: var(--fg); }
+  .tabs button[aria-selected="true"] { background: var(--accent); color: var(--on-accent); }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 14px 18px; align-items: flex-end; }
+  .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .field.wide { flex: 1 1 260px; }
+  .label { font-size: 11px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+  .seg { display: inline-flex; align-items: center; gap: 4px; }
+  .seg button, select, input, .act, .ghost-btn { font: 500 14px var(--font-ui); color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 7px; padding: 7px 11px; }
+  select { max-width: 100%; }
+  .seg button { cursor: pointer; font-variant-numeric: tabular-nums; }
+  .seg button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  #pen-custom { width: 76px; font-variant-numeric: tabular-nums; }
+  input[type="text"] { width: 100%; }
+  .words-controls { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--line); }
+  .ghost-btn, .act { cursor: pointer; }
+  .ghost-btn:hover, .act:hover { border-color: var(--accent); color: var(--accent); }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; }
+  .act-primary, .act-primary:hover { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .act:disabled { opacity: .55; cursor: progress; }
+  #pdf-status { flex: 1 1 220px; min-width: 0; }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .note { margin: 0; font-size: 13px; color: var(--muted); }
+
+  .spec { margin: 22px 0 10px; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 18px; align-items: center;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  .spec-figure svg { display: block; width: 100%; height: auto; border-radius: 6px; }
+  .spec dl { margin: 0; display: grid; gap: 4px; }
+  .spec dl div { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px dashed var(--line); padding-bottom: 4px; }
+  .spec dt { color: var(--muted); font-size: 13px; }
+  .spec dd { margin: 0; font-variant-numeric: tabular-nums; font-size: 13px; display: flex; gap: 10px; }
+  .spec dd span { color: var(--muted); }
+  .spec-note { grid-column: 1 / -1; margin: 0; font-size: 13px; color: var(--muted); }
+  .status { margin: 8px 0 14px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  .sheets { display: flex; flex-direction: column; align-items: center; gap: 28px; padding-block: 4px 56px; }
+  .sheet { width: 100%; max-width: 880px; background: #ffffff; box-shadow: var(--shadow); border-radius: 2px; }
+  .sheet svg { display: block; width: 100%; height: auto; }
+  .foot { padding-block: 0 48px; font-size: 13px; color: var(--muted); }
+  .foot p { margin: 0 0 6px; max-width: 70ch; }
+  .foot code { font-size: 12px; }
+
+  @media (max-width: 640px) {
+    .spec { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media print {
+    html, body { background: #ffffff !important; padding: 0 !important; margin: 0 !important; }
+    :root { padding: 0 !important; }
+    .ui { display: none !important; }
+    .sheets { display: block; padding: 0; margin: 0; gap: 0; }
+    .sheet { width: var(--pw); height: var(--ph); max-width: none; overflow: hidden; box-shadow: none; border-radius: 0; margin: 0;
+      break-after: page; page-break-after: always; }
+    .sheet:last-child { break-after: auto; page-break-after: auto; }
+    .sheet svg { width: var(--pw); height: var(--ph); }
+  }
+</style>
+
+<header class="masthead ui">
+  <div class="wrap">
+    <p class="eyebrow">After Ken Brown&rsquo;s 14-stroke method</p>
+    <h1>Chancery Cursive <em>Practice Kit</em></h1>
+    <p class="lede">Ruled paper, stroke drills, letter sheets, stroke-order charts and quote sheets, sized to your pen. Small letters are 5 nib widths, tall letters 9, descenders drop 4, and lines sit 1 nib apart.</p>
+  </div>
+</header>
+
+<div class="wrap ui">
+  <nav class="tabs" aria-label="Sheet type">
+    <button type="button" id="tab-paper" data-view="paper">Ruled paper</button>
+    <button type="button" id="tab-strokes" data-view="strokes">Basic strokes</button>
+    <button type="button" id="tab-letters" data-view="letters">Letter sheets</button>
+    <button type="button" id="tab-order" data-view="order">Stroke order</button>
+    <button type="button" id="tab-words" data-view="words">Words</button>
+    <button type="button" id="tab-study" data-view="study">Random quote</button>
+  </nav>
+
+  <section class="controls" aria-label="Sheet settings">
+    <div class="field">
+      <span class="label" id="pen-label">Pen width</span>
+      <div class="seg" role="group" aria-labelledby="pen-label">
+        <button type="button" id="pen-2" data-pen="2">2.0 mm</button>
+        <button type="button" id="pen-3" data-pen="3">3.0 mm</button>
+        <input id="pen-custom" type="number" min="0.5" max="10" step="0.1" aria-label="Other pen width in millimetres">
+      </div>
+    </div>
+    <label class="field"><span class="label">Paper</span>
+      <select id="paper"><option value="letter">US Letter</option><option value="a4">A4</option></select></label>
+    <label class="field"><span class="label">Orientation</span>
+      <select id="orient"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label>
+    <label class="field"><span class="label">Ink</span>
+      <select id="ink"><option value="bw">Black &amp; white</option><option value="color">Colour</option></select></label>
+    <label class="field"><span class="label">Slant</span>
+      <select id="slant"><option value="0">Upright</option><option value="5">5&deg;</option><option value="7">7&deg;</option><option value="10">10&deg;</option><option value="12">12&deg;</option></select></label>
+    <label class="field" id="set-field"><span class="label">Letters</span>
+      <select id="set">
+        <option value="af">a&ndash;f</option>
+        <option value="lc">a&ndash;z</option>
+        <option value="uc">A&ndash;Z</option>
+        <option value="num">0&ndash;9</option>
+        <option value="custom">Pick letters&hellip;</option>
+      </select></label>
+    <label class="field" id="custom-field"><span class="label">Your letters</span>
+      <input id="custom" type="text" autocomplete="off" spellcheck="false" placeholder="e.g. gjy"></label>
+  </section>
+
+  <section class="controls words-controls" id="words-controls" aria-label="Words and quotes">
+    <label class="field"><span class="label">Quote list</span>
+      <select id="coll"></select></label>
+    <label class="field wide" id="quote-field"><span class="label">Quote</span>
+      <select id="quote"></select></label>
+    <button type="button" id="shuffle" class="ghost-btn">Shuffle</button>
+    <label class="field wide" id="text-field"><span class="label">Your text</span>
+      <input id="text" type="text" autocomplete="off"></label>
+    <label class="field"><span class="label">Lines</span>
+      <select id="layout"><option value="copy">Trace, then copy</option><option value="trace">Trace only</option></select></label>
+  </section>
+
+  <section class="controls words-controls" id="study-controls" aria-label="Random quote">
+    <label class="field"><span class="label">Pick from</span>
+      <select id="study-coll"></select></label>
+    <button type="button" id="reroll" class="ghost-btn">New random quote</button>
+  </section>
+
+  <div class="actions">
+    <button type="button" id="save-pdf" class="act">Save PDF</button>
+    <button type="button" id="print" class="act act-primary">Print&hellip;</button>
+    <button type="button" id="print-random" class="act">Print a random quote</button>
+    <p class="note" id="pdf-status" aria-live="polite"></p>
+  </div>
+  <p class="note" id="print-note" hidden>This preview can&rsquo;t open a print dialog. Save the PDF, then print it at 100% (Actual size) so the nib widths stay true.</p>
+
+  <section class="spec" aria-label="Line spacing">
+    <div class="spec-figure" id="spec-figure"></div>
+    <dl id="spec-list"></dl>
+    <p class="spec-note" id="spec-note"></p>
+  </section>
+  <p class="status" id="status" aria-live="polite"></p>
+</div>
+
+<main class="sheets" id="sheets"></main>
+
+<footer class="wrap ui foot">
+  <p>Every letter is built from the 14 numbered strokes on Ken Brown&rsquo;s stroke card. To change a recipe or reshape a letter, edit <code>js/letters.js</code>; the quote lists live in <code>js/quotes.js</code>. Paths are in nib widths, so they print correctly at any pen size.</p>
+  <p>Printing: choose the paper and orientation here, then use Print and set the scale to 100% (Actual size), or save the PDF and print that.</p>
+</footer>
+
+<script src="js/letters.js"></script>
+<script src="js/quotes.js"></script>
+<script src="js/kit.js"></script>
+</body>
+</html>

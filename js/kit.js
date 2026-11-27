@@ -1,0 +1,918 @@
+/* Chancery Cursive Practice Kit: renderer and sheet builder.
+   Letter and stroke data live in letters.js (window.KIT); the quote
+   library for the Words sheets lives in quotes.js (window.KIT_QUOTES). */
+(function () {
+  'use strict';
+
+  const KIT = window.KIT;
+  const QUOTES = window.KIT_QUOTES || [];
+  const PAPER = {
+    letter: { w: 215.9, h: 279.4, name: 'US Letter', fmt: 'letter' },
+    a4: { w: 210, h: 297, name: 'A4', fmt: 'a4' }
+  };
+  const M = { t: 11, r: 11, b: 9, l: 12 };          // page margins, mm
+  const ZONE = { asc: 4, x: 5, desc: 4, gap: 1 };     // nib widths
+  const PITCH = ZONE.asc + ZONE.x + ZONE.desc + ZONE.gap; // 14
+  const SPACE = 3.2;                                  // word space, nib widths
+  const WORD_GAP = SPACE * 1.2;                       // space between words in a line
+  /* Sheet colours. Black & white is the default so every printer gives the same result:
+     pure black models, light grey letters to trace, grey rules. */
+  const PALETTES = {
+    bw: {
+      ink: '#000000', ghost: '#c4c4c4', prev: '#cdcdcd', accent: '#1a1a1a', arrow: '#555555', rose: '#444444',
+      rule: '#9a9a9a', ruleDark: '#4a4a4a', band: '#f3f3f3', slant: '#dddddd',
+      label: '#4a4a4a', faint: '#858585', hair: '#c8c8c8', card: '#f3f3f3', zebra: '#f6f6f6'
+    },
+    color: {
+      ink: '#1c1726', ghost: '#f2b3c3', prev: '#cbc5d9', accent: '#3d2c9f', arrow: '#3d2c9f', rose: '#b4405f',
+      rule: '#8da0be', ruleDark: '#46587a', band: '#f0f2f8', slant: '#d6dde9',
+      label: '#57546a', faint: '#8b8898', hair: '#c9cbd6', card: '#f4f4f8', zebra: '#f7f7fa'
+    }
+  };
+  let C = PALETTES.bw;
+  const F = {
+    ui: 'IBM Plex Sans, system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif',
+    disp: 'EB Garamond, Garamond, Georgia, Times New Roman, serif'
+  };
+  const SETS = {
+    af: ['a–f', 'abcdef'], lc: ['a–z', 'abcdefghijklmnopqrstuvwxyz'],
+    uc: ['A–Z', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'], num: ['0–9', '0123456789'], custom: ['Custom', '']
+  };
+  const VIEWS = ['paper', 'strokes', 'letters', 'order', 'words', 'study'];
+  const VIEW_NAMES = { paper: 'Ruled paper', strokes: 'Basic strokes and drills', letters: 'Letter sheets', order: 'Stroke order', words: 'Words', study: 'Random quote' };
+  const S = {
+    view: 'letters', pen: 2, paper: 'letter', orient: 'portrait', slant: 7, set: 'af', custom: 'gjy',
+    coll: 'pangrams', quote: '0', layout: 'copy', text: 'Anyone can learn calligraphy.', angle: 45,
+    ink: 'bw', studyColl: 'everything', studyPick: ''
+  };
+
+  /* ---------------- small helpers ---------------- */
+  const r2 = n => Math.round(n * 100) / 100;
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const mm = n => (Math.round(n * 10) / 10).toString() + ' mm';
+  const clip = (s, n) => (s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s);
+  const tanS = () => Math.tan(S.slant * Math.PI / 180);
+  function paper() {
+    const p = PAPER[S.paper] || PAPER.letter, land = S.orient === 'landscape';
+    return { w: land ? p.h : p.w, h: land ? p.w : p.h, name: p.name + (land ? ' landscape' : ' portrait'), fmt: p.fmt, land: land };
+  }
+  const kindOf = ch => (/[a-z]/.test(ch) ? 'lc' : /[A-Z]/.test(ch) ? 'uc' : /[0-9]/.test(ch) ? 'num' : 'punct');
+  const KIND = { lc: 'Lowercase', uc: 'Capital', num: 'Numeral', punct: 'Mark' };
+  /* plain the text so every character has a glyph: curly quotes, accents, ellipses, ampersands */
+  function normalize(s) {
+    return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .replace(/[‘’ʼ′]/g, "'").replace(/[“”″]/g, '"')
+      .replace(/…/g, '...').replace(/&/g, 'and').replace(/\s+/g, ' ').trim();
+  }
+
+  function txt(x, y, s, size, color, o) {
+    o = o || {};
+    return '<text x="' + r2(x) + '" y="' + r2(y) + '" font-size="' + r2(size) + '" fill="' + color + '" font-family="' + (o.font || F.ui) + '"' +
+      (o.weight ? ' font-weight="' + o.weight + '"' : '') + (o.anchor ? ' text-anchor="' + o.anchor + '"' : '') +
+      (o.italic ? ' font-style="italic"' : '') + (o.ls ? ' letter-spacing="' + o.ls + '"' : '') + '>' + esc(s) + '</text>';
+  }
+  function line(x1, y1, x2, y2, color, w, dash) {
+    return '<line x1="' + r2(x1) + '" y1="' + r2(y1) + '" x2="' + r2(x2) + '" y2="' + r2(y2) + '" stroke="' + color + '" stroke-width="' + w + '"' +
+      (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>';
+  }
+  function wrap(str, maxChars) {
+    const out = []; let cur = '';
+    str.split(/\s+/).forEach(w => {
+      if (!cur) cur = w; else if ((cur + ' ' + w).length <= maxChars) cur += ' ' + w; else { out.push(cur); cur = w; }
+    });
+    if (cur) out.push(cur);
+    return out;
+  }
+
+  /* ---------------- geometry: path -> centreline points ---------------- */
+  function parse(d) {
+    const tk = d.match(/[MLC]|-?\d*\.?\d+/g);
+    const segs = []; let i = 0, cmd = 'M', cur = [0, 0];
+    const num = () => parseFloat(tk[i++]);
+    while (i < tk.length) {
+      if (/[MLC]/.test(tk[i])) cmd = tk[i++];
+      if (cmd === 'M') { cur = [num(), num()]; cmd = 'L'; }
+      else if (cmd === 'L') { const b = [num(), num()]; segs.push({ t: 'L', a: cur, b: b }); cur = b; }
+      else { const c1 = [num(), num()], c2 = [num(), num()], b = [num(), num()]; segs.push({ t: 'C', a: cur, c1: c1, c2: c2, b: b }); cur = b; }
+    }
+    return segs;
+  }
+  function flatten(segs) {
+    const out = [segs[0].a.slice()];
+    segs.forEach(s => {
+      if (s.t === 'L') { out.push(s.b.slice()); return; }
+      for (let k = 1; k <= 20; k++) {
+        const t = k / 20, m = 1 - t, A = m * m * m, B = 3 * m * m * t, Cc = 3 * m * t * t, D = t * t * t;
+        out.push([A * s.a[0] + B * s.c1[0] + Cc * s.c2[0] + D * s.b[0], A * s.a[1] + B * s.c1[1] + Cc * s.c2[1] + D * s.b[1]]);
+      }
+    });
+    return out;
+  }
+  const lineCache = new Map();
+  function centreline(d) {
+    let p = lineCache.get(d);
+    if (!p) { p = flatten(parse(d)); lineCache.set(d, p); }
+    return p;
+  }
+  /* nib units (y up, upright) -> page mm (y down), with the italic slant applied */
+  function place(d, ox, oy, u) {
+    const t = tanS();
+    return centreline(d).map(p => [ox + (p[0] + p[1] * t) * u, oy - p[1] * u]);
+  }
+  /* Sweep a broad nib of width u, held at S.angle, along the centreline.
+     Each step is a quadrilateral; all are wound the same way so the
+     non-zero fill rule unions them into one solid stroke. */
+  function nibOutline(P, u) {
+    const a = S.angle * Math.PI / 180, hx = 0.5 * u * Math.cos(a), hy = -0.5 * u * Math.sin(a);
+    let d = '';
+    for (let i = 0; i < P.length - 1; i++) {
+      const p = P[i], q = P[i + 1];
+      const Q = [[p[0] + hx, p[1] + hy], [q[0] + hx, q[1] + hy], [q[0] - hx, q[1] - hy], [p[0] - hx, p[1] - hy]];
+      let A = 0;
+      for (let k = 0; k < 4; k++) { const m = Q[k], n = Q[(k + 1) % 4]; A += m[0] * n[1] - n[0] * m[1]; }
+      if (A < 0) Q.reverse();
+      d += 'M' + Q.map(v => r2(v[0]) + ' ' + r2(v[1])).join('L') + 'Z';
+    }
+    return d;
+  }
+  /* the thin outline stroke stands in for the nib's own thickness, so hairlines never vanish */
+  function ink(P, u, color) {
+    return '<path d="' + nibOutline(P, u) + '" fill="' + color + '" stroke="' + color + '" stroke-width="' + r2(0.09 * u) + '" stroke-linejoin="round"/>';
+  }
+  function glyphAt(g, ox, oy, u, color) {
+    return g.s.map(st => ink(place(st[1], ox, oy, u), u, color)).join('');
+  }
+  function bounds(g) {
+    const t = tanS(); let a = Infinity, b = -Infinity;
+    g.s.forEach(st => centreline(st[1]).forEach(p => { const x = p[0] + p[1] * t; if (x < a) a = x; if (x > b) b = x; }));
+    return { min: a - 0.45, max: b + 0.45, span: b - a + 0.9 };
+  }
+  const strokeGlyph = n => ({ w: KIT.strokes[n].w, s: [[n, KIT.strokes[n].d]] });
+  const textWidth = str => { let w = 0; for (const ch of str) w += ch === ' ' || !KIT.glyphs[ch] ? SPACE : KIT.glyphs[ch].w; return w; };
+
+  /* ---------------- sheet builder ---------------- */
+  let SID = 0;
+  function Sheet(label) {
+    const id = 'k' + (++SID), defs = new Map(); let body = '';
+    const api = {
+      add(s) { body += s; },
+      /* glyphs repeat a lot on a sheet, so each is drawn once in <defs> and placed with <use> */
+      glyph(key, g, ox, oy, u, color) {
+        const k = key + '|' + u + '|' + color;
+        let ref = defs.get(k);
+        if (!ref) { ref = { id: id + 'g' + defs.size, svg: '' }; ref.svg = '<g id="' + ref.id + '">' + glyphAt(g, 0, 0, u, color) + '</g>'; defs.set(k, ref); }
+        body += '<use xlink:href="#' + ref.id + '" x="' + r2(ox) + '" y="' + r2(oy) + '"/>';
+      },
+      char(ch, ox, oy, u, color) { const g = KIT.glyphs[ch]; if (g) api.glyph(ch, g, ox, oy, u, color); return g ? g.w : SPACE; },
+      text(str, ox, oy, u, color) { let x = ox; for (const ch of str) x += (ch === ' ' ? SPACE : api.char(ch, x, oy, u, color)) * u; return x - ox; },
+      html() {
+        const P = paper(); let d = '';
+        defs.forEach(v => { d += v.svg; });
+        return '<div class="sheet" style="--pw:' + P.w + 'mm;--ph:' + P.h + 'mm"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ' + P.w + ' ' + P.h +
+          '" width="' + P.w + 'mm" height="' + P.h + 'mm" role="img" aria-label="' + esc(label) + '"><rect width="' + P.w + '" height="' + P.h + '" fill="#ffffff"/><defs>' + d + '</defs>' + body + '</svg></div>';
+      }
+    };
+    return api;
+  }
+
+  function specLine() {
+    const u = S.pen;
+    return u.toFixed(1) + ' mm nib · ' + S.slant + '° slant · x-height 5 nibs (' + mm(5 * u) + ') · ascender & descender 4 (' + mm(4 * u) +
+      ') · gap 1 (' + mm(u) + ') · a line every 14 nibs (' + mm(14 * u) + ')';
+  }
+  function nibIcon(cx, cy) {
+    return line(cx - 4.5, cy + 2.6, cx + 4.5, cy + 2.6, C.hair, 0.25) +
+      '<rect x="-3.2" y="-0.55" width="6.4" height="1.1" fill="' + C.ink + '" transform="translate(' + r2(cx) + ' ' + r2(cy) + ') rotate(-45)"/>' +
+      txt(cx - 4.2, cy - 1.6, 'pen 45°', 2.2, C.label, { anchor: 'end' });
+  }
+  function header(sh, title, sub) {
+    const P = paper(), x0 = M.l, x1 = P.w - M.r, y = M.t;
+    sh.add(txt(x0, y + 2.4, 'CHANCERY CURSIVE · PRACTICE KIT', 2.2, C.accent, { weight: 600, ls: 0.3 }));
+    sh.add(txt(x1, y + 2.4, 'Name ______________________    Date ____________', 2.5, C.faint, { anchor: 'end' }));
+    sh.add(txt(x0, y + 11.4, title, 7.6, C.ink, { font: F.disp, italic: true, weight: 500 }));
+    sh.add(txt(x0, y + 16.8, clip(sub, Math.floor((x1 - x0 - 4) / 1.18)), 2.5, C.label));
+    sh.add(nibIcon(x1 - 3.5, y + 11));
+    sh.add(line(x0, y + 19.4, x1, y + 19.4, C.hair, 0.25));
+    return y + 22.5;
+  }
+
+  /* ---------------- ruling ---------------- */
+  function ruling(x0, x1, top, u, o) {
+    o = o || {};
+    const t = tanS(), yA = top, yW = top + ZONE.asc * u, yB = yW + ZONE.x * u, yD = yB + ZONE.desc * u;
+    let s = '<rect x="' + r2(x0) + '" y="' + r2(yW) + '" width="' + r2(x1 - x0) + '" height="' + r2(ZONE.x * u) + '" fill="' + C.band + '"/>';
+    if (o.slant !== false) {
+      const step = 6 * u, lo = ZONE.desc * u * t, hi = 9 * u * t;
+      for (let bx = x0 + lo + step * 0.5; bx + hi <= x1; bx += step) s += line(bx - lo, yD, bx + hi, yA, C.slant, 0.18);
+    }
+    s += line(x0, yA, x1, yA, C.rule, 0.22);
+    if (o.num) s += line(x0, yB - 7 * u, x1, yB - 7 * u, C.rule, 0.22, '0.5 0.9');
+    s += line(x0, yW, x1, yW, C.rule, 0.3);
+    s += line(x0, yB, x1, yB, C.ruleDark, 0.42);
+    s += line(x0, yD, x1, yD, C.rule, 0.22, '1.6 1.1');
+    return { svg: s, base: yB };
+  }
+  /* the nib ladder: 13 squares of nib width (pen turned flat), stacked 4 / 5 / 4, plus the 1-nib gap */
+  const LADDER_W = u => 2 * u + 9;
+  function ladder(x, top, u) {
+    let s = '';
+    for (let k = 0; k < 13; k++) s += '<rect x="' + r2(x + (k % 2) * u) + '" y="' + r2(top + k * u) + '" width="' + r2(u) + '" height="' + r2(u) + '" fill="' + C.ink + '"/>';
+    s += '<rect x="' + r2(x + u + 0.1) + '" y="' + r2(top + 13 * u + 0.1) + '" width="' + r2(u - 0.2) + '" height="' + r2(u - 0.2) + '" fill="none" stroke="' + C.ink + '" stroke-width="0.18"/>';
+    const fs = Math.max(2.1, Math.min(3, 1.15 * u));
+    const bracket = (bx, a, b, lab) => {
+      const y1 = top + a * u + 0.3, y2 = top + b * u - 0.3;
+      return '<path d="M' + r2(bx - 0.6) + ' ' + r2(y1) + 'H' + r2(bx) + 'V' + r2(y2) + 'H' + r2(bx - 0.6) + '" fill="none" stroke="' + C.label + '" stroke-width="0.2"/>' +
+        txt(bx + 0.7, (y1 + y2) / 2 + fs * 0.36, lab, fs, C.label, { weight: 600 });
+    };
+    const b1 = x + 2 * u + 1.1;
+    s += bracket(b1, 0, 4, '4') + bracket(b1, 4, 9, '5') + bracket(b1, 9, 13, '4') + bracket(b1, 13, 14, '1');
+    s += bracket(b1 + 3.8, 0, 9, '9');
+    return s;
+  }
+  /* rule the page below yTop; the ladder sits in front of the first line */
+  function rowGeometry(u) {
+    const P = paper(), t = tanS(), x1 = P.w - M.r;
+    return { x: M.l + LADDER_W(u) + 1.2 + ZONE.desc * u * t, end: x1 - 1 - 9 * u * t, right: x1 };
+  }
+  function writingRows(sh, yTop, o) {
+    const P = paper(), u = S.pen, x0 = M.l, x1 = P.w - M.r, lw = LADDER_W(u), g = rowGeometry(u);
+    const n = Math.max(0, Math.floor((P.h - M.b - yTop + ZONE.gap * u) / (PITCH * u)));
+    const rows = [];
+    for (let i = 0; i < n; i++) {
+      const top = yTop + i * PITCH * u, r = ruling(x0 + lw, x1, top, u, o);
+      sh.add(r.svg);
+      rows.push({ top: top, base: r.base, x: g.x, end: g.end, right: g.right, u: u });
+    }
+    if (n) sh.add(ladder(x0, yTop, u));
+    return rows;
+  }
+
+  /* ---------------- stroke-order pieces ---------------- */
+  function chip(n, x, y, h) {
+    const s = String(n), w = h * (s.length > 1 ? 1.5 : 1.08);
+    return '<rect x="' + r2(x) + '" y="' + r2(y) + '" width="' + r2(w) + '" height="' + r2(h) + '" rx="' + r2(h * 0.22) + '" fill="' + C.accent + '"/>' +
+      txt(x + w / 2, y + h * 0.74, s, h * 0.7, '#ffffff', { anchor: 'middle', weight: 600 });
+  }
+  const chipW = (n, h) => h * (String(n).length > 1 ? 1.5 : 1.08);
+  function arrow(P, u, centre) {
+    const n = P.length; if (n < 2) return '';
+    const L = [0];
+    for (let i = 1; i < n; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+    const total = L[n - 1]; if (total < 0.2) return '';
+    const at = s => {
+      let i = 1; while (i < n - 1 && L[i] < s) i++;
+      const seg = (L[i] - L[i - 1]) || 1e-9, f = Math.min(1, Math.max(0, (s - L[i - 1]) / seg));
+      return [P[i - 1][0] + (P[i][0] - P[i - 1][0]) * f, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * f];
+    };
+    const K = 24, s0 = total * 0.08, s1 = total * 0.9, pts = [];
+    for (let k = 0; k <= K; k++) pts.push(at(s0 + (s1 - s0) * k / K));
+    const tang = pts.map((p, k) => {
+      const a = pts[Math.max(0, k - 1)], b = pts[Math.min(K, k + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      return [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
+    });
+    const off = 0.5 * u + 0.85, mid = K >> 1;
+    const side = s => [pts[mid][0] - s * off * tang[mid][1], pts[mid][1] + s * off * tang[mid][0]];
+    const dA = Math.hypot(side(1)[0] - centre[0], side(1)[1] - centre[1]), dB = Math.hypot(side(-1)[0] - centre[0], side(-1)[1] - centre[1]);
+    const sd = dA >= dB ? 1 : -1;
+    const O = pts.map((p, k) => [p[0] - sd * off * tang[k][1], p[1] + sd * off * tang[k][0]]);
+    const T = tang[K], E = O[K], ah = 0.45 * u + 0.75, N = [-T[1], T[0]];
+    const tip = [E[0] + T[0] * ah * 0.55, E[1] + T[1] * ah * 0.55];
+    const bl = [E[0] - T[0] * ah * 0.45 + N[0] * ah * 0.42, E[1] - T[1] * ah * 0.45 + N[1] * ah * 0.42];
+    const br = [E[0] - T[0] * ah * 0.45 - N[0] * ah * 0.42, E[1] - T[1] * ah * 0.45 - N[1] * ah * 0.42];
+    return '<path d="M' + O.map(p => r2(p[0]) + ' ' + r2(p[1])).join('L') + '" fill="none" stroke="' + C.arrow + '" stroke-width="' + r2(0.07 * u + 0.12) + '" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="M' + r2(tip[0]) + ' ' + r2(tip[1]) + 'L' + r2(bl[0]) + ' ' + r2(bl[1]) + 'L' + r2(br[0]) + ' ' + r2(br[1]) + 'Z" fill="' + C.arrow + '"/>';
+  }
+  function startDot(p, u) {
+    return '<circle cx="' + r2(p[0]) + '" cy="' + r2(p[1]) + '" r="' + r2(0.2 * u + 0.38) + '" fill="' + C.accent + '" stroke="#ffffff" stroke-width="0.22"/>';
+  }
+  function miniGuides(x, top, u, w, num) {
+    const yW = top + 4 * u, yB = top + 9 * u;
+    return line(x, top, x + w, top, C.hair, 0.15, '0.6 0.6') + (num ? line(x, yB - 7 * u, x + w, yB - 7 * u, C.hair, 0.15, '0.3 0.6') : '') +
+      line(x, yW, x + w, yW, C.hair, 0.2) + line(x, yB, x + w, yB, C.rule, 0.28) + line(x, top + 13 * u, x + w, top + 13 * u, C.hair, 0.15, '0.6 0.6');
+  }
+  /* one cell of a stroke-order strip: earlier strokes grey, this stroke black, dot at the start, arrow for direction */
+  function stepCell(g, j, x, top, u, w, ch, chipH) {
+    const b = bounds(g), yB = top + 9 * u, ox = x + (w - b.span * u) / 2 - b.min * u;
+    let s = miniGuides(x, top, u, w, ch && kindOf(ch) === 'num');
+    if (j >= g.s.length) return s + glyphAt(g, ox, yB, u, C.ink);
+    for (let i = 0; i < j; i++) s += ink(place(g.s[i][1], ox, yB, u), u, C.prev);
+    const P = place(g.s[j][1], ox, yB, u);
+    s += ink(P, u, C.ink);
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    g.s.forEach(st => place(st[1], ox, yB, u).forEach(p => { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }));
+    s += arrow(P, u, [(x0 + x1) / 2, (y0 + y1) / 2]) + startDot(P[0], u);
+    s += chip(g.s[j][0], x + 0.6, top + 0.3, chipH || 3.1);
+    return s;
+  }
+
+  /* ---------------- sheets ---------------- */
+  function sheetRuled() {
+    const sh = Sheet('Ruled practice paper');
+    const y = header(sh, 'Ruled practice paper', specLine());
+    writingRows(sh, y + 1, {});
+    return sh.html();
+  }
+
+  function fillRow(sh, row, key, g, mode) {
+    const u = row.u, b = bounds(g), adv = b.span * u, gap = 2.4 * u;
+    let x = row.x - b.min * u, k = 0;
+    while (x + b.max * u <= row.end) {
+      if (mode === 'model' && k > 0) break;
+      const color = (mode === 'run' || mode === 'model') && k === 0 ? C.ink : C.ghost;
+      if (mode !== 'alt' || k % 2 === 0) sh.glyph(key, g, x, row.base, u, color);
+      x += adv + gap; k++;
+    }
+  }
+  /* greedy word wrap in nib units; the first line can be shorter to leave room for an attribution */
+  function wrapWords(words, room, firstRoom) {
+    const lines = []; let cur = [], used = 0;
+    words.forEach(w => {
+      const ww = textWidth(w), lim = lines.length ? room : firstRoom;
+      if (cur.length && used + WORD_GAP + ww > lim) { lines.push(cur); cur = []; used = 0; }
+      used += (cur.length ? WORD_GAP : 0) + ww; cur.push(w);
+    });
+    if (cur.length) lines.push(cur);
+    return lines;
+  }
+  /* a line is a list of words; a number in the list is an extra gap (in nibs) that replaces the word space */
+  function drawWords(sh, row, toks, color) {
+    let x = row.x, prevWord = false;
+    toks.forEach(t => {
+      if (typeof t === 'number') { x += t * row.u; prevWord = false; return; }
+      if (prevWord) x += WORD_GAP * row.u;
+      x += sh.text(t, x, row.base, row.u, color); prevWord = true;
+    });
+  }
+  const unitWidth = un => un.reduce((a, w) => a + textWidth(w), 0) + WORD_GAP * (un.length - 1);
+  const ITEM_GAP = SPACE * 2.6;
+  /* word lists: whole names (never split) run along each line */
+  function wrapUnits(units, room) {
+    const lines = []; let cur = [], used = 0;
+    units.forEach(un => {
+      const w = unitWidth(un);
+      if (cur.length && used + ITEM_GAP + w > room) { lines.push(cur); cur = []; used = 0; }
+      if (cur.length) { cur.push(ITEM_GAP); used += ITEM_GAP; }
+      un.forEach(x => cur.push(x)); used += w;
+    });
+    if (cur.length) lines.push(cur);
+    return lines;
+  }
+  /* a short phrase is repeated across the line so the whole row gets used */
+  function repeatAcross(words, room) {
+    const w = unitWidth(words), n = Math.max(1, Math.floor((room + ITEM_GAP) / (w + ITEM_GAP)));
+    const out = [];
+    for (let i = 0; i < n; i++) { if (i) out.push(ITEM_GAP); words.forEach(x => out.push(x)); }
+    return out;
+  }
+  /* lay out words greedily so they fit the row; returns the words that did not fit */
+  function wordsRow(sh, row, words, color) {
+    const room = (row.end - row.x) / row.u, fit = wrapWords(words, room, room)[0] || [];
+    drawWords(sh, row, fit, color);
+    return words.slice(Math.max(1, fit.length));
+  }
+
+  function recipeBand(sh, y, ch) {
+    const g = KIT.glyphs[ch], k = kindOf(ch), x0 = M.l;
+    const ub = 2.0, bw = 34, top = y + 1, b = bounds(g);
+    sh.add(ruling(x0, x0 + bw, top, ub, { num: k === 'num', slant: false }).svg);
+    sh.add(glyphAt(g, x0 + (bw - b.span * ub) / 2 - b.min * ub, top + 9 * ub, ub, C.ink));
+    const rx = x0 + bw + 7;
+    sh.add(txt(rx, y + 3.6, 'STROKES IN ORDER', 2.1, C.label, { weight: 600, ls: 0.3 }));
+    let cx = rx + 27;
+    g.s.forEach((st, i) => {
+      if (i) { sh.add(txt(cx + 0.9, y + 3.9, '+', 3, C.label, { anchor: 'middle' })); cx += 2.6; }
+      sh.add(chip(st[0], cx, y + 0.9, 3.9)); cx += chipW(st[0], 3.9) + 0.9;
+    });
+    const us = 0.92, cw = 25, sy = y + 7.5;
+    for (let j = 0; j <= g.s.length; j++) {
+      const cxj = rx + j * (cw + 2);
+      sh.add(stepCell(g, j, cxj, sy, us, cw, ch));
+      sh.add(txt(cxj + cw / 2, sy + 13 * us + 3.4, j < g.s.length ? 'step ' + (j + 1) : 'finished', 2.1, C.faint, { anchor: 'middle' }));
+    }
+    let ny = sy + 13 * us + 7.6;
+    if (g.note) wrap(g.note, 118).forEach(l => { sh.add(txt(rx, ny, l, 2.3, C.label)); ny += 3; });
+    return Math.max(top + 13 * ub + 2, ny - 1);
+  }
+
+  function sheetLetter(ch) {
+    const g = KIT.glyphs[ch], k = kindOf(ch);
+    const sh = Sheet(KIND[k] + ' ' + ch);
+    let y = header(sh, KIND[k] + ' ' + ch, specLine());
+    y = recipeBand(sh, y, ch) + 3;
+    const rows = writingRows(sh, y, { num: k === 'num' });
+    const words = (KIT.words[ch] || []).slice();
+    const plan = ['run', 'alt', 'words', 'blank', 'model', 'blank', 'words', 'blank', 'blank', 'blank'];
+    let wq = words.slice();
+    rows.forEach((row, i) => {
+      const m = plan[i] || 'blank';
+      if (m === 'words') { if (!wq.length) wq = words.slice(); if (wq.length) wq = wordsRow(sh, row, wq, C.ghost); }
+      else if (m !== 'blank') fillRow(sh, row, ch, g, m);
+    });
+    return sh.html();
+  }
+
+  function sheetReview(chars, label) {
+    const sh = Sheet('Review ' + label);
+    const y = header(sh, 'Review ' + label, specLine());
+    const rows = writingRows(sh, y + 1, { num: /^[0-9]+$/.test(chars) });
+    const allLower = /^[a-z]+$/.test(chars);
+    let pool = allLower ? KIT.wordList.filter(w => [...w].every(c => chars.includes(c))) : [];
+    if (pool.length < 4) pool = [...chars].flatMap(c => KIT.words[c] || []);
+    let wq = pool.slice();
+    rows.forEach((row, i) => {
+      if (i === 0 || i === 1) {
+        let x = row.x; const u = row.u;
+        for (const c of chars) {
+          const g = KIT.glyphs[c]; if (!g) continue;
+          const b = bounds(g);
+          if (x + b.span * u > row.end) break;
+          sh.glyph(c, g, x - b.min * u, row.base, u, i === 0 ? C.ink : C.ghost);
+          x += b.span * u + 2.6 * u;
+        }
+      } else if (i % 2 === 1 && pool.length) {
+        if (!wq.length) wq = pool.slice();
+        wq = wordsRow(sh, row, wq, C.ghost);
+      }
+    });
+    return sh.html();
+  }
+
+  function usedIn(n) {
+    const out = { lc: [], uc: [], num: [], punct: [] };
+    Object.keys(KIT.glyphs).forEach(ch => { if (KIT.glyphs[ch].s.some(st => st[0] === n)) out[kindOf(ch)].push(ch); });
+    return out;
+  }
+  function sheetStrokeChart() {
+    const P = paper(), sh = Sheet('The 14 basic strokes');
+    const y = header(sh, 'The 14 basic strokes', 'Numbered as on the stroke card in Ken Brown’s video. Every letter in this kit is built from these. ' + S.slant + '° slant, pen at 45°.');
+    const x0 = M.l, x1 = P.w - M.r, cols = P.land ? 6 : 4, rows = Math.ceil(16 / cols), gx = 3, gy = 3;
+    const cw = (x1 - x0 - gx * (cols - 1)) / cols;
+    const ch = Math.min(56, (P.h - M.b - y - gy * (rows - 1)) / rows), u = Math.min(1.75, (ch - 30) / 13.6);
+    const descChars = Math.floor((cw - 4) / 1.12), usedChars = Math.floor((cw - 4) / 1.05);
+    for (let n = 1; n <= 14; n++) {
+      const col = (n - 1) % cols, row = Math.floor((n - 1) / cols), cx = x0 + col * (cw + gx), cy = y + row * (ch + gy);
+      const st = KIT.strokes[n], g = strokeGlyph(n), b = bounds(g), top = cy + 2.2;
+      sh.add('<rect x="' + r2(cx) + '" y="' + r2(cy) + '" width="' + r2(cw) + '" height="' + r2(ch) + '" rx="1.2" fill="' + C.card + '"/>');
+      sh.add(miniGuides(cx + 2, top, u, cw - 4, false));
+      const ox = cx + (cw - b.span * u) / 2 - b.min * u, P0 = place(st.d, ox, top + 9 * u, u);
+      sh.add(ink(P0, u, C.ink));
+      let gx0 = Infinity, gx1 = -Infinity, gy0 = Infinity, gy1 = -Infinity;
+      P0.forEach(p => { gx0 = Math.min(gx0, p[0]); gx1 = Math.max(gx1, p[0]); gy0 = Math.min(gy0, p[1]); gy1 = Math.max(gy1, p[1]); });
+      sh.add(arrow(P0, u, [(gx0 + gx1) / 2 - 3, (gy0 + gy1) / 2]) + startDot(P0[0], u));
+      const by = top + 13 * u + 1.4;
+      sh.add('<rect x="' + r2(cx) + '" y="' + r2(by) + '" width="' + r2(cw) + '" height="5" fill="' + C.accent + '"/>');
+      sh.add(txt(cx + cw / 2, by + 3.75, String(n), 3.6, '#ffffff', { anchor: 'middle', weight: 600 }));
+      let ty = by + 9.2;
+      sh.add(txt(cx + 2.2, ty, st.name, 3, C.ink, { weight: 600 }));
+      ty += 3.6;
+      wrap(st.desc, descChars).slice(0, 3).forEach(l => { sh.add(txt(cx + 2.2, ty, l, 2.2, C.label)); ty += 2.85; });
+      const used = usedIn(n), parts = [];
+      ['lc', 'uc', 'num'].forEach(k => { if (used[k].length) parts.push(used[k].join(' ')); });
+      const usedLines = wrap('Used in: ' + parts.join('  ·  '), usedChars).slice(0, 2);
+      usedLines.forEach((l, i) => sh.add(txt(cx + 2.2, cy + ch - 4.6 + i * 2.7 - (usedLines.length > 1 ? 1.2 : 0), l, 2.15, C.accent, { weight: i === 0 ? 500 : 400 })));
+    }
+    // notes fill the empty slots after card 14
+    const startCol = 14 % cols, lastRow = Math.floor(14 / cols);
+    const lx = x0 + startCol * (cw + gx), ly = y + lastRow * (ch + gy) + 3, noteChars = Math.floor(((cols - startCol) * (cw + gx) - 6) / 1.1);
+    const notes = [
+      ['Reading the cards', 'The dot is where the nib starts; the arrow shows the direction. Every stroke is a pull, so the pen never pushes against the grain of the paper.'],
+      ['Thick and thin', 'Keep the pen at 45° and let direction do the work: a \\ stroke prints full width, a / stroke a hairline, uprights and flats about 70%.'],
+      ['Spacing', 'Small letters are 5 nib widths tall, tall letters 9. Descenders drop 4, and lines sit 1 nib apart: 14 nibs from one line to the next.']
+    ];
+    let ny = ly;
+    notes.forEach(nt => {
+      sh.add(txt(lx, ny, nt[0], 2.7, C.ink, { weight: 600 })); ny += 3.3;
+      wrap(nt[1], noteChars).forEach(l => { sh.add(txt(lx, ny, l, 2.2, C.label)); ny += 2.8; });
+      ny += 1.6;
+    });
+    return sh.html();
+  }
+
+  function sheetsDrill() {
+    const out = []; let n = 1;
+    while (n <= 14) {
+      const sh = Sheet('Stroke drills');
+      const y = header(sh, 'Stroke drills', 'One basic stroke per line: trace the light ones, then carry on unaided. ' + specLine());
+      const rows = writingRows(sh, y + 1, {});
+      rows.forEach(row => {
+        if (n > 14) return;
+        const h = Math.min(4.2, 1.6 * row.u);
+        sh.add(chip(n, row.x - 0.5, row.top + 0.6, h));
+        fillRow(sh, Object.assign({}, row, { x: row.x + chipW(n, h) + 2.5 }), 'stroke' + n, strokeGlyph(n), 'run');
+        n++;
+      });
+      out.push(sh.html());
+      if (!rows.length) break;
+    }
+    return out.join('');
+  }
+
+  function sheetsOrder(chars) {
+    const P = paper(), x0 = M.l, x1 = P.w - M.r, u = 1.3, rowH = 13 * u + 5.2, labelW = 33, cols = 5;
+    const cw = (x1 - x0 - labelW) / cols, list = [...chars].filter(c => KIT.glyphs[c]), out = [];
+    let i = 0;
+    while (i < list.length) {
+      const sh = Sheet('Stroke order');
+      let y = header(sh, 'Stroke order', 'Grey: strokes already made. Black: the stroke to make now. Dot: where the nib starts. Arrow: which way to pull. Chip: stroke number on the card.');
+      ['Letter', 'Step 1', 'Step 2', 'Step 3', 'Step 4', 'Finished'].forEach((h, k) => {
+        const hx = k === 0 ? x0 : x0 + labelW + (k - 1) * cw + cw / 2;
+        sh.add(txt(hx, y + 2.2, h.toUpperCase(), 2.1, C.label, { weight: 600, ls: 0.3, anchor: k === 0 ? 'start' : 'middle' }));
+      });
+      y += 4.5;
+      const perPage = Math.max(1, Math.floor((P.h - M.b - y) / rowH));
+      for (let r = 0; r < perPage && i < list.length; r++, i++) {
+        const ch = list[i], g = KIT.glyphs[ch], ry = y + r * rowH;
+        if (r % 2 === 0) sh.add('<rect x="' + r2(x0) + '" y="' + r2(ry) + '" width="' + r2(x1 - x0) + '" height="' + r2(rowH) + '" fill="' + C.zebra + '"/>');
+        sh.add(txt(x0 + 2, ry + rowH / 2 + 3, ch, 9, C.ink, { font: F.disp, italic: true, weight: 500 }));
+        let cx = x0 + 12;
+        g.s.forEach(st => { sh.add(chip(st[0], cx, ry + rowH / 2 - 1.7, 3.4)); cx += chipW(st[0], 3.4) + 0.8; });
+        const steps = g.s.length;
+        for (let k = 0; k < cols; k++) {
+          const isFinal = k === cols - 1, j = isFinal ? steps : k;
+          if (!isFinal && k >= steps) continue;
+          sh.add(stepCell(g, j, x0 + labelW + k * cw + 1, ry + 2.6, u, cw - 2, ch));
+        }
+      }
+      out.push(sh.html());
+    }
+    return out.join('');
+  }
+
+  /* ---------------- words and quotes ---------------- */
+  const collection = () => QUOTES.find(c => c.id === S.coll) || null;
+  function quoteItems() {
+    const c = collection();
+    if (!c) return [{ t: S.text, by: '' }];
+    if (S.quote === 'all') return c.items.map(it => ({ t: it[0], by: it[1] }));
+    const i = Math.max(0, Math.min(c.items.length - 1, parseInt(S.quote, 10) || 0));
+    return [{ t: c.items[i][0], by: c.items[i][1] }];
+  }
+  const ATTR_FS = 2.3;
+  const attrWidth = by => (by ? by.length * ATTR_FS * 0.5 + 6 : 0);
+  function drawAttr(sh, row, by) {
+    sh.add(txt(row.right, row.top + ATTR_FS + 0.7, '— ' + by, ATTR_FS, C.faint, { anchor: 'end', italic: true }));
+  }
+  /* turn quotes into writing-line tasks: pink words to trace, then (optionally) a blank line to copy onto */
+  function quoteTasks(items, opts) {
+    const u = S.pen, g = rowGeometry(u), room = (g.end - g.x) / u, tasks = [];
+    if (opts.flow) {
+      wrapUnits(items.map(it => normalize(it.t).split(' ').filter(Boolean)), room).forEach(ln => {
+        tasks.push({ words: ln, by: '' });
+        if (opts.copy) tasks.push({ words: null, by: '' });
+      });
+      return tasks;
+    }
+    items.forEach(it => {
+      const words = normalize(it.t).split(' ').filter(Boolean), by = normalize(it.by);
+      if (!words.length) return;
+      let lines = wrapWords(words, room, opts.copy ? room : room - attrWidth(by) / u);
+      if (opts.repeat && lines.length === 1) lines = [repeatAcross(words, opts.copy ? room : room - attrWidth(by) / u)];
+      lines.forEach((ln, k) => {
+        tasks.push({ words: ln, by: !opts.copy && k === 0 ? by : '' });
+        if (opts.copy) tasks.push({ words: null, by: k === 0 ? by : '' });
+      });
+    });
+    return tasks;
+  }
+  /* write tasks onto ruled rows; a single quote repeats to fill the page, a full list runs once */
+  function runTasks(sh, rows, tasks, state, once) {
+    rows.forEach(row => {
+      if (state.i >= tasks.length) { if (once) return; state.i = 0; state.cycled = true; }
+      const task = tasks[state.i++];
+      if (task.words) drawWords(sh, row, task.words, C.ghost);
+      if (task.by) drawAttr(sh, row, task.by);
+    });
+  }
+  function sheetsWords() {
+    const c = collection(), items = quoteItems(), all = !!c && S.quote === 'all', copy = S.layout !== 'trace';
+    const flow = !!(c && c.flow && all);
+    const tasks = quoteTasks(items, { copy: copy, flow: flow, repeat: !all });
+    if (!tasks.length) return '';
+    const title = c ? c.name : 'Words';
+    const howTo = copy ? 'Trace each light line, then copy it on the line below.' : 'Trace each light line.';
+    const sub = all ? c.note + ' ' + howTo : '“' + normalize(items[0].t) + '”' + (items[0].by ? ' — ' + normalize(items[0].by) : '');
+    const out = [], st = { i: 0, cycled: false };
+    for (let p = 0; p < 120; p++) {
+      const sh = Sheet(title);
+      const rows = writingRows(sh, header(sh, title, sub) + 1, {});
+      if (!rows.length) break;
+      runTasks(sh, rows, tasks, st, all);
+      out.push(sh.html());
+      if (st.cycled || st.i >= tasks.length) break;
+    }
+    return out.join('');
+  }
+
+  /* ---------------- random quote: letter-by-letter breakdown, then the full quote ---------------- */
+  function randomPool() {
+    const lists = S.studyColl === 'everything' ? QUOTES.filter(c => !c.flow) : QUOTES.filter(c => c.id === S.studyColl);
+    const pool = [];
+    lists.forEach(c => c.items.forEach((it, i) => pool.push(c.id + ':' + i)));
+    return pool;
+  }
+  function pickRandom() {
+    const pool = randomPool();
+    if (!pool.length) return;
+    let k, guard = 0;
+    do { k = pool[Math.floor(Math.random() * pool.length)]; } while (k === S.studyPick && pool.length > 1 && guard++ < 25);
+    S.studyPick = k;
+  }
+  function studyItem() {
+    const parts = (S.studyPick || '').split(':'), c = QUOTES.find(q => q.id === parts[0]);
+    const it = c && c.items[parseInt(parts[1], 10)];
+    return it ? { t: it[0], by: it[1], list: c.name } : null;
+  }
+  function sheetsStudy() {
+    if (!studyItem()) pickRandom();
+    const it = studyItem();
+    if (!it) return '';
+    const P = paper(), x0 = M.l, x1 = P.w - M.r, text = normalize(it.t);
+    const sh = Sheet('Random quote');
+    const by = normalize(it.by), from = by.indexOf(it.list) === -1 ? ' · from ' + it.list : '';
+    let y = header(sh, 'Random quote', '“' + text + '” — ' + by + from);
+    const chars = [...new Set([...text].filter(ch => ch !== ' ' && KIT.glyphs[ch]))];
+    sh.add(txt(x0, y + 2.4, 'LETTER BY LETTER', 2.1, C.label, { weight: 600, ls: 0.3 }));
+    sh.add(txt(x1, y + 2.4, chars.length + ' letters and marks, in the order they first appear. Dot: start. Arrow: direction.', 2.1, C.faint, { anchor: 'end' }));
+    y += 4;
+    const cols = P.land ? 3 : 2, colGap = 5, entryW = (x1 - x0 - colGap * (cols - 1)) / cols, labelW = 8;
+    const cellW = (entryW - labelW) / 5, u = Math.min(0.78, (cellW - 3) / 9), rowH = 13 * u + 2.6;
+    chars.forEach((ch, k) => {
+      const col = k % cols, row = Math.floor(k / cols), ex = x0 + col * (entryW + colGap), ey = y + row * rowH, g = KIT.glyphs[ch];
+      if (row % 2 === 0) sh.add('<rect x="' + r2(ex) + '" y="' + r2(ey) + '" width="' + r2(entryW) + '" height="' + r2(rowH) + '" fill="' + C.zebra + '"/>');
+      sh.add(txt(ex + 1.2, ey + 9 * u + 1.6, ch, 6, C.ink, { font: F.disp, italic: true, weight: 500 }));
+      for (let j = 0; j <= g.s.length; j++) sh.add(stepCell(g, j, ex + labelW + j * cellW, ey + 0.9, u, cellW - 1.2, ch, 2.3));
+    });
+    y += Math.ceil(chars.length / cols) * rowH + 3;
+    sh.add(line(x0, y, x1, y, C.hair, 0.25));
+    sh.add(txt(x0, y + 3.8, 'THE FULL QUOTE', 2.1, C.label, { weight: 600, ls: 0.3 }));
+    sh.add(txt(x1, y + 3.8, 'Trace each light line, then copy it on the line below.', 2.1, C.faint, { anchor: 'end' }));
+    y += 5.5;
+    const tasks = quoteTasks([it], { copy: true, flow: false, repeat: true });
+    const out = [], st = { i: 0, cycled: false };
+    let rows = writingRows(sh, y, {});
+    runTasks(sh, rows, tasks, st, false);
+    out.push(sh.html());
+    /* if the quote did not fit under the breakdown, carry on with full practice pages */
+    for (let p = 0; p < 10 && !st.cycled && st.i < tasks.length; p++) {
+      const sh2 = Sheet('Random quote, continued');
+      rows = writingRows(sh2, header(sh2, 'Random quote, continued', '“' + text + '”') + 1, {});
+      runTasks(sh2, rows, tasks, st, false);
+      out.push(sh2.html());
+      if (st.cycled) break;
+    }
+    return out.join('');
+  }
+
+  /* ---------------- page set for the current view ---------------- */
+  function currentChars() {
+    if (S.set === 'custom') return [...new Set([...S.custom])].filter(c => KIT.glyphs[c]).join('');
+    return SETS[S.set][1];
+  }
+  function setLabel(chars) { return S.set === 'custom' ? chars.split('').join(' ') : SETS[S.set][0]; }
+  function buildSheets() {
+    const chars = currentChars();
+    if (S.view === 'paper') return sheetRuled();
+    if (S.view === 'strokes') return sheetStrokeChart() + sheetsDrill();
+    if (S.view === 'order') return sheetsOrder(chars);
+    if (S.view === 'words') return sheetsWords();
+    if (S.view === 'study') return sheetsStudy();
+    return [...chars].map(sheetLetter).join('') + (chars.length > 1 ? sheetReview(chars, setLabel(chars)) : '');
+  }
+
+  /* ---------------- PDF export and printing ---------------- */
+  const PDF_LIBS = [
+    'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
+    'https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.3/dist/svg2pdf.umd.min.js'
+  ];
+  const loading = {};
+  function loadScript(src) {
+    if (!loading[src]) {
+      loading[src] = new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = src; s.async = true; s.onload = () => resolve();
+        s.onerror = () => { delete loading[src]; reject(new Error('offline')); };
+        document.head.appendChild(s);
+      });
+    }
+    return loading[src];
+  }
+  function pdfName() {
+    const P = paper(), bits = ['chancery', S.view];
+    if (S.view === 'letters' || S.view === 'order') bits.push(S.set === 'custom' ? currentChars() || 'custom' : SETS[S.set][0].replace('–', '-'));
+    if (S.view === 'words') bits.push(collection() ? S.coll + (S.quote === 'all' ? '-all' : '-' + (parseInt(S.quote, 10) + 1)) : 'custom');
+    if (S.view === 'study') bits.splice(1, 1, 'random-quote', (S.studyPick || '').replace(':', '-'));
+    bits.push(S.pen.toFixed(1) + 'mm', P.fmt, S.orient);
+    return bits.join('-').replace(/[^A-Za-z0-9.-]+/g, '') + '.pdf';
+  }
+  /* svg2pdf clips <use> copies to a wrong box, so the PDF gets each glyph written out in full */
+  function expandUses(svg) {
+    const clone = svg.cloneNode(true);
+    clone.querySelectorAll('use').forEach(u => {
+      const id = (u.getAttribute('xlink:href') || u.getAttribute('href') || '').slice(1);
+      const src = id && clone.querySelector('[id="' + id + '"]');
+      if (!src) { u.remove(); return; }
+      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      g.setAttribute('transform', 'translate(' + (u.getAttribute('x') || 0) + ' ' + (u.getAttribute('y') || 0) + ')');
+      src.childNodes.forEach(n => g.appendChild(n.cloneNode(true)));
+      u.replaceWith(g);
+    });
+    const defs = clone.querySelector('defs');
+    if (defs) defs.remove();
+    return clone;
+  }
+  async function buildPdf(progress) {
+    await loadScript(PDF_LIBS[0]);
+    await loadScript(PDF_LIBS[1]);
+    const P = paper(), orient = P.land ? 'landscape' : 'portrait';
+    const doc = new window.jspdf.jsPDF({ orientation: orient, unit: 'mm', format: P.fmt, compress: true });
+    const svgs = [...document.querySelectorAll('#sheets .sheet svg')];
+    const stage = document.createElement('div');
+    stage.setAttribute('aria-hidden', 'true');
+    stage.style.cssText = 'position:absolute;left:-10000px;top:0;width:' + P.w + 'mm;';
+    document.body.appendChild(stage);
+    try {
+      for (let i = 0; i < svgs.length; i++) {
+        if (i) doc.addPage(P.fmt, orient);
+        if (progress) progress(i + 1, svgs.length);
+        const el = expandUses(svgs[i]);
+        stage.replaceChildren(el);
+        await doc.svg(el, { x: 0, y: 0, width: P.w, height: P.h });
+      }
+    } finally { stage.remove(); }
+    doc.setProperties({ title: VIEW_NAMES[S.view] + ' · Chancery Cursive Practice Kit', creator: 'Chancery Cursive Practice Kit' });
+    return doc.output('blob');
+  }
+
+  /* ---------------- on-screen spec figure ---------------- */
+  function specFigure() {
+    const u = 2, w = 150, top = 3, lw = LADDER_W(u);
+    let s = ruling(lw, w, top, u, {}).svg + ladder(0, top, u);
+    const base = top + 9 * u; let x = lw + 4;
+    'abcdef'.split('').forEach(c => { const g = KIT.glyphs[c], b = bounds(g); s += glyphAt(g, x - b.min * u, base, u, C.ink); x += (b.span + 1.6) * u; });
+    x += 4;
+    'gjy'.split('').forEach(c => { const g = KIT.glyphs[c], b = bounds(g); s += glyphAt(g, x - b.min * u, base, u, C.ghost); x += (b.span + 1.6) * u; });
+    return '<svg viewBox="-1 0 ' + (w + 2) + ' ' + (top + 14 * u + 1) + '" role="img" aria-label="One ruled line at 2 mm: 4 nibs ascender, 5 x-height, 4 descender, 1 gap">' +
+      '<rect x="-1" width="' + (w + 2) + '" height="' + (top + 14 * u + 1) + '" fill="#ffffff"/>' + s + '</svg>';
+  }
+
+  /* ---------------- UI ---------------- */
+  const $ = sel => document.querySelector(sel);
+  const framed = window.self !== window.top;
+  let downloads = null;
+
+  function load() {
+    try { const v = JSON.parse(localStorage.getItem('ccpk') || '{}'); Object.keys(S).forEach(k => { if (k in v && typeof v[k] === typeof S[k]) S[k] = v[k]; }); } catch (e) { /* storage unavailable */ }
+    const q = new URLSearchParams(location.search);
+    if (q.get('pen')) S.pen = parseFloat(q.get('pen')) || S.pen;
+    if (q.get('slant')) S.slant = parseFloat(q.get('slant'));
+    ['paper', 'orient', 'set', 'custom', 'text', 'view', 'coll', 'quote', 'layout', 'ink', 'studyColl'].forEach(k => { if (q.get(k)) S[k] = q.get(k); });
+    if (q.get('pick')) S.studyPick = q.get('pick');
+    if (!PALETTES[S.ink]) S.ink = 'bw';
+    const h = location.hash.slice(1);
+    if (VIEWS.includes(h)) S.view = h;
+    if (!VIEWS.includes(S.view)) S.view = 'letters';
+    if (S.coll !== 'custom' && !collection()) S.coll = QUOTES.length ? QUOTES[0].id : 'custom';
+  }
+  function save() { try { localStorage.setItem('ccpk', JSON.stringify(S)); } catch (e) { /* ignore */ } }
+
+  function fillQuoteControls() {
+    const cs = $('#coll');
+    if (!cs.options.length) {
+      cs.innerHTML = QUOTES.map(c => '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>').join('') + '<option value="custom">Your own text</option>';
+    }
+    cs.value = S.coll;
+    const c = collection(), qs = $('#quote');
+    qs.innerHTML = c ? '<option value="all">All ' + c.items.length + ' in this list</option>' +
+      c.items.map((it, i) => '<option value="' + i + '">' + esc(clip(normalize(it[0]), 72)) + '</option>').join('') : '';
+    qs.value = S.quote;
+    if (c && qs.value !== S.quote) { S.quote = '0'; qs.value = '0'; }
+    $('#quote-field').hidden = !c;
+    $('#shuffle').hidden = !c;
+    $('#text-field').hidden = !!c;
+    $('#layout').value = S.layout;
+  }
+  function fillStudyControls() {
+    const ss = $('#study-coll');
+    if (!ss.options.length) {
+      ss.innerHTML = '<option value="everything">Every quote list</option>' +
+        QUOTES.map(c => '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>').join('');
+    }
+    ss.value = S.studyColl;
+    if (ss.value !== S.studyColl) { S.studyColl = 'everything'; ss.value = 'everything'; }
+  }
+  function updateActions() {
+    $('#print').hidden = framed;
+    $('#save-pdf').hidden = framed && !downloads;
+    $('#print-random').hidden = framed && !downloads;
+    $('#print-random').textContent = framed ? 'Save a random quote (PDF)' : 'Print a random quote';
+    $('#print-note').hidden = !framed;
+  }
+
+  function render() {
+    C = PALETTES[S.ink] || PALETTES.bw;
+    const P = paper();
+    $('#page-size').textContent = '@page { size: ' + P.w + 'mm ' + P.h + 'mm; margin: 0; }';
+    document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.view === S.view)));
+    document.querySelectorAll('[data-pen]').forEach(b => b.setAttribute('aria-pressed', String(parseFloat(b.dataset.pen) === S.pen)));
+    $('#pen-custom').value = S.pen.toFixed(1);
+    $('#paper').value = S.paper; $('#orient').value = S.orient; $('#ink').value = S.ink; $('#slant').value = String(S.slant); $('#set').value = S.set;
+    $('#custom').value = S.custom; $('#text').value = S.text;
+    $('#set-field').hidden = !(S.view === 'letters' || S.view === 'order');
+    $('#custom-field').hidden = $('#set-field').hidden || S.set !== 'custom';
+    $('#words-controls').hidden = S.view !== 'words';
+    if (S.view === 'words') fillQuoteControls();
+    $('#study-controls').hidden = S.view !== 'study';
+    if (S.view === 'study') fillStudyControls();
+
+    const u = S.pen, lines = Math.floor((P.h - M.b - (M.t + 23.5) + u) / (14 * u));
+    const rows = [
+      ['Ascender', '4 nibs', mm(4 * u)], ['x-height', '5 nibs', mm(5 * u)], ['Descender', '4 nibs', mm(4 * u)],
+      ['Gap between lines', '1 nib', mm(u)], ['Tall letters', '9 nibs', mm(9 * u)], ['Line to line', '14 nibs', mm(14 * u)]
+    ];
+    $('#spec-list').innerHTML = rows.map(r => '<div><dt>' + r[0] + '</dt><dd><span>' + r[1] + '</span><b>' + r[2] + '</b></dd></div>').join('');
+    $('#spec-note').textContent = u.toFixed(1) + ' mm nib on ' + P.name + ': ' + lines + ' writing lines per sheet. Pen at 45°, letters slanted ' + S.slant + '°.';
+    $('#spec-figure').innerHTML = specFigure();
+
+    SID = 0;
+    const html = buildSheets();
+    $('#sheets').innerHTML = html;
+    const count = (html.match(/class="sheet"/g) || []).length;
+    $('#status').textContent = VIEW_NAMES[S.view] + ' · ' + count + (count === 1 ? ' sheet' : ' sheets') + ' · ' + P.name + ' · ' + u.toFixed(1) + ' mm nib';
+    $('#pdf-status').textContent = '';
+    save();
+  }
+
+  /* each press: a new random quote, its letter breakdown, then straight to the printer (or a PDF in the Claude viewer) */
+  async function printRandom() {
+    pickRandom();
+    S.view = 'study';
+    if (location.hash !== '#study') location.hash = 'study';
+    render();
+    if (framed) { if (downloads) await savePdf(); }
+    else setTimeout(() => window.print(), 60);
+  }
+
+  async function savePdf() {
+    const btn = $('#save-pdf'), st = $('#pdf-status');
+    btn.disabled = true;
+    try {
+      const blob = await buildPdf((i, n) => { st.textContent = 'Building the PDF: page ' + i + ' of ' + n + '…'; });
+      const name = pdfName();
+      if (downloads) {
+        st.textContent = 'Confirm the download to save ' + name + '.';
+        await downloads.save({ filename: name, data: blob });
+      } else {
+        const url = URL.createObjectURL(blob), a = document.createElement('a');
+        a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      }
+      st.textContent = 'Saved ' + name + '. Print it at 100% (Actual size) so the nib widths stay true.';
+    } catch (e) {
+      const code = e && e.code;
+      if (code === 'declined') st.textContent = 'Download cancelled.';
+      else if (e && e.message === 'offline') st.textContent = 'The PDF tools could not load. Check your internet connection and try again.';
+      else if (code === 'rate_limited') st.textContent = 'A download is already waiting for your answer. Try again in a moment.';
+      else if (code === 'unavailable' || code === 'not_granted' || code === 'host_unavailable' || code === 'capability_disabled' || code === 'capability_removed') {
+        st.textContent = 'Saving files isn’t available in this view. Open the kit in a browser to save the PDF.';
+        downloads = null; updateActions();
+      } else st.textContent = 'The PDF could not be made' + (code ? ' (' + code + ')' : '') + '. Try again, or use Print and choose Save as PDF.';
+    } finally { btn.disabled = false; }
+  }
+
+  function bind() {
+    document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => { S.view = b.dataset.view; if (location.hash !== '#' + S.view) location.hash = S.view; render(); }));
+    document.querySelectorAll('[data-pen]').forEach(b => b.addEventListener('click', () => { S.pen = parseFloat(b.dataset.pen); render(); }));
+    $('#pen-custom').addEventListener('change', e => { const v = parseFloat(e.target.value); if (v >= 0.5 && v <= 10) { S.pen = Math.round(v * 10) / 10; render(); } });
+    $('#paper').addEventListener('change', e => { S.paper = e.target.value; render(); });
+    $('#orient').addEventListener('change', e => { S.orient = e.target.value; render(); });
+    $('#ink').addEventListener('change', e => { S.ink = e.target.value; render(); });
+    $('#study-coll').addEventListener('change', e => { S.studyColl = e.target.value; pickRandom(); render(); });
+    $('#reroll').addEventListener('click', () => { pickRandom(); render(); });
+    $('#print-random').addEventListener('click', printRandom);
+    $('#slant').addEventListener('change', e => { S.slant = parseFloat(e.target.value); render(); });
+    $('#set').addEventListener('change', e => { S.set = e.target.value; render(); });
+    $('#coll').addEventListener('change', e => { S.coll = e.target.value; S.quote = '0'; render(); });
+    $('#quote').addEventListener('change', e => { S.quote = e.target.value; render(); });
+    $('#layout').addEventListener('change', e => { S.layout = e.target.value; render(); });
+    $('#shuffle').addEventListener('click', () => {
+      const c = collection(); if (!c || c.items.length < 2) return;
+      let i; do { i = Math.floor(Math.random() * c.items.length); } while (String(i) === S.quote);
+      S.quote = String(i); render();
+    });
+    let tm;
+    const later = fn => { clearTimeout(tm); tm = setTimeout(fn, 350); };
+    $('#custom').addEventListener('input', e => later(() => { S.custom = e.target.value; render(); }));
+    $('#text').addEventListener('input', e => later(() => { S.text = e.target.value || ' '; render(); }));
+    window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (VIEWS.includes(h) && h !== S.view) { S.view = h; render(); } });
+    $('#print').addEventListener('click', () => window.print());
+    $('#save-pdf').addEventListener('click', savePdf);
+    updateActions();
+    /* inside the Claude viewer, files are handed over through the downloads capability */
+    if (framed && window.claude && typeof window.claude.use === 'function') {
+      window.claude.use('downloads').then(d => { downloads = d; updateActions(); }).catch(() => {});
+    }
+  }
+
+  window.ChanceryKit = { buildPdf: buildPdf, state: S, render: render };
+  window.addEventListener('DOMContentLoaded', () => { load(); bind(); render(); });
+})();

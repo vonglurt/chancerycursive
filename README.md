@@ -1,0 +1,31 @@
+# Chancery Cursive Practice Kit
+
+Printable practice sheets for Chancery italic, built on the 14 numbered strokes from Ken Brown's calligraphy video course.
+
+**Open the kit:** https://vonglurt.github.io/chancerycursive/
+
+## What it makes
+
+- **Ruled paper** sized to your pen: small letters 5 nib widths, tall letters 9, descenders 4, and 1 nib between lines (14 nibs from line to line). A nib ladder on the first line shows the 4 / 5 / 4 / 1 spacing.
+- **Basic strokes**: the 14 strokes on one chart, then a drill line for each.
+- **Letter sheets**: each letter's stroke recipe, a step-by-step strip, letters to trace and sample words.
+- **Stroke order** tables for a–z, A–Z and 0–9.
+- **Words**: quote lists to trace and copy, from Star Trek, the Rules of Acquisition and the Ten Commandments to Alan Watts, world cities and bucket-list goals.
+- **Random quote**: each press picks a quote, breaks down every letter in it stroke by stroke, then gives full-quote practice lines.
+
+Pen widths: 2.0 mm, 3.0 mm or any custom width. Paper: US Letter or A4, portrait or landscape. Ink: black & white (default) or colour.
+
+| Pen | Ascender | x-height | Descender | Gap | Line to line |
+|---|---|---|---|---|---|
+| 2.0 mm | 8 mm | 10 mm | 8 mm | 2 mm | 28 mm |
+| 3.0 mm | 12 mm | 15 mm | 12 mm | 3 mm | 42 mm |
+
+## Printing
+
+Use **Print…** in the kit, or **Save PDF**, and print at **100% / Actual size**. "Fit to page" shrinks the sheets and the nib widths stop matching your pen. Ready-made PDFs are in [`print/`](print/).
+
+## Editing
+
+- `js/letters.js`: the 14 strokes, every letter's stroke recipe and shape, and sample words. Shapes are measured in nib widths, so they print correctly at any pen size.
+- `js/quotes.js`: the quote and word lists. Add a list by copying an existing one.
+- `js/kit.js`: draws the sheets; a broad nib held at 45° is swept along each stroke, so thick and thin come out the way a real pen makes them.
