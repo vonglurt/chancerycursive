@@ -205,7 +205,7 @@
   const HEAD_H = 6;
   const PAGE_TOKEN = '@@PAGE@@';
   function header(sh, title, sub) {
-    const P = paper(), x0 = M.l, x1 = P.w - M.r, y = M.t, tw = title.length * 1.55 + 2.5;
+    const P = paper(), x0 = M.l, x1 = P.w - M.r, y = M.t, tw = title.length * 1.8 + 2.5;
     sh.add(txt(x0, y + 3.2, title, 3.9, C.ink, { font: F.disp, italic: true, weight: 500 }));
     if (sub) sh.add(txt(x0 + tw, y + 3.0, clip(sub, Math.max(12, Math.floor((x1 - x0 - tw - 60) / 1.1))), 2.0, C.faint));
     sh.add(txt(x1, y + 3.0, PAGE_TOKEN, 2.0, C.label, { anchor: 'end' }));
@@ -1082,20 +1082,21 @@
   }
   function workbookSections() {
     const set = SETS[S.wbSet] && S.wbSet !== 'custom' ? S.wbSet : 'all', chars = SETS[set][1], label = SETS[set][0], sec = [];
-    if (S.wbStrokes) sec.push({ title: 'Basic strokes', about: 'The 14 strokes on one chart, then a sheet for each stroke: on its own, then inside the letters that use it.',
+    /* each lesson is a kata: one form, repeated session after session until it is exact */
+    if (S.wbStrokes) sec.push({ title: 'Basic strokes', kata: 'pull each of the 14 strokes ten times, slowly, until every one matches its card.', about: 'The 14 strokes on one chart, then a sheet for each stroke: on its own, then inside the letters that use it.',
       html: sheetStrokeChart() + upTo(14).map(i => sheetStroke(i + 1)).join('') });
-    if (S.wbLetters) sec.push({ title: 'Letters ' + label, about: 'Each letter built up stroke by stroke on the line, traced in order, written from start points alone, then a full line of sample words. Review sheets close the lesson.',
+    if (S.wbLetters) sec.push({ title: 'Letters ' + label, kata: 'one letter family a session; build each letter from its strokes until you can write it without the trace.', about: 'Each letter built up stroke by stroke on the line, traced in order, written from start points alone, then a full line of sample words. Review sheets close the lesson.',
       html: [...chars].map(sheetLetter).join('') + reviewSheets(chars) });
-    if (S.wbOrder) sec.push({ title: 'Stroke order and joins', about: 'Letters grouped by the stroke they start with, every step named, then letter pairs and words for each group.',
+    if (S.wbOrder) sec.push({ title: 'Stroke order and joins', kata: 'one group a session: a line of pairs, then a line of words, until the spacing stays even.', about: 'Letters grouped by the stroke they start with, every step named, then letter pairs and words for each group.',
       html: withState({ arrange: 'group', combos: 'both' }, () => sheetsOrder(chars)) });
-    if (S.wbQuotes && S.wbN > 0) sec.push({ title: 'Random quotes', about: S.wbN + (S.wbN === 1 ? ' quote' : ' quotes') + ' from the lists: every letter broken down stroke by stroke, then the whole quote to trace and copy.',
+    if (S.wbQuotes && S.wbN > 0) sec.push({ title: 'Random quotes', kata: 'one quote a session: trace it once, then write it twice on your own.', about: S.wbN + (S.wbN === 1 ? ' quote' : ' quotes') + ' from the lists: every letter broken down stroke by stroke, then the whole quote to trace and copy.',
       html: workbookPicks().map(k => withState({ studyPick: k }, sheetsStudy)).join('') });
-    if (S.wbPaper) sec.push({ title: 'Practice paper', about: 'A sheet of ruled paper and a sheet of composition paper. Photocopy them as often as you like.',
+    if (S.wbPaper) sec.push({ title: 'Practice paper', kata: 'open every session with one free line of your weakest letter.', about: 'A sheet of ruled paper and a sheet of composition paper. Photocopy them as often as you like.',
       html: withState({ paperGuides: 'full' }, sheetRuled) + withState({ paperGuides: 'edges' }, sheetRuled) });
     /* the finale: a centered piece to letter for display, by default the congratulations page */
-    if (S.wbCompose) sec.push({ title: 'Composition for publication',
+    if (S.wbCompose) sec.push({ title: 'Composition for publication', kata: 'write the piece once a session until a copy is good enough to keep.',
       about: S.compText === COMP_DEFAULT ? 'The finale: letter your own congratulations. Trace the centered example, then write it out clean for display.'
-                                         : 'The finale: your text from the Custom Composition tab. Trace the centered example, then write it out clean for display.',
+                                         : 'The finale: your own text from the dashboard. Trace the centered example, then write it out clean for display.',
       html: withState({ compAppendix: false, compExtra: 0 }, sheetsComposition) });
     return sec;
   }
@@ -1109,16 +1110,16 @@
     let y = header(sh, 'Chancery Cursive Workbook', 'Every lesson in order, from single strokes to a finished composition. ' + specLine());
     sh.add(txt(x0, y + 3, 'HOW TO USE THIS WORKBOOK', 2.2, C.label, { weight: 600, ls: 0.3 }));
     y += 7.5;
-    const intro = 'Work through the lessons in order. Trace the light letters first, then write your own beside them. ' +
-      'Tick a lesson’s box and date it when you finish, and come back to any lesson whenever a stroke or a letter feels shaky. ' +
-      'Print at 100% (Actual size) so the nib widths stay true. On an iPad, save the PDF and write over the pages in a drawing or notes app.';
+    const intro = 'Each lesson is a kata: one form, repeated until it is exact. Work through them in order, tracing the light letters first, then writing your own. ' +
+      'Tick a box for each session you practice a kata, and move on when a whole session goes cleanly; come back whenever a stroke feels shaky. ' +
+      'Print at 100% (Actual size) so the nib widths stay true.';
     wrap(intro, chars).forEach(l => { sh.add(txt(x0, y, l, 2.9, C.ink)); y += 4.3; });
     y += 1.5;
     /* a calm word before the first stroke */
     wrap('Breathe out as you pull each stroke down. Hold the pen lightly, go slowly, like a brush through still water, and rest between lines.', Math.floor((x1 - x0) / 1.5))
       .forEach(l => { sh.add(txt(x0, y, l, 3.4, C.label, { font: F.disp, italic: true })); y += 4.8; });
     y += 3;
-    sh.add(txt(x0, y + 3, 'CONTENTS', 2.2, C.label, { weight: 600, ls: 0.3 }));
+    sh.add(txt(x0, y + 3, 'CONTENTS AND KATAS', 2.2, C.label, { weight: 600, ls: 0.3 }));
     sh.add(txt(x1, y + 3, total + ' pages', 2.2, C.label, { anchor: 'end' }));
     y += 6;
     sections.forEach(s => {
@@ -1128,8 +1129,13 @@
       sh.add(txt(x0 + 9, y + 10.4, s.title, 4.6, C.ink, { font: F.disp, italic: true, weight: 500 }));
       let ay = y + 15;
       wrap(s.about, Math.floor((x1 - x0 - 60) / 1.12)).forEach(l => { sh.add(txt(x0 + 9, ay, l, 2.4, C.label)); ay += 3.3; });
+      if (s.kata) wrap('Kata: ' + s.kata, Math.floor((x1 - x0 - 60) / 1.3)).forEach(l => { sh.add(txt(x0 + 9, ay + 0.5, l, 3.0, C.ink, { font: F.disp, italic: true })); ay += 3.9; });
       sh.add(txt(x1, y + 5, s.start === s.end ? 'page ' + s.start : 'pages ' + s.start + '–' + s.end, 2.6, C.ink, { anchor: 'end', weight: 600 }));
       sh.add(txt(x1, y + 11, 'Done ____________', 2.4, C.faint, { anchor: 'end' }));
+      /* seven boxes: tick one for each session of this kata */
+      const bx0 = x1 - 7 * 4.2 + 1.2;
+      for (let k = 0; k < 7; k++) sh.add('<rect x="' + r2(bx0 + k * 4.2) + '" y="' + r2(y + 13.6) + '" width="3" height="3" fill="none" stroke="' + C.label + '" stroke-width="' + LW + '"/>');
+      sh.add(txt(bx0 - 1.5, y + 16.1, 'sessions', 2.0, C.faint, { anchor: 'end' }));
       y = Math.max(ay, y + 17) + 2.5;
     });
     sh.add(line(x0, y, x1, y, C.hair, LW));

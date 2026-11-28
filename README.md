@@ -8,7 +8,7 @@ A self-made Chancery italic course as printable practice sheets, built on the 14
 
 The kit opens on a dashboard with three ways in:
 
-1. **Print the full workbook**: every lesson in order in one black & white printout, with a contents page, a box to tick for each lesson and page numbers. Print it, or save it as a PDF.
+1. **Print the full workbook**: every lesson in order in one black & white printout, with page numbers. The contents page doubles as the kata plan: each lesson is a form to repeat until it is exact, with one line saying what to repeat and seven boxes to tick, one per session. It adds no pages. Print it, or save it as a PDF.
 2. **Review letters**: pick the letters to work on (everything, a–z, A–Z, 0–9, symbols or your own pick), preview, print.
 3. **Write your own text**: type a quote, a name or a greeting. You get a trial area to trace, then a clean final area for the real piece, with marks only on the outer border to show where each line goes.
 
