@@ -4,9 +4,25 @@ A self-made Chancery italic course as printable practice sheets. The letters are
 
 **Open the kit:** https://vonglurt.github.io/chancerycursive/
 
-## Release v1.0.0: a 14-stroke vector font
+## The font
 
-**[Chancery Cursive v1.0.0](https://github.com/vonglurt/chancerycursive/releases/tag/v1.0.0)** is a custom font built from 14 pen strokes. Every character is computer-generated vector letterforms: a set of nib paths swept by a simulated broad nib held at 45°, printed at true scale. It ships as print-ready PDFs (not yet an installable font file), free under the [MIT License](LICENSE).
+**Chancery Cursive is an installable font**, built from 14 pen strokes: every character is computer-generated vector outlines, the nib paths of `js/letters.js` swept by a broad nib held at 45°. Free under the [MIT License](LICENSE). Get it from **[release v1.1.0](https://github.com/vonglurt/chancerycursive/releases/tag/v1.1.0)** or the [`fonts/`](fonts/) folder, and see **[how to install it](fonts/INSTALL.md)** on macOS, classic Mac OS, Windows, Linux (Ubuntu, Arch and others), PostScript printers and the web.
+
+| Format | File | For |
+| --- | --- | --- |
+| OpenType | [ChanceryCursive-Regular.otf](https://github.com/vonglurt/chancerycursive/releases/download/v1.1.0/ChanceryCursive-Regular.otf) | macOS, Windows, Linux |
+| TrueType | [ChanceryCursive-Regular.ttf](https://github.com/vonglurt/chancerycursive/releases/download/v1.1.0/ChanceryCursive-Regular.ttf) | macOS, Windows, Linux |
+| Web | [.woff2](https://github.com/vonglurt/chancerycursive/releases/download/v1.1.0/ChanceryCursive-Regular.woff2), [.woff](https://github.com/vonglurt/chancerycursive/releases/download/v1.1.0/ChanceryCursive-Regular.woff) | websites |
+| Classic Mac OS | [Chancery-Cursive-classic-mac.hqx](https://github.com/vonglurt/chancerycursive/releases/download/v1.1.0/Chancery-Cursive-classic-mac.hqx), [.bin](https://github.com/vonglurt/chancerycursive/releases/download/v1.1.0/Chancery-Cursive-classic-mac.bin) | System 7.0 to Mac OS 9.2 font suitcase |
+| PostScript Type 1 | [.pfa](https://github.com/vonglurt/chancerycursive/releases/download/v1.1.0/ChanceryCursive-Regular.pfa), [.pfb](https://github.com/vonglurt/chancerycursive/releases/download/v1.1.0/ChanceryCursive-Regular.pfb), [.afm](https://github.com/vonglurt/chancerycursive/releases/download/v1.1.0/ChanceryCursive-Regular.afm) | LaserWriters and PostScript printers |
+| LaserWriter | [download file](https://github.com/vonglurt/chancerycursive/releases/download/v1.1.0/ChanceryCursive-LaserWriter-download.ps), [specimen page](https://github.com/vonglurt/chancerycursive/releases/download/v1.1.0/ChanceryCursive-specimen.ps) | send straight to a PostScript printer |
+| Everything | [chancery-cursive-fonts-v1.1.0.zip](https://github.com/vonglurt/chancerycursive/releases/download/v1.1.0/chancery-cursive-fonts-v1.1.0.zip) | all of the above with the install guide |
+
+To match your pen, set the font size to the nib width times 13.33: 75.6 pt for a 2.0 mm pen, 113.4 pt for 3.0 mm.
+
+## Printable PDFs (release v1.0.0)
+
+**[Release v1.0.0](https://github.com/vonglurt/chancerycursive/releases/tag/v1.0.0)** has the letterforms as print-ready PDFs for a 2.0 mm pen on US Letter, black and white. Print at 100% (Actual size).
 
 | Download | Pages |
 | --- | --- |
@@ -14,8 +30,6 @@ A self-made Chancery italic course as printable practice sheets. The letters are
 | [The alphabet, landscape](https://github.com/vonglurt/chancerycursive/releases/download/v1.0.0/chancery-cursive-v1.0.0-alphabet-2.0mm-landscape.pdf) | 2 |
 | [Full workbook, portrait](https://github.com/vonglurt/chancerycursive/releases/download/v1.0.0/chancery-cursive-v1.0.0-workbook-2.0mm-portrait.pdf) | 149 |
 | [Full workbook, landscape](https://github.com/vonglurt/chancerycursive/releases/download/v1.0.0/chancery-cursive-v1.0.0-workbook-2.0mm-landscape.pdf) | 154 |
-
-All for a 2.0 mm pen on US Letter, black and white. Print at 100% (Actual size).
 
 ## Start here
 
@@ -69,6 +83,7 @@ Sheets are laid out with page breaks in mind: a quote, a combination group or a 
 - `js/letters.js`: the 14 strokes, every letter's stroke recipe and shape, and sample words. Shapes are measured in nib widths, so they print correctly at any pen size.
 - `js/quotes.js`: the quote and word lists. Add a list by copying an existing one.
 - `js/kit.js`: draws the sheets; a broad nib held at 45° is swept along each stroke, so thick and thin come out the way a real pen makes them.
+- `tools/font/`: builds the font files in `fonts/` from `js/letters.js` (see [fonts/INSTALL.md](fonts/INSTALL.md)).
 
 ## License
 
