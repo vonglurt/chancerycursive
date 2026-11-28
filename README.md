@@ -1,6 +1,6 @@
 # Chancery Cursive
 
-**Handwriting practice worksheets, and a font, for the italic hand.** Every letter is built from 14 pen strokes, drawn by a broad nib held at 45°. Free under the MIT License.
+*Calligraphy for all.* **Handwriting practice worksheets, and a font, for the italic hand.** Every letter is built from 14 pen strokes, drawn by a broad nib held at 45°. Free: the code is MIT, the font MIT or OFL.
 
 ![Chancery Cursive. The quick brown fox jumps over the lazy dog. Set in the Chancery Cursive font.](docs/images/font-sample.png)
 
@@ -8,7 +8,7 @@
 | --- | --- |
 | **Practice:** make and print worksheets | **[Open the kit](https://vonglurt.github.io/chancerycursive/)** |
 | **Print the full workbook** now | [PDF, landscape](https://github.com/vonglurt/chancerycursive/releases/download/v1.0.0/chancery-cursive-v1.0.0-workbook-2.0mm-landscape.pdf) · [portrait](https://github.com/vonglurt/chancerycursive/releases/download/v1.0.0/chancery-cursive-v1.0.0-workbook-2.0mm-portrait.pdf) |
-| **Install the font** | **[Download v1.1.0](https://github.com/vonglurt/chancerycursive/releases/tag/v1.1.0)** · [How to install](fonts/INSTALL.md) |
+| **Install the font** | **[Download v1.2.0](https://github.com/vonglurt/chancerycursive/releases/tag/v1.2.0)** · [How to install](fonts/INSTALL.md) |
 | **See a sample** first | [Sample PDF, 2 pages](docs/sample-2.0mm-letter.pdf) · [Print-size image](docs/images/font-sample.png) |
 
 ## The 14 pen strokes
@@ -31,7 +31,7 @@ More: [what each sheet does](docs/WORKSHEETS.md) · [printing and sizes](docs/PR
 
 ## The font
 
-OpenType, TrueType, web fonts, a classic Mac OS suitcase (System 7 to 9) and PostScript Type 1 for LaserWriters. **[Download](https://github.com/vonglurt/chancerycursive/releases/tag/v1.1.0)** · [Install on Mac, Windows, Linux and more](fonts/INSTALL.md)
+OpenType, TrueType, web fonts, a classic Mac OS suitcase (System 7 to 9) and PostScript Type 1 for LaserWriters. **[Download](https://github.com/vonglurt/chancerycursive/releases/tag/v1.2.0)** · [Install on Mac, Windows, Linux and more](fonts/INSTALL.md) · License: [MIT or SIL OFL 1.1](fonts/LICENSE.md), your choice
 
 To match your pen, set this font size and print at 100%:
 
@@ -43,4 +43,4 @@ Any pen: font size in pt = nib width in mm × 37.8 (1 pt = 0.3528 mm). [Full tab
 
 ## About
 
-Made by vonglurt while learning the hand, inspired by Ken Brown's Chancery Cursive video. [Edit or rebuild it](docs/DEVELOPING.md). Downloads are checksummed and signed: [verify them](SECURITY.md#verifying-a-download). [MIT License](LICENSE).
+Made by vonglurt while learning the hand, inspired by Ken Brown's Chancery Cursive video. [Edit or rebuild it](docs/DEVELOPING.md). Downloads are checksummed and signed: [verify them](SECURITY.md#verifying-a-download). Code: [MIT License](LICENSE). Font: [MIT or SIL Open Font License 1.1](fonts/LICENSE.md).

@@ -37,4 +37,4 @@ tools/make-pdfs.sh        # set CHROME=/path/to/chrome to use another browser
 
 ## License
 
-MIT. Copyright (c) 2026 vonglurt.
+The kit's code is MIT. The font files are MIT or the SIL Open Font License 1.1 ([details](../fonts/LICENSE.md)). Copyright (c) 2026 vonglurt.

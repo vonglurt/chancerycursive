@@ -1,5 +1,5 @@
 StartFontMetrics 4.1
-Comment Copyright (c) 2026 vonglurt. MIT License.
+Comment Copyright (c) 2026 vonglurt. MIT License or SIL Open Font License 1.1.
 FontName ChanceryCursive-Regular
 FullName Chancery Cursive Regular
 FamilyName Chancery Cursive
@@ -9,8 +9,8 @@ IsFixedPitch false
 FontBBox -170 -303 679 681
 UnderlinePosition -150
 UnderlineThickness 50
-Version 1.100
-Notice Copyright (c) 2026 vonglurt. MIT License.
+Version 1.200
+Notice Copyright (c) 2026 vonglurt. MIT License or SIL Open Font License 1.1.
 EncodingScheme FontSpecific
 CapHeight 675
 XHeight 375

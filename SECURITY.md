@@ -9,7 +9,7 @@ Please report security problems privately: open the repository's **Security** ta
 | Part | Notes |
 | --- | --- |
 | The website (`index.html`, `js/`) | Runs only its own files: a Content Security Policy blocks outside scripts, and the PDF libraries and interface fonts are served from this site. Nothing is tracked; settings stay in your browser. |
-| Font files (`fonts/`) | Static font data. The PostScript files (`.pfa`, `.ps`) are programs for a printer; the LaserWriter download file uses the printer's `exitserver` with the factory password `0`. |
+| Font files (`fonts/`) | Static font data, under the MIT License or the SIL OFL 1.1 ([details](fonts/LICENSE.md)). The PostScript files (`.pfa`, `.ps`) are programs for a printer; the LaserWriter download file uses the printer's `exitserver` with the factory password `0`. |
 | Release downloads | Checked by the signed `SHA256SUMS` on each release (below). |
 
 Fixes go into `main` and the next release.
