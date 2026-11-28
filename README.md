@@ -18,7 +18,22 @@ A self-made Chancery italic course as printable practice sheets. The letters are
 | LaserWriter | [download file](https://github.com/vonglurt/chancerycursive/releases/download/v1.1.0/ChanceryCursive-LaserWriter-download.ps), [specimen page](https://github.com/vonglurt/chancerycursive/releases/download/v1.1.0/ChanceryCursive-specimen.ps) | send straight to a PostScript printer |
 | Everything | [chancery-cursive-fonts-v1.1.0.zip](https://github.com/vonglurt/chancerycursive/releases/download/v1.1.0/chancery-cursive-fonts-v1.1.0.zip) | all of the above with the install guide |
 
-To match your pen, set the font size to the nib width times 13.33: 75.6 pt for a 2.0 mm pen, 113.4 pt for 3.0 mm.
+### Font size for your pen
+
+Set the font size from your pen's nib width and print at **100% (Actual size)**, with single (normal) line spacing. The letters then come out exactly as on the kit's sheets.
+
+| Pen width | Font size (pt) | Font size (mm) | Small letters (5 nibs) | Tall letters (9 nibs) | Line to line (14 nibs) |
+| --- | --- | --- | --- | --- | --- |
+| 1.0 mm | 37.8 pt | 13.33 mm | 5 mm | 9 mm | 14 mm |
+| 1.5 mm | 56.7 pt | 20.00 mm | 7.5 mm | 13.5 mm | 21 mm |
+| **2.0 mm** | **75.6 pt** | 26.67 mm | 10 mm | 18 mm | 28 mm |
+| 2.5 mm | 94.5 pt | 33.33 mm | 12.5 mm | 22.5 mm | 35 mm |
+| **3.0 mm** | **113.4 pt** | 40.00 mm | 15 mm | 27 mm | 42 mm |
+| 3.5 mm | 132.3 pt | 46.67 mm | 17.5 mm | 31.5 mm | 49 mm |
+| 4.0 mm | 151.2 pt | 53.33 mm | 20 mm | 36 mm | 56 mm |
+| 5.0 mm | 189.0 pt | 66.67 mm | 25 mm | 45 mm | 70 mm |
+
+For any other pen: **font size in pt = nib width in mm × 37.8** (in mm: nib width × 13.33). One point is 0.3528 mm; one millimeter is 2.835 pt.
 
 ## Printable PDFs (release v1.0.0)
 
