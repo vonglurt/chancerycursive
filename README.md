@@ -1,6 +1,6 @@
 # Chancery Cursive Practice Kit
 
-Printable practice sheets for Chancery italic, built on the 14 numbered strokes from Ken Brown's calligraphy video course.
+A self-made Chancery italic course as printable practice sheets, built on the 14 numbered strokes from Ken Brown's calligraphy video.
 
 **Open the kit:** https://vonglurt.github.io/chancerycursive/
 
@@ -18,7 +18,7 @@ A few reminders while you work: breathe out as you pull each stroke down, hold t
 
 ## What it makes
 
-- **Ruled paper** (full lines, or marks on the outer border only) sized to your pen: small letters 5 nib widths, tall letters 9, descenders 4, and 1 nib between lines (14 nibs from line to line). A nib ladder on the first line shows the 4 / 5 / 4 / 1 spacing.
+- **Ruled paper** (full lines, or marks on the outer border only) sized to your pen: small letters 5 nib widths, tall letters 9, descenders 4, and 1 nib between lines (14 nibs from line to line). A nib ladder in front of every line shows the 4 / 5 / 4 / 1 spacing. All guides are one 0.12 mm hairline and differ only in pattern: baseline and waist solid, ascender dashed, descender dotted, slant guides a very light dash.
 - **Basic strokes**: the 14 strokes on one chart, then a full sheet for each stroke: the stroke alone, then inside every letter that uses it, with its start dot and direction drawn at full size. Quick one-line drills are still there too.
 - **Letter sheets** for every lowercase and capital letter, number and symbol: each one built up stroke by stroke right on the writing line (numbered start dots, arrows, stroke numbers), then the same build-up to trace, a line of letters to trace, then a line with only the start points (a numbered dot and a short arrow where each stroke begins) so you write the letter yourself at the right spacing, and a full line of sample words.
 - **Stroke order** tables for a–z, A–Z, 0–9 and symbols, or everything at once, grouped into families that start with the same stroke. Each step is captioned with the stroke's name, and combination practice follows: every letter pair within a group (aa ac ad ...), then words made from those letters.
@@ -45,6 +45,8 @@ Pen widths: 2.0 mm, 3.0 mm or any custom width. Paper: US Letter or A4, portrait
 ## Printing
 
 Use **Print…** in the kit, or **Save PDF**, and print at **100% / Actual size**. "Fit to page" shrinks the sheets and the nib widths stop matching your pen. Ready-made PDFs are in [`print/`](print/).
+
+Grids run out to 6 mm margins, about as close to the edge as a home printer reaches. Each sheet has one quiet header line (its title, what it is, and the page number); there is no name or date line.
 
 Sheets are laid out with page breaks in mind: a quote, a combination group or a composition that would be split across two pages moves whole to the next page, unless it is longer than a page anyway. A traced line always stays on the same page as its copy line. Blank space left at the foot of a page, wherever a whole row fits, becomes freehand rows: marks on the outer border only, white in the middle, like the final copy area.
 

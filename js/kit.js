@@ -11,7 +11,7 @@
     letter: { w: 215.9, h: 279.4, name: 'US Letter', fmt: 'letter' },
     a4: { w: 210, h: 297, name: 'A4', fmt: 'a4' }
   };
-  const M = { t: 11, r: 11, b: 9, l: 12 };          // page margins, mm
+  const M = { t: 6, r: 6, b: 6, l: 6 };              // page margins, mm: grids run out to what a printer can reach
   const ZONE = { asc: 4, x: 5, desc: 4, gap: 1 };     // nib widths
   const PITCH = ZONE.asc + ZONE.x + ZONE.desc + ZONE.gap; // 14
   let SPACE = 3.8;                                    // word space in nibs (the Word spacing slider)
@@ -22,14 +22,14 @@
   const PALETTES = {
     bw: {
       ink: '#000000', ghost: '#c4c4c4', prev: '#cdcdcd', accent: '#1a1a1a', arrow: '#555555', rose: '#444444',
-      rule: '#9a9a9a', ruleDark: '#4a4a4a', band: '#f3f3f3', slant: '#dddddd',
-      label: '#4a4a4a', faint: '#858585', hair: '#c8c8c8', card: '#f3f3f3', zebra: '',
-      bandEnds: 7   // shade only a short tab at each end of the x-height band
+      rule: '#9a9a9a', ruleDark: '#6b6b6b', light: '#bdbdbd', band: '#f7f7f7', slant: '#dcdcdc', ladder: '#c9c9c9',
+      label: '#4a4a4a', faint: '#858585', hair: '#d0d0d0', card: '#f8f8f8', zebra: '',
+      bandEnds: 5   // shade only a short, very light tab at each end of the x-height band
     },
     color: {
       ink: '#1c1726', ghost: '#f2b3c3', prev: '#cbc5d9', accent: '#3d2c9f', arrow: '#3d2c9f', rose: '#b4405f',
-      rule: '#8da0be', ruleDark: '#46587a', band: '#f0f2f8', slant: '#d6dde9',
-      label: '#57546a', faint: '#8b8898', hair: '#c9cbd6', card: '#f4f4f8', zebra: '#f7f7fa',
+      rule: '#9fb0cb', ruleDark: '#5a6b8c', light: '#c3cde0', band: '#f4f6fa', slant: '#dfe5ef', ladder: '#c9c2ec',
+      label: '#57546a', faint: '#8b8898', hair: '#d3d6e0', card: '#f7f7fa', zebra: '#f7f7fa',
       bandEnds: 0
     }
   };
@@ -200,58 +200,66 @@
     return u.toFixed(1) + ' mm nib · ' + S.slant + '° slant · x-height 5 nibs (' + mm(5 * u) + ') · ascender & descender 4 (' + mm(4 * u) +
       ') · gap 1 (' + mm(u) + ') · a line every 14 nibs (' + mm(14 * u) + ')' + custom;
   }
-  function nibIcon(cx, cy) {
-    return line(cx - 4.5, cy + 2.6, cx + 4.5, cy + 2.6, C.hair, 0.25) +
-      '<rect x="-3.2" y="-0.55" width="6.4" height="1.1" fill="' + C.ink + '" transform="translate(' + r2(cx) + ' ' + r2(cy) + ') rotate(-45)"/>' +
-      txt(cx - 4.2, cy - 1.6, 'pen 45°', 2.2, C.label, { anchor: 'end' });
-  }
+  /* one quiet line at the top of every sheet: its title, what it is, and the page number on the right.
+     The page number is a token here; numberPages() fills it in once the whole set of sheets is known. */
+  const HEAD_H = 6;
+  const PAGE_TOKEN = '@@PAGE@@';
   function header(sh, title, sub) {
-    const P = paper(), x0 = M.l, x1 = P.w - M.r, y = M.t;
-    sh.add(txt(x0, y + 2.4, 'CHANCERY CURSIVE · PRACTICE KIT', 2.2, C.accent, { weight: 600, ls: 0.3 }));
-    sh.add(txt(x1, y + 2.4, 'Name ______________________    Date ____________', 2.5, C.faint, { anchor: 'end' }));
-    sh.add(txt(x0, y + 11.4, title, 7.6, C.ink, { font: F.disp, italic: true, weight: 500 }));
-    sh.add(txt(x0, y + 16.8, clip(sub, Math.floor((x1 - x0 - 4) / 1.18)), 2.5, C.label));
-    sh.add(nibIcon(x1 - 3.5, y + 11));
-    sh.add(line(x0, y + 19.4, x1, y + 19.4, C.hair, 0.25));
-    return y + 22.5;
+    const P = paper(), x0 = M.l, x1 = P.w - M.r, y = M.t, tw = title.length * 1.55 + 2.5;
+    sh.add(txt(x0, y + 3.2, title, 3.9, C.ink, { font: F.disp, italic: true, weight: 500 }));
+    if (sub) sh.add(txt(x0 + tw, y + 3.0, clip(sub, Math.max(12, Math.floor((x1 - x0 - tw - 60) / 1.1))), 2.0, C.faint));
+    sh.add(txt(x1, y + 3.0, PAGE_TOKEN, 2.0, C.label, { anchor: 'end' }));
+    return y + HEAD_H;
+  }
+  function numberPages(html) {
+    const n = (html.match(/@@PAGE@@/g) || []).length; let i = 0;
+    return html.replace(/@@PAGE@@/g, () => esc('Chancery Cursive' + (n > 1 ? ' · page ' + (++i) + ' of ' + n : '')));
   }
 
   /* ---------------- ruling ---------------- */
+  /* every guide is the same hairline; lines differ only in pattern. Baseline and waist solid, ascender dashed,
+     descender and the number cap line dotted, slant guides a very light dash. */
+  const LW = 0.12, DASH = '1.2 0.9', DOT = '0.25 0.75', SLANT_DASH = '0.8 1.4';
+  function guideLines(x0, x1, top, u, num) {
+    const yW = top + ZONE.asc * u, yB = yW + ZONE.x * u, yD = yB + ZONE.desc * u;
+    return line(x0, top, x1, top, C.light, LW, DASH) +
+      (num ? line(x0, yB - 7 * u, x1, yB - 7 * u, C.light, LW, DOT) : '') +
+      line(x0, yW, x1, yW, C.rule, LW) + line(x0, yB, x1, yB, C.ruleDark, LW) + line(x0, yD, x1, yD, C.light, LW, DOT);
+  }
+  function slantLines(x0, x1, top, u, first, step) {
+    const t = tanS(), yA = top, yD = top + 13 * u, lo = ZONE.desc * u * t, hi = 9 * u * t;
+    let s = '';
+    for (let bx = x0 + lo + first; bx + hi <= x1; bx += step) s += line(bx - lo, yD, bx + hi, yA, C.slant, LW, SLANT_DASH);
+    return s;
+  }
   function ruling(x0, x1, top, u, o) {
     o = o || {};
-    const t = tanS(), yA = top, yW = top + ZONE.asc * u, yB = yW + ZONE.x * u, yD = yB + ZONE.desc * u;
+    const yW = top + ZONE.asc * u, yB = yW + ZONE.x * u;
     const band = (bx, bw) => '<rect x="' + r2(bx) + '" y="' + r2(yW) + '" width="' + r2(bw) + '" height="' + r2(ZONE.x * u) + '" fill="' + C.band + '"/>';
     const ends = C.bandEnds && x1 - x0 > 4 * C.bandEnds ? C.bandEnds : 0;
     let s = ends ? band(x0, ends) + band(x1 - ends, ends) : band(x0, x1 - x0);
-    if (o.slant !== false) {
-      const step = 6 * u, lo = ZONE.desc * u * t, hi = 9 * u * t;
-      for (let bx = x0 + lo + step * 0.5; bx + hi <= x1; bx += step) s += line(bx - lo, yD, bx + hi, yA, C.slant, 0.18);
-    }
-    s += line(x0, yA, x1, yA, C.rule, 0.22);
-    if (o.num) s += line(x0, yB - 7 * u, x1, yB - 7 * u, C.rule, 0.22, '0.5 0.9');
-    s += line(x0, yW, x1, yW, C.rule, 0.3);
-    s += line(x0, yB, x1, yB, C.ruleDark, 0.42);
-    s += line(x0, yD, x1, yD, C.rule, 0.22, '1.6 1.1');
+    if (o.slant !== false) s += slantLines(x0, x1, top, u, 3 * u, 6 * u);
+    s += guideLines(x0, x1, top, u, o.num);
     return { svg: s, base: yB };
   }
   /* the nib ladder: 13 squares of nib width (pen turned flat), stacked 4 / 5 / 4, plus the 1-nib gap */
   const LADDER_W = u => 2 * u + 9;
   function ladder(x, top, u) {
     let s = '';
-    for (let k = 0; k < 13; k++) s += '<rect x="' + r2(x + (k % 2) * u) + '" y="' + r2(top + k * u) + '" width="' + r2(u) + '" height="' + r2(u) + '" fill="' + C.ink + '"/>';
-    s += '<rect x="' + r2(x + u + 0.1) + '" y="' + r2(top + 13 * u + 0.1) + '" width="' + r2(u - 0.2) + '" height="' + r2(u - 0.2) + '" fill="none" stroke="' + C.ink + '" stroke-width="0.18"/>';
+    for (let k = 0; k < 13; k++) s += '<rect x="' + r2(x + (k % 2) * u) + '" y="' + r2(top + k * u) + '" width="' + r2(u) + '" height="' + r2(u) + '" fill="' + C.ladder + '"/>';
+    s += '<rect x="' + r2(x + u + LW / 2) + '" y="' + r2(top + 13 * u + LW / 2) + '" width="' + r2(u - LW) + '" height="' + r2(u - LW) + '" fill="none" stroke="' + C.ladder + '" stroke-width="' + LW + '"/>';
     const fs = Math.max(2.1, Math.min(3, 1.15 * u));
     const bracket = (bx, a, b, lab) => {
       const y1 = top + a * u + 0.3, y2 = top + b * u - 0.3;
-      return '<path d="M' + r2(bx - 0.6) + ' ' + r2(y1) + 'H' + r2(bx) + 'V' + r2(y2) + 'H' + r2(bx - 0.6) + '" fill="none" stroke="' + C.label + '" stroke-width="0.2"/>' +
-        txt(bx + 0.7, (y1 + y2) / 2 + fs * 0.36, lab, fs, C.label, { weight: 600 });
+      return '<path d="M' + r2(bx - 0.6) + ' ' + r2(y1) + 'H' + r2(bx) + 'V' + r2(y2) + 'H' + r2(bx - 0.6) + '" fill="none" stroke="' + C.light + '" stroke-width="' + LW + '"/>' +
+        txt(bx + 0.7, (y1 + y2) / 2 + fs * 0.36, lab, fs, C.faint, { weight: 600 });
     };
     const b1 = x + 2 * u + 1.1;
     s += bracket(b1, 0, 4, '4') + bracket(b1, 4, 9, '5') + bracket(b1, 9, 13, '4') + bracket(b1, 13, 14, '1');
     s += bracket(b1 + 3.8, 0, 9, '9');
     return s;
   }
-  /* rule the page below yTop; the ladder sits in front of the first line */
+  /* rule the page below yTop; a nib ladder sits in front of every line */
   function rowGeometry(u) {
     const P = paper(), t = tanS(), x1 = P.w - M.r;
     return { x: M.l + LADDER_W(u) + 1.2 + ZONE.desc * u * t, end: x1 - 1 - 9 * u * t, right: x1 };
@@ -262,10 +270,9 @@
     const rows = [];
     for (let i = 0; i < n; i++) {
       const top = yTop + i * PITCH * u, r = ruling(x0 + lw, x1, top, u, o);
-      sh.add(r.svg);
+      sh.add(r.svg + ladder(x0, top, u));   // the nib ladder runs down the margin, one per row
       rows.push({ top: top, base: r.base, x: g.x, end: g.end, right: g.right, u: u });
     }
-    if (n) sh.add(ladder(x0, yTop, u));
     return rows;
   }
 
@@ -308,9 +315,7 @@
     return '<circle cx="' + r2(p[0]) + '" cy="' + r2(p[1]) + '" r="' + r2(0.2 * u + 0.38) + '" fill="' + C.accent + '" stroke="#ffffff" stroke-width="0.22"/>';
   }
   function miniGuides(x, top, u, w, num) {
-    const yW = top + 4 * u, yB = top + 9 * u;
-    return line(x, top, x + w, top, C.hair, 0.15, '0.6 0.6') + (num ? line(x, yB - 7 * u, x + w, yB - 7 * u, C.hair, 0.15, '0.3 0.6') : '') +
-      line(x, yW, x + w, yW, C.hair, 0.2) + line(x, yB, x + w, yB, C.rule, 0.28) + line(x, top + 13 * u, x + w, top + 13 * u, C.hair, 0.15, '0.6 0.6');
+    return guideLines(x, x + w, top, u, num);
   }
   /* one cell of a stroke-order strip: earlier strokes grey, this stroke black, dot at the start, arrow for direction */
   function stepCell(g, j, x, top, u, w, ch, chipH, noGuides) {
@@ -567,7 +572,7 @@
     const y = header(sh, 'The 14 basic strokes', 'Numbered as on the stroke card in Ken Brown’s video. Every letter in this kit is built from these. ' + S.slant + '° slant, pen at 45°.');
     const x0 = M.l, x1 = P.w - M.r, cols = P.land ? 6 : 4, rows = Math.ceil(16 / cols), gx = 3, gy = 3;
     const cw = (x1 - x0 - gx * (cols - 1)) / cols;
-    const ch = Math.min(56, (P.h - M.b - y - gy * (rows - 1)) / rows), u = Math.min(1.75, (ch - 30) / 13.6);
+    const ch = Math.min(72, (P.h - M.b - y - gy * (rows - 1)) / rows), u = Math.min(1.75, (ch - 30) / 13.6);   // cards grow to fill the page
     const descChars = Math.floor((cw - 4) / 1.12), usedChars = Math.floor((cw - 4) / 1.05);
     for (let n = 1; n <= 14; n++) {
       const col = (n - 1) % cols, row = Math.floor((n - 1) / cols), cx = x0 + col * (cw + gx), cy = y + row * (ch + gy);
@@ -723,7 +728,7 @@
         const it = items[i];
         if (it.band) {
           if (y + bandH + rowH > bottom) break;                  // never strand a group title at the foot of a page
-          sh.add(line(x0, y + 0.4, x1, y + 0.4, C.ruleDark, 0.35));
+          sh.add(line(x0, y + 0.4, x1, y + 0.4, C.ruleDark, LW));
           sh.add(txt(x0, y + 4.6, it.band.title, 2.9, C.ink, { weight: 600 }));
           sh.add(txt(x1, y + 4.6, it.band.chars.join('  '), 3.2, C.label, { anchor: 'end', font: F.disp, italic: true }));
           y += bandH; i++; r = 0; continue;
@@ -731,7 +736,7 @@
         if (y + rowH > bottom) break;
         const ch = it.ch, g = KIT.glyphs[ch];
         if (C.zebra && r % 2 === 0) sh.add('<rect x="' + r2(x0) + '" y="' + r2(y) + '" width="' + r2(x1 - x0) + '" height="' + r2(rowH) + '" fill="' + C.zebra + '"/>');
-        else if (!C.zebra) sh.add(line(x0, y + rowH, x1, y + rowH, C.hair, 0.2));
+        else if (!C.zebra) sh.add(line(x0, y + rowH, x1, y + rowH, C.hair, LW));
         sh.add(txt(x0 + 2, y + rowH / 2 + 2.4, ch, 9, C.ink, { font: F.disp, italic: true, weight: 500 }));
         let cx = x0 + 12;
         g.s.forEach(st => { sh.add(chip(st[0], cx, y + rowH / 2 - 2.6, 3.4)); cx += chipW(st[0], 3.4) + 0.8; });
@@ -831,7 +836,7 @@
     return tasks;
   }
   /* how many writing lines a page holds below the standard header */
-  const fullPageRows = () => Math.max(1, Math.floor((paper().h - M.b - (M.t + 23.5) + ZONE.gap * S.pen) / (PITCH * S.pen)));
+  const fullPageRows = () => Math.max(1, Math.floor((paper().h - M.b - (M.t + HEAD_H + 1) + ZONE.gap * S.pen) / (PITCH * S.pen)));
   /* write tasks onto ruled rows, each quote once; lines left over stay blank for free practice.
      Page-break aware: a quote that would be split moves whole to the next page, unless it is longer
      than a full page anyway; a traced line is never separated from its copy line. */
@@ -914,7 +919,7 @@
     const moveQuote = tasks.length > avail && tasks.length <= fullPageRows();
     let rows = [];
     if (avail > 0) {
-      sh.add(line(x0, y, x1, y, C.hair, 0.25));
+      sh.add(line(x0, y, x1, y, C.hair, LW));
       sh.add(txt(x0, y + 3.8, moveQuote ? 'EXTRA PRACTICE' : 'THE FULL QUOTE', 2.1, C.label, { weight: 600, ls: 0.3 }));
       sh.add(txt(x1, y + 3.8, moveQuote ? 'The full quote is on the next page, so it stays in one piece.' : 'Trace each light line, then copy it on the line below.', 2.1, C.faint, { anchor: 'end' }));
       rows = writingRows(sh, y + 5.5, {});
@@ -946,20 +951,19 @@
   }
   /* guideline stubs in the margins at the same heights as full ruling, with a slant line or two to set the angle */
   function edgeRuling(segs, top, u) {
-    const t = tanS(), yA = top, yW = top + ZONE.asc * u, yB = yW + ZONE.x * u, yD = yB + ZONE.desc * u, lo = ZONE.desc * u * t, hi = 9 * u * t;
+    const yW = top + ZONE.asc * u;
     let s = '';
     segs.forEach(seg => {
       const a = seg[0], b = seg[1];
       s += '<rect x="' + r2(a) + '" y="' + r2(yW) + '" width="' + r2(b - a) + '" height="' + r2(ZONE.x * u) + '" fill="' + C.band + '"/>';
-      for (let bx = a + lo + 1.5; bx + hi <= b; bx += 6 * u) s += line(bx - lo, yD, bx + hi, yA, C.slant, 0.18);
-      s += line(a, yA, b, yA, C.rule, 0.22) + line(a, yW, b, yW, C.rule, 0.3) + line(a, yB, b, yB, C.ruleDark, 0.42) + line(a, yD, b, yD, C.rule, 0.22, '1.6 1.1');
+      s += slantLines(a, b, top, u, 1.5, 6 * u) + guideLines(a, b, top, u, false);
     });
     return s;
   }
   /* a small centre tick in the 1-nib gap just above each line, clear of the letters, leaning with the slant */
   function centerTicks(cx, top, u) {
     const xa = cx + 9 * u * tanS();
-    return line(xa, top - Math.min(1.8, 0.9 * u), xa, top - 0.35, C.ruleDark, 0.3);
+    return line(xa, top - Math.min(1.8, 0.9 * u), xa, top - 0.35, C.ruleDark, 0.2);
   }
   /* rule up to n rows from yTop: 'full' lines across the writing area, or 'edges' marks in the margins only.
      The nib ladder sits in the left margin of the first row, in place of that row's left marks. */
@@ -969,11 +973,11 @@
     for (let i = 0; i < count; i++) {
       const top = yTop + i * PITCH * u, ladderHere = withLadder && i === 0;
       if (guides === 'edges') sh.add(edgeRuling(ladderHere ? [g.right] : [g.left, g.right], top, u));
-      else sh.add(ruling(g.wa, g.wb, top, u, {}).svg);
+      else sh.add(ruling(g.wa, g.wb, top, u, {}).svg + ladder(M.l, top, u));   // full lines: a ladder on every row
       if (S.compCenter) sh.add(centerTicks(g.center, top, u));
       rows.push({ top: top, base: top + 9 * u, x: g.x, end: g.end, right: g.wb, center: g.center, u: u });
     }
-    if (count && withLadder) sh.add(ladder(M.l, yTop, u));
+    if (count && withLadder && guides === 'edges') sh.add(ladder(M.l, yTop, u));
     return rows;
   }
   /* blank space at the foot of a page becomes freehand rows: marks on the outer border only, white in the
@@ -1034,7 +1038,7 @@
     let need = Math.max(lines.length, 1);
     const howTo = S.compGuides === 'edges' ? 'Write the finished piece freehand, ' + align + '. The marks on the outer border show where each line goes.' : 'Write the finished piece freehand, ' + align + '.';
     const rowsFrom = top => Math.floor((paper().h - M.b - (top + 4.2) + ZONE.gap * u) / (PITCH * u));
-    const availHere = rowsFrom(y), perPage = rowsFrom(M.t + 22.5);
+    const availHere = rowsFrom(y), perPage = rowsFrom(M.t + HEAD_H);
     if (availHere < 2 || (availHere < need && need <= perPage)) { freehandFill(sh, y); nextPage(); }   // never split the final copy if it fits on a page
     y = sectionLabel(sh, y, 'FINAL COPY', howTo);
     for (let p = 0; p < 20; p++) {
@@ -1095,10 +1099,7 @@
       html: withState({ compAppendix: false, compExtra: 0 }, sheetsComposition) });
     return sec;
   }
-  function withFooter(sheetHtml, text) {
-    const P = paper();
-    return sheetHtml.replace(/<\/svg><\/div>\s*$/, txt(P.w / 2, P.h - 4.2, text, 2.2, C.faint, { anchor: 'middle' }) + '</svg></div>');
-  }
+  function withFooter(sheetHtml, text) { return sheetHtml.replace(PAGE_TOKEN, esc(text)); }
   function sheetsWorkbook() {
     const sections = workbookSections().map(s => Object.assign(s, { pages: splitSheets(s.html) })).filter(s => s.pages.length);
     let page = 2;
@@ -1121,8 +1122,8 @@
     sh.add(txt(x1, y + 3, total + ' pages', 2.2, C.label, { anchor: 'end' }));
     y += 6;
     sections.forEach(s => {
-      sh.add(line(x0, y, x1, y, C.hair, 0.25));
-      sh.add('<rect x="' + r2(x0) + '" y="' + r2(y + 3) + '" width="5" height="5" fill="none" stroke="' + C.ink + '" stroke-width="0.35"/>');
+      sh.add(line(x0, y, x1, y, C.hair, LW));
+      sh.add('<rect x="' + r2(x0) + '" y="' + r2(y + 3) + '" width="5" height="5" fill="none" stroke="' + C.ink + '" stroke-width="0.2"/>');
       sh.add(txt(x0 + 9, y + 5, 'LESSON ' + s.n, 2.1, C.label, { weight: 600, ls: 0.3 }));
       sh.add(txt(x0 + 9, y + 10.4, s.title, 4.6, C.ink, { font: F.disp, italic: true, weight: 500 }));
       let ay = y + 15;
@@ -1131,10 +1132,10 @@
       sh.add(txt(x1, y + 11, 'Done ____________', 2.4, C.faint, { anchor: 'end' }));
       y = Math.max(ay, y + 17) + 2.5;
     });
-    sh.add(line(x0, y, x1, y, C.hair, 0.25));
+    sh.add(line(x0, y, x1, y, C.hair, LW));
     sh.add(txt(x0, y + 5, 'Chancery Cursive Practice Kit · free and open source under the MIT License · vonglurt.github.io/chancerycursive', 2.1, C.faint));
     freehandFill(sh, y + 9);
-    const out = [withFooter(sh.html(), 'Chancery Cursive Workbook · contents · page 1 of ' + total)];
+    const out = [withFooter(sh.html(), 'Contents · page 1 of ' + total)];
     sections.forEach(s => s.pages.forEach((pg, k) => out.push(withFooter(pg, 'Lesson ' + s.n + ': ' + s.title + ' · page ' + (s.start + k) + ' of ' + total))));
     return out.join('');
   }
@@ -1399,7 +1400,7 @@
     $('#comp-align').value = S.compAlign; $('#comp-model').value = S.compModel; $('#comp-guides').value = S.compGuides;
     $('#comp-extra').value = String(S.compExtra); $('#comp-appendix').checked = S.compAppendix;
     $('#arrange').value = S.arrange; $('#combos').value = S.combos;
-    const u = S.pen, lines = Math.floor((P.h - M.b - (M.t + 23.5) + u) / (14 * u));
+    const u = S.pen, lines = Math.floor((P.h - M.b - (M.t + HEAD_H + 1) + u) / (14 * u));
     const rows = [
       ['Ascender', '4 nibs', mm(4 * u)], ['x-height', '5 nibs', mm(5 * u)], ['Descender', '4 nibs', mm(4 * u)],
       ['Gap between lines', '1 nib', mm(u)], ['Tall letters', '9 nibs', mm(9 * u)], ['Line to line', '14 nibs', mm(14 * u)]
@@ -1424,7 +1425,7 @@
     if (settingsOpen()) { sheetsDirty = true; return; }
     sheetsDirty = false;
     SID = 0;
-    const html = buildSheets();
+    const html = numberPages(buildSheets());
     $('#sheets').innerHTML = html;
     const count = (html.match(/class="sheet"/g) || []).length;
     $('#status').textContent = count + (count === 1 ? ' sheet' : ' sheets') + ' · ' + P.name + ' · ' + u.toFixed(1) + ' mm nib · print at 100%';
