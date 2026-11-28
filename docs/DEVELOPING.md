@@ -15,6 +15,8 @@ The kit is one HTML page and three scripts, with no build step. Open `index.html
 | `tools/font/` | Builds every font file in `fonts/` from `js/letters.js`. |
 | `tools/make-pdfs.sh` | Regenerates the ready-made PDFs in `print/` with headless Chrome. |
 
+After editing anything in `js/` or `assets/`, run `python3 tools/stamp-assets.py`. It tags the links in `index.html` with a hash of each file (`js/kit.js?v=…`), so visitors' browsers load the new version at once instead of a cached copy.
+
 ## Rebuild the fonts
 
 ```sh

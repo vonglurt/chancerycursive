@@ -1575,12 +1575,13 @@
     /* one click: set the pen, draw the full workbook, print it (or save it as a PDF in the Claude viewer) */
     document.querySelectorAll('[data-print-pen]').forEach(b => b.addEventListener('click', () => {
       S.pen = parseFloat(b.dataset.printPen); show('workbook'); render();
+      /* print inside the click itself: Safari ignores a print() that comes after the click has finished */
       if (framed) savePdf(b, $('[data-status="workbook"]'));
-      else setTimeout(() => window.print(), 60);
+      else window.print();
     }));
     document.querySelectorAll('[data-print]').forEach(b => b.addEventListener('click', () => {
       if (S.view !== b.dataset.print) { show(b.dataset.print); render(); }
-      setTimeout(() => window.print(), 60);
+      window.print();
     }));
     document.querySelectorAll('[data-pdf]').forEach(b => b.addEventListener('click', () => {
       if (S.view !== b.dataset.pdf) { show(b.dataset.pdf); render(); }
