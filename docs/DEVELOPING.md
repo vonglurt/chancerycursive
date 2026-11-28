@@ -1,0 +1,32 @@
+# Editing and building
+
+[Back to the README](../README.md)
+
+The kit is one HTML page and three scripts, with no build step. Open `index.html` in a browser, or use the [published site](https://vonglurt.github.io/chancerycursive/).
+
+| File | What it holds |
+| --- | --- |
+| `js/letters.js` | The 14 strokes, every character's stroke recipe and pen paths, and sample words. Measured in nib widths. |
+| `js/quotes.js` | The quote and word lists. Add a list by copying one. |
+| `js/kit.js` | The renderer and the page layouts. A broad nib held at 45° is swept along each path. |
+| `index.html` | The dashboard, the settings screen and the styles. |
+| `tools/font/` | Builds every font file in `fonts/` from `js/letters.js`. |
+| `tools/make-pdfs.sh` | Regenerates the ready-made PDFs in `print/` with headless Chrome. |
+
+## Rebuild the fonts
+
+```sh
+pip install fonttools skia-pathops brotli      # BinHex output needs Python 3.10 or older
+node tools/font/export-glyphs.js > /tmp/glyphs.json
+python3 tools/font/build_fonts.py /tmp/glyphs.json fonts
+```
+
+## Rebuild the PDFs
+
+```sh
+tools/make-pdfs.sh        # set CHROME=/path/to/chrome to use another browser
+```
+
+## License
+
+MIT. Copyright (c) 2026 vonglurt.

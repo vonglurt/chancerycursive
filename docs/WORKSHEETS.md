@@ -1,0 +1,45 @@
+# The practice worksheets
+
+**[Open the kit](https://vonglurt.github.io/chancerycursive/)** · [Printing and sizes](PRINTING.md) · [Back to the README](../README.md)
+
+The kit makes printable handwriting sheets for Chancery Cursive, sized to your pen. Everything is black and white, on US Letter or A4, portrait or landscape.
+
+## The dashboard
+
+| Card | What you get |
+| --- | --- |
+| **Print the full workbook** | Every lesson in one printout: the alphabet, a contents page that doubles as a kata plan, then strokes, letters, stroke order, quotes and a final composition. |
+| **Review letters** | Letter sheets for the characters you pick: everything, a–z, A–Z, 0–9, symbols, a–f or your own. |
+| **Write your own text** | A trial area to trace, then a clean final area with marks only on the outer border. |
+
+**More sheets** has the alphabet, basic strokes, stroke order, quotes, a random quote and ruled paper. **Settings** holds the pen, paper, spacing and workbook options. Your choices and what you've printed stay in your browser.
+
+## The sheets
+
+| Sheet | What it does |
+| --- | --- |
+| The alphabet | Every character once, black and as a light trace, on the row grid. Capitals on page 1; small letters, numbers and symbols on page 2. |
+| Basic strokes | The 14 strokes on one chart, then a sheet per stroke: alone, then inside every letter that uses it. |
+| Letter sheets | Each letter built stroke by stroke on the line, then traced, then written from its start points alone, then a full line of sample words. |
+| Stroke order | Letters grouped by the stroke they start with, every step named, then letter pairs and words for each group. |
+| Quotes | Lines to trace and copy, filed by purpose (below). |
+| Random quote | One quote, every letter broken down stroke by stroke, then the whole quote to trace and copy. |
+| Your own text | Your text wrapped and centered: a trial area, then the final copy. |
+| Ruled paper | Full lines, or marks on the outer border only. |
+
+## Quote lists
+
+| Group | Lists |
+| --- | --- |
+| For an occasion | Congratulations, welcome, plaques, epitaphs, declarations and certificates |
+| Advice and goals | Presidents, other languages, Alan Watts, peace and love, bucket list |
+| Faith and philosophy | Ten Commandments, Qur'an, Tao Te Ching, Buddhist teachings |
+| Movies, TV and games | Star Trek, Rules of Acquisition, The Godfather, The Matrix, anime and gaming |
+| Just for fun | Satirical advice, Demotivators, LinkedIn parodies |
+| Word lists | Cities, rivers, waterways |
+
+## The workbook as katas
+
+Each lesson is a kata: one form, repeated until it is exact. The contents page gives every lesson one line saying what to repeat and seven boxes to tick, one per session. Move on when a whole session goes cleanly.
+
+Breathe out as you pull each stroke down. Hold the pen lightly. Go slowly, like a brush through still water.
