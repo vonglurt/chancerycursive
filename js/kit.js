@@ -1,4 +1,5 @@
-/* Chancery Cursive Practice Kit: renderer and sheet builder.
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 vonglurt
+   Chancery Cursive Practice Kit: renderer and sheet builder.
    Letter and stroke data live in letters.js (window.KIT); the quote
    library for the Words sheets lives in quotes.js (window.KIT_QUOTES). */
 (function () {
@@ -46,11 +47,11 @@
     custom: ['Custom', '']
   };
   const VIEWS = ['paper', 'strokes', 'letters', 'order', 'words', 'study', 'compose', 'workbook'];
-  const VIEW_NAMES = { paper: 'Ruled paper', strokes: 'Basic strokes and drills', letters: 'Letter sheets', order: 'Stroke order', words: 'Words', study: 'Random quote', compose: 'Custom composition', workbook: 'Full workbook' };
+  const VIEW_NAMES = { paper: 'Ruled paper', strokes: 'Basic strokes', letters: 'Review letters', order: 'Stroke order and joins', words: 'Quotes', study: 'Random quote', compose: 'Your own text', workbook: 'Full workbook' };
   const COMP_DEFAULT = 'Congratulations!\nYou have completed\nChancery Cursive.';
   const COMP_OLD_DEFAULT = 'Anyone can learn calligraphy.\n\u2014 Ken Brown';
   const S = {
-    view: 'letters', pen: 2, paper: 'letter', orient: 'portrait', slant: 7, set: 'all', custom: 'gjy',
+    view: 'workbook', pen: 2, paper: 'letter', orient: 'portrait', slant: 7, set: 'all', custom: 'gjy',
     coll: 'pangrams', quote: '0', layout: 'copy', text: 'Anyone can learn calligraphy.', angle: 45,
     ink: 'bw', studyColl: 'everything', studyPick: '', strokesShow: 'each',
     wscale: 1, track: 0, wordsp: 3.8, arrange: 'group', combos: 'both',
@@ -58,6 +59,7 @@
     compGuides: 'edges', compEdge: 16, compCenter: true, compExtra: 0, compAppendix: false,
     wbSet: 'all', defaultsV: 1, wbN: 3, wbPicks: '', wbStrokes: true, wbLetters: true, wbOrder: true, wbQuotes: true, wbCompose: true, wbPaper: true
   };
+  const DEFAULTS = JSON.parse(JSON.stringify(S));
 
   /* ---------------- small helpers ---------------- */
   const r2 = n => Math.round(n * 100) / 100;
@@ -603,6 +605,7 @@
       wrap(nt[1], noteChars).forEach(l => { sh.add(txt(lx, ny, l, 2.2, C.label)); ny += 2.8; });
       ny += 1.6;
     });
+    freehandFill(sh, Math.max(ny, y + rows * ch + (rows - 1) * gy) + 2);
     return sh.html();
   }
 
@@ -743,6 +746,7 @@
         }
         y += rowH; i++; r++;
       }
+      freehandFill(sh, y + 2);
       out.push(sh.html());
     }
     if (S.combos !== 'none') out.push(sheetsCombos(S.arrange === 'group' ? groups : orderGroups(chars, 'alpha')));
@@ -972,6 +976,13 @@
     if (count && withLadder) sh.add(ladder(M.l, yTop, u));
     return rows;
   }
+  /* blank space at the foot of a page becomes freehand rows: marks on the outer border only, white in the
+     middle, like the final copy area. Drawn whenever at least one whole row fits below y. */
+  function freehandFill(sh, y) {
+    const P = paper(), u = S.pen, top = y + 4.2;
+    if (Math.floor((P.h - M.b - top + ZONE.gap * u) / (PITCH * u)) < 1) return;
+    compRows(sh, sectionLabel(sh, y, 'FREEHAND', 'Marks on the outer border show where each line goes.'), Infinity, 'edges', false);
+  }
   function lineWidth(words) { return words.reduce((a, w) => a + textWidth(w), 0) + WORD_GAP * Math.max(0, words.length - 1); }
   function drawAligned(sh, row, words, color) {
     if (!words.length) return;
@@ -1006,8 +1017,8 @@
     const nextPage = () => { out.push(sh.html()); sh = Sheet(title + ', continued'); y = header(sh, title + ', continued', sub); fresh = true; };
 
     if (S.compModel !== 'none' && lines.length) {
-      y = sectionLabel(sh, y, S.compModel === 'ink' ? 'EXAMPLE' : 'EXAMPLE TO TRACE',
-        S.compModel === 'ink' ? 'Study the layout, then write it below.' : 'Trace the light letters to feel the spacing and line breaks.');
+      y = sectionLabel(sh, y, 'TRIAL AREA',
+        S.compModel === 'ink' ? 'Study the layout and copy it on the lines.' : 'Trace the light letters to feel the spacing and the line breaks.');
       let i = 0;
       while (i < lines.length) {
         const rows = compRows(sh, y, lines.length - i, 'full', fresh);
@@ -1021,11 +1032,11 @@
     }
     /* the composition area: at least one row per line of text, then the rest of the page */
     let need = Math.max(lines.length, 1);
-    const howTo = S.compGuides === 'edges' ? 'Write it freehand, ' + align + ' between the edge marks.' : 'Write it freehand, ' + align + '.';
+    const howTo = S.compGuides === 'edges' ? 'Write the finished piece freehand, ' + align + '. The marks on the outer border show where each line goes.' : 'Write the finished piece freehand, ' + align + '.';
     const rowsFrom = top => Math.floor((paper().h - M.b - (top + 4.2) + ZONE.gap * u) / (PITCH * u));
     const availHere = rowsFrom(y), perPage = rowsFrom(M.t + 22.5);
-    if (availHere < 2 || (availHere < need && need <= perPage)) nextPage();   // never split the composition area if it fits on a page
-    y = sectionLabel(sh, y, 'YOUR COMPOSITION', howTo);
+    if (availHere < 2 || (availHere < need && need <= perPage)) { freehandFill(sh, y); nextPage(); }   // never split the final copy if it fits on a page
+    y = sectionLabel(sh, y, 'FINAL COPY', howTo);
     for (let p = 0; p < 20; p++) {
       const rows = compRows(sh, y, Infinity, S.compGuides, fresh);
       fresh = false; need -= rows.length;
@@ -1034,8 +1045,8 @@
     }
     out.push(sh.html());
     for (let k = 0; k < S.compExtra; k++) {
-      const shx = Sheet('Composition practice');
-      compRows(shx, header(shx, 'Composition practice', howTo + ' ' + specLine()) + 1, Infinity, S.compGuides, true);
+      const shx = Sheet('Final copy');
+      compRows(shx, header(shx, 'Final copy', howTo + ' ' + specLine()) + 1, Infinity, S.compGuides, true);
       out.push(shx.html());
     }
     if (S.compAppendix) {
@@ -1101,6 +1112,10 @@
       'Tick a lesson’s box and date it when you finish, and come back to any lesson whenever a stroke or a letter feels shaky. ' +
       'Print at 100% (Actual size) so the nib widths stay true. On an iPad, save the PDF and write over the pages in a drawing or notes app.';
     wrap(intro, chars).forEach(l => { sh.add(txt(x0, y, l, 2.9, C.ink)); y += 4.3; });
+    y += 1.5;
+    /* a calm word before the first stroke */
+    wrap('Breathe out as you pull each stroke down. Hold the pen lightly, go slowly, like a brush through still water, and rest between lines.', Math.floor((x1 - x0) / 1.5))
+      .forEach(l => { sh.add(txt(x0, y, l, 3.4, C.label, { font: F.disp, italic: true })); y += 4.8; });
     y += 3;
     sh.add(txt(x0, y + 3, 'CONTENTS', 2.2, C.label, { weight: 600, ls: 0.3 }));
     sh.add(txt(x1, y + 3, total + ' pages', 2.2, C.label, { anchor: 'end' }));
@@ -1117,6 +1132,8 @@
       y = Math.max(ay, y + 17) + 2.5;
     });
     sh.add(line(x0, y, x1, y, C.hair, 0.25));
+    sh.add(txt(x0, y + 5, 'Chancery Cursive Practice Kit · free and open source under the MIT License · vonglurt.github.io/chancerycursive', 2.1, C.faint));
+    freehandFill(sh, y + 9);
     const out = [withFooter(sh.html(), 'Chancery Cursive Workbook · contents · page 1 of ' + total)];
     sections.forEach(s => s.pages.forEach((pg, k) => out.push(withFooter(pg, 'Lesson ' + s.n + ': ' + s.title + ' · page ' + (s.start + k) + ' of ' + total))));
     return out.join('');
@@ -1136,14 +1153,15 @@
     renderGuide();
   }
   const fmtDay = iso => new Date(iso + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  /* the dashboard shows what has been printed: on each card, and a check on the More sheets links */
   function renderGuide() {
-    const p = loadProgress(), seen = p.visited || {}, printed = p.printed || {};
-    document.querySelectorAll('[data-lesson]').forEach(li => {
-      const v = li.dataset.lesson, st = li.querySelector('.lesson-status');
-      li.classList.toggle('is-printed', !!printed[v]);
-      li.classList.toggle('is-seen', !!seen[v] && !printed[v]);
-      st.textContent = printed[v] ? 'Printed ' + fmtDay(printed[v]) : seen[v] ? 'Opened ' + fmtDay(seen[v]) : 'Not opened yet';
+    const printed = loadProgress().printed || {};
+    document.querySelectorAll('[data-status]').forEach(el => {
+      const v = el.dataset.status;
+      el.classList.toggle('is-printed', !!printed[v]);
+      el.textContent = printed[v] ? '\u2713 Printed ' + fmtDay(printed[v]) : '';
     });
+    document.querySelectorAll('.more [data-view]').forEach(b => b.classList.toggle('is-printed', !!printed[b.dataset.view]));
   }
 
   /* ---------------- page set for the current view ---------------- */
@@ -1279,7 +1297,7 @@
     if (!PALETTES[S.ink]) S.ink = 'bw';
     const h = location.hash.slice(1);
     if (VIEWS.includes(h)) S.view = h;
-    if (!VIEWS.includes(S.view)) S.view = 'letters';
+    if (!VIEWS.includes(S.view)) S.view = 'workbook';
     if (S.coll !== 'custom' && !collection()) S.coll = QUOTES.length ? QUOTES[0].id : 'custom';
     if (S.compText === COMP_OLD_DEFAULT) S.compText = COMP_DEFAULT;
   }
@@ -1322,8 +1340,10 @@
     if (ss.value !== S.studyColl) { S.studyColl = 'everything'; ss.value = 'everything'; }
   }
   function updateActions() {
-    $('#print').hidden = framed;
-    $('#save-pdf').hidden = framed && !downloads;
+    document.querySelectorAll('[data-print], #print').forEach(b => { b.hidden = framed; });
+    document.querySelectorAll('[data-pdf], #save-pdf').forEach(b => { b.hidden = framed && !downloads; });
+    /* in the Claude viewer there is no print dialog, so the workbook's PDF button becomes the main one */
+    const wbPdf = $('[data-pdf="workbook"]'); if (wbPdf) wbPdf.classList.toggle('act-primary', framed);
     $('#print-random').hidden = framed && !downloads;
     $('#print-random').textContent = framed ? 'Save a random quote (PDF)' : 'Print a random quote';
     $('#print-note').hidden = !framed;
@@ -1345,41 +1365,40 @@
     $('#wordsp').value = String(Math.round(S.wordsp * 10)); $('#wordsp-out').textContent = S.wordsp.toFixed(1) + ' nibs';
   }
 
+  function wbMeta(count) {
+    const set = SETS[S.wbSet] ? S.wbSet : 'all', what = set === 'all' ? 'Everything: a–z, A–Z, 0–9 and symbols' : 'Letters ' + SETS[set][0];
+    return [what, S.pen.toFixed(1) + ' mm pen', paper().name, S.ink === 'bw' ? 'black & white' : 'color']
+      .concat(count ? [count + ' pages'] : []).join(' · ');
+  }
+  const settingsOpen = () => { const d = $('#settings'); return !!(d && d.open); };
+  let sheetsDirty = false;
+
   function render() {
     C = PALETTES[S.ink] || PALETTES.bw;
     syncSpacing();
     const P = paper();
     $('#page-size').textContent = '@page { size: ' + P.w + 'mm ' + P.h + 'mm; margin: 0; }';
-    document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.view === S.view)));
+
+    /* dashboard */
+    document.querySelectorAll('[data-card]').forEach(c => c.classList.toggle('is-active', c.dataset.card === S.view));
+    document.querySelectorAll('.more [data-view]').forEach(b => b.setAttribute('aria-current', String(b.dataset.view === S.view)));
+    document.querySelectorAll('[data-set]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.set === S.set)));
+    $('#custom-field').hidden = S.set !== 'custom';
+    if (document.activeElement !== $('#custom')) $('#custom').value = S.custom;
+    if (document.activeElement !== $('#comp-text')) $('#comp-text').value = S.compText;
+    $('#wb-meta').textContent = wbMeta();
+
+    /* settings screen */
     document.querySelectorAll('[data-pen]').forEach(b => b.setAttribute('aria-pressed', String(parseFloat(b.dataset.pen) === S.pen)));
     $('#pen-custom').value = S.pen.toFixed(1);
-    $('#paper').value = S.paper; $('#orient').value = S.orient; $('#ink').value = S.ink; $('#slant').value = String(S.slant); $('#set').value = S.set;
-    $('#custom').value = S.custom; $('#text').value = S.text;
-    $('#set-field').hidden = !(S.view === 'letters' || S.view === 'order');
-    $('#custom-field').hidden = $('#set-field').hidden || S.set !== 'custom';
-    $('#words-controls').hidden = S.view !== 'words';
-    if (S.view === 'words') fillQuoteControls();
-    $('#study-controls').hidden = S.view !== 'study';
-    if (S.view === 'study') fillStudyControls();
-    $('#arrange-field').hidden = S.view !== 'order'; $('#combos-field').hidden = S.view !== 'order';
-    $('#paper-guides-field').hidden = S.view !== 'paper'; $('#paper-guides').value = S.paperGuides;
-    $('#compose-controls').hidden = S.view !== 'compose';
-    $('#workbook-controls').hidden = S.view !== 'workbook';
-    $('#wb-set').value = S.wbSet; $('#wb-n').value = String(S.wbN);
+    $('#paper').value = S.paper; $('#orient').value = S.orient; $('#ink').value = S.ink; $('#slant').value = String(S.slant);
+    $('#wb-set').value = SETS[S.wbSet] ? S.wbSet : 'all'; $('#wb-n').value = String(S.wbN);
     ['strokes', 'letters', 'order', 'quotes', 'compose', 'paper'].forEach(k => { $('#wb-' + k).checked = S['wb' + k[0].toUpperCase() + k.slice(1)]; });
-    $('#print').textContent = S.view === 'workbook' ? 'Print the workbook\u2026' : 'Print\u2026';
-    $('#save-pdf').textContent = S.view === 'workbook' ? 'Save the workbook PDF' : 'Save PDF';
-    $('#edge-field').hidden = !(S.view === 'compose' || (S.view === 'paper' && S.paperGuides === 'edges'));
-    $('#center-field').hidden = $('#edge-field').hidden;
     $('#comp-edge').value = String(S.compEdge); $('#comp-edge-out').textContent = S.compEdge + ' mm';
     $('#comp-center').checked = S.compCenter;
-    if (document.activeElement !== $('#comp-text')) $('#comp-text').value = S.compText;
     $('#comp-align').value = S.compAlign; $('#comp-model').value = S.compModel; $('#comp-guides').value = S.compGuides;
     $('#comp-extra').value = String(S.compExtra); $('#comp-appendix').checked = S.compAppendix;
     $('#arrange').value = S.arrange; $('#combos').value = S.combos;
-    $('#strokes-field').hidden = S.view !== 'strokes';
-    if (S.view === 'strokes') fillStrokeControls();
-
     const u = S.pen, lines = Math.floor((P.h - M.b - (M.t + 23.5) + u) / (14 * u));
     const rows = [
       ['Ascender', '4 nibs', mm(4 * u)], ['x-height', '5 nibs', mm(5 * u)], ['Descender', '4 nibs', mm(4 * u)],
@@ -1389,13 +1408,28 @@
     $('#spec-note').textContent = u.toFixed(1) + ' mm nib on ' + P.name + ': ' + lines + ' writing lines per sheet. Pen at 45°, letters slanted ' + S.slant + '°.';
     $('#spec-figure').innerHTML = specFigure();
 
+    /* preview: its title, print buttons and the few controls that belong to this kind of sheet */
+    $('#pv-title').textContent = 'Preview: ' + VIEW_NAMES[S.view];
+    $('#print').textContent = S.view === 'workbook' ? 'Print the workbook\u2026' : 'Print\u2026';
+    $('#strokes-field').hidden = S.view !== 'strokes';
+    if (S.view === 'strokes') fillStrokeControls();
+    $('#paper-guides-field').hidden = S.view !== 'paper'; $('#paper-guides').value = S.paperGuides;
+    $('#words-controls').hidden = S.view !== 'words';
+    if (S.view === 'words') { fillQuoteControls(); if (document.activeElement !== $('#text')) $('#text').value = S.text; }
+    $('#study-controls').hidden = S.view !== 'study';
+    if (S.view === 'study') fillStudyControls();
+    save();
+
+    /* while the settings screen is open the sheets wait; they are drawn once when it closes */
+    if (settingsOpen()) { sheetsDirty = true; return; }
+    sheetsDirty = false;
     SID = 0;
     const html = buildSheets();
     $('#sheets').innerHTML = html;
     const count = (html.match(/class="sheet"/g) || []).length;
-    $('#status').textContent = VIEW_NAMES[S.view] + ' · ' + count + (count === 1 ? ' sheet' : ' sheets') + ' · ' + P.name + ' · ' + u.toFixed(1) + ' mm nib';
+    $('#status').textContent = count + (count === 1 ? ' sheet' : ' sheets') + ' · ' + P.name + ' · ' + u.toFixed(1) + ' mm nib · print at 100%';
+    if (S.view === 'workbook') $('#wb-meta').textContent = wbMeta(count);
     $('#pdf-status').textContent = '';
-    save();
     markProgress('visited', S.view);
   }
 
@@ -1409,8 +1443,8 @@
     else setTimeout(() => window.print(), 60);
   }
 
-  async function savePdf() {
-    const btn = $('#save-pdf'), st = $('#pdf-status');
+  async function savePdf(btn, st) {
+    btn = btn || $('#save-pdf'); st = st || $('#pdf-status');
     btn.disabled = true;
     try {
       const blob = await buildPdf((i, n) => { st.textContent = 'Building the PDF: page ' + i + ' of ' + n + '…'; });
@@ -1423,8 +1457,8 @@
         a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 60000);
       }
-      st.textContent = 'Saved ' + name + '. Print it at 100% (Actual size) so the nib widths stay true.';
       markProgress('printed', S.view);
+      st.textContent = 'Saved ' + name + '. Print it at 100% (Actual size).';
     } catch (e) {
       const code = e && e.code;
       if (code === 'declined') st.textContent = 'Download cancelled.';
@@ -1438,40 +1472,59 @@
   }
 
   function bind() {
-    document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => { S.view = b.dataset.view; if (location.hash !== '#' + S.view) location.hash = S.view; render(); }));
+    let st, tm;
+    const soon = fn => { clearTimeout(st); st = setTimeout(fn, 160); };
+    const later = fn => { clearTimeout(tm); tm = setTimeout(fn, 350); };
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    const show = v => { if (S.view !== v) { S.view = v; if (location.hash !== '#' + v) location.hash = v; } };
+    const toPreview = () => $('#preview').scrollIntoView({ behavior: calm, block: 'start' });
+    const go = v => { show(v); render(); toPreview(); };
+
+    /* dashboard: each card previews, prints or saves its own sheets */
+    document.querySelectorAll('[data-preview]').forEach(b => b.addEventListener('click', () => go(b.dataset.preview)));
+    document.querySelectorAll('.more [data-view]').forEach(b => b.addEventListener('click', () => go(b.dataset.view)));
+    document.querySelectorAll('[data-print]').forEach(b => b.addEventListener('click', () => {
+      if (S.view !== b.dataset.print) { show(b.dataset.print); render(); }
+      setTimeout(() => window.print(), 60);
+    }));
+    document.querySelectorAll('[data-pdf]').forEach(b => b.addEventListener('click', () => {
+      if (S.view !== b.dataset.pdf) { show(b.dataset.pdf); render(); }
+      savePdf(b, $('[data-status="' + b.dataset.pdf + '"]') || $('#pdf-status'));
+    }));
+    /* picking letters shows them (stroke order keeps using the same letters) */
+    const lettersView = () => { if (S.view !== 'order') show('letters'); };
+    document.querySelectorAll('[data-set]').forEach(b => b.addEventListener('click', () => {
+      S.set = b.dataset.set; lettersView(); render();
+      if (S.set === 'custom') $('#custom').focus();
+    }));
+    $('#custom').addEventListener('input', e => later(() => { S.custom = e.target.value; lettersView(); render(); }));
+    $('#comp-text').addEventListener('input', e => { S.compText = e.target.value; later(() => { show('compose'); render(); }); });
+    $('#comp-random').addEventListener('click', () => {
+      const lists = QUOTES.filter(c => !c.flow && c.id !== 'pangrams'), c = lists[Math.floor(Math.random() * lists.length)], it = c.items[Math.floor(Math.random() * c.items.length)];
+      S.compText = it[0] + (it[1] ? '\n\u2014 ' + it[1] : ''); $('#comp-text').value = S.compText; show('compose'); render();
+    });
+
+    /* settings screen */
+    const dlg = $('#settings');
+    $('#open-settings').addEventListener('click', () => { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); });
+    $('#close-settings').addEventListener('click', () => { if (dlg.close) dlg.close(); else { dlg.removeAttribute('open'); if (sheetsDirty) render(); } });
+    dlg.addEventListener('click', e => { if (e.target === dlg && dlg.close) dlg.close(); });
+    dlg.addEventListener('close', () => { if (sheetsDirty) render(); });
     document.querySelectorAll('[data-pen]').forEach(b => b.addEventListener('click', () => { S.pen = parseFloat(b.dataset.pen); render(); }));
     $('#pen-custom').addEventListener('change', e => { const v = parseFloat(e.target.value); if (v >= 0.5 && v <= 10) { S.pen = Math.round(v * 10) / 10; render(); } });
     $('#paper').addEventListener('change', e => { S.paper = e.target.value; render(); });
     $('#orient').addEventListener('change', e => { S.orient = e.target.value; render(); });
     $('#ink').addEventListener('change', e => { S.ink = e.target.value; render(); });
-    $('#study-coll').addEventListener('change', e => { S.studyColl = e.target.value; pickRandom(); render(); });
-    $('#reroll').addEventListener('click', () => { pickRandom(); render(); });
-    $('#print-random').addEventListener('click', printRandom);
     $('#slant').addEventListener('change', e => { S.slant = parseFloat(e.target.value); render(); });
-    $('#strokes-show').addEventListener('change', e => { S.strokesShow = e.target.value; render(); });
-    $('#arrange').addEventListener('change', e => { S.arrange = e.target.value; render(); });
-    $('#paper-guides').addEventListener('change', e => { S.paperGuides = e.target.value; render(); });
+    $('#wscale').addEventListener('input', e => { S.wscale = parseInt(e.target.value, 10) / 100; $('#wscale-out').textContent = e.target.value + '%'; soon(render); });
+    $('#track').addEventListener('input', e => { S.track = parseInt(e.target.value, 10) / 10; $('#track-out').textContent = (S.track >= 0 ? '+' : '') + S.track.toFixed(1) + ' nib'; soon(render); });
+    $('#wordsp').addEventListener('input', e => { S.wordsp = parseInt(e.target.value, 10) / 10; $('#wordsp-out').textContent = S.wordsp.toFixed(1) + ' nibs'; soon(render); });
+    $('#spacing-reset').addEventListener('click', () => { S.wscale = 1; S.track = 0; S.wordsp = 3.8; render(); });
     $('#wb-set').addEventListener('change', e => { S.wbSet = e.target.value; render(); });
     $('#wb-n').addEventListener('change', e => { S.wbN = parseInt(e.target.value, 10) || 3; S.wbPicks = ''; render(); });
     $('#wb-reroll').addEventListener('click', () => { S.wbPicks = ''; render(); });
     ['strokes', 'letters', 'order', 'quotes', 'compose', 'paper'].forEach(k => {
       $('#wb-' + k).addEventListener('change', e => { S['wb' + k[0].toUpperCase() + k.slice(1)] = e.target.checked; render(); });
-    });
-    /* the Start here guide: lesson links switch tabs; progress shows what was opened and printed */
-    const go = v => {
-      S.view = v; if (location.hash !== '#' + v) location.hash = v; render();
-      const tabs = $('#tabs'); if (tabs) tabs.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-    };
-    document.querySelectorAll('[data-go]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); go(a.dataset.go); }));
-    $('#reset-progress').addEventListener('click', () => { try { localStorage.removeItem(PROGRESS_KEY); } catch (e) { /* ignore */ } markProgress('visited', S.view); });
-    const guide = $('#guide');
-    try { if (localStorage.getItem('ccpk-guide') === 'closed') guide.open = false; } catch (e) { /* ignore */ }
-    guide.addEventListener('toggle', () => { try { localStorage.setItem('ccpk-guide', guide.open ? 'open' : 'closed'); } catch (e) { /* ignore */ } });
-    window.addEventListener('beforeprint', () => markProgress('printed', S.view));
-    $('#comp-text').addEventListener('input', e => { S.compText = e.target.value; clearTimeout(st); st = setTimeout(render, 350); });
-    $('#comp-random').addEventListener('click', () => {
-      const lists = QUOTES.filter(c => !c.flow && c.id !== 'pangrams'), c = lists[Math.floor(Math.random() * lists.length)], it = c.items[Math.floor(Math.random() * c.items.length)];
-      S.compText = it[0] + (it[1] ? '\n\u2014 ' + it[1] : ''); $('#comp-text').value = S.compText; render();
     });
     $('#comp-align').addEventListener('change', e => { S.compAlign = e.target.value; render(); });
     $('#comp-model').addEventListener('change', e => { S.compModel = e.target.value; render(); });
@@ -1479,15 +1532,19 @@
     $('#comp-extra').addEventListener('change', e => { S.compExtra = parseInt(e.target.value, 10) || 0; render(); });
     $('#comp-appendix').addEventListener('change', e => { S.compAppendix = e.target.checked; render(); });
     $('#comp-center').addEventListener('change', e => { S.compCenter = e.target.checked; render(); });
-    $('#comp-edge').addEventListener('input', e => { S.compEdge = parseInt(e.target.value, 10); $('#comp-edge-out').textContent = S.compEdge + ' mm'; clearTimeout(st); st = setTimeout(render, 160); });
+    $('#comp-edge').addEventListener('input', e => { S.compEdge = parseInt(e.target.value, 10); $('#comp-edge-out').textContent = S.compEdge + ' mm'; soon(render); });
+    $('#arrange').addEventListener('change', e => { S.arrange = e.target.value; render(); });
     $('#combos').addEventListener('change', e => { S.combos = e.target.value; render(); });
-    let st;
-    const soon = fn => { clearTimeout(st); st = setTimeout(fn, 160); };
-    $('#wscale').addEventListener('input', e => { S.wscale = parseInt(e.target.value, 10) / 100; $('#wscale-out').textContent = e.target.value + '%'; soon(render); });
-    $('#track').addEventListener('input', e => { S.track = parseInt(e.target.value, 10) / 10; $('#track-out').textContent = (S.track >= 0 ? '+' : '') + S.track.toFixed(1) + ' nib'; soon(render); });
-    $('#wordsp').addEventListener('input', e => { S.wordsp = parseInt(e.target.value, 10) / 10; $('#wordsp-out').textContent = S.wordsp.toFixed(1) + ' nibs'; soon(render); });
-    $('#spacing-reset').addEventListener('click', () => { S.wscale = 1; S.track = 0; S.wordsp = 3.8; render(); });
-    $('#set').addEventListener('change', e => { S.set = e.target.value; render(); });
+    $('#reset-all').addEventListener('click', () => {
+      const v = S.view;
+      Object.keys(DEFAULTS).forEach(k => { S[k] = JSON.parse(JSON.stringify(DEFAULTS[k])); });
+      S.view = v; render();
+    });
+    $('#reset-progress').addEventListener('click', () => { try { localStorage.removeItem(PROGRESS_KEY); } catch (e) { /* ignore */ } renderGuide(); });
+
+    /* preview: controls that belong to one kind of sheet */
+    $('#strokes-show').addEventListener('change', e => { S.strokesShow = e.target.value; render(); });
+    $('#paper-guides').addEventListener('change', e => { S.paperGuides = e.target.value; render(); });
     $('#coll').addEventListener('change', e => { S.coll = e.target.value; S.quote = '0'; render(); });
     $('#quote').addEventListener('change', e => { S.quote = e.target.value; render(); });
     $('#layout').addEventListener('change', e => { S.layout = e.target.value; render(); });
@@ -1496,13 +1553,15 @@
       let i; do { i = Math.floor(Math.random() * c.items.length); } while (String(i) === S.quote);
       S.quote = String(i); render();
     });
-    let tm;
-    const later = fn => { clearTimeout(tm); tm = setTimeout(fn, 350); };
-    $('#custom').addEventListener('input', e => later(() => { S.custom = e.target.value; render(); }));
     $('#text').addEventListener('input', e => later(() => { S.text = e.target.value || ' '; render(); }));
-    window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (VIEWS.includes(h) && h !== S.view) { S.view = h; render(); } });
+    $('#study-coll').addEventListener('change', e => { S.studyColl = e.target.value; pickRandom(); render(); });
+    $('#reroll').addEventListener('click', () => { pickRandom(); render(); });
+    $('#print-random').addEventListener('click', printRandom);
     $('#print').addEventListener('click', () => window.print());
-    $('#save-pdf').addEventListener('click', savePdf);
+    $('#save-pdf').addEventListener('click', () => savePdf());
+
+    window.addEventListener('beforeprint', () => markProgress('printed', S.view));
+    window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (VIEWS.includes(h) && h !== S.view) { S.view = h; render(); } });
     updateActions();
     /* inside the Claude viewer, files are handed over through the downloads capability */
     if (framed && window.claude && typeof window.claude.use === 'function') {

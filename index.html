@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- Chancery Cursive Practice Kit · SPDX-License-Identifier: MIT · Copyright (c) 2026 vonglurt -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -12,7 +13,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style id="page-size">@page { size: 215.9mm 279.4mm; margin: 0; }</style>
 <style>
-  /* Layout: a narrow control column of tools above a stack of true-scale paper sheets.
+  /* Layout: a dashboard of three ways in, a settings screen, then a stack of true-scale paper sheets.
      Indigo comes from the numbered stroke bar on the video; rose from its pink tracing models. */
   :root {
     --bg: #eceef4; --surface: #ffffff; --fg: #1c1a26; --muted: #5b586b; --line: #d4d7e2;
@@ -44,11 +45,6 @@
   h1 em { font-style: italic; color: var(--accent); }
   .lede { margin: 12px 0 0; max-width: 62ch; color: var(--muted); }
 
-  .tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px; margin: 8px 0 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
-  .tabs button { flex: 1 1 auto; border: 0; background: transparent; color: var(--muted); font: 500 13px var(--font-ui); padding: 9px 8px; border-radius: 7px; cursor: pointer; }
-  .tabs button:hover { color: var(--fg); }
-  .tabs button[aria-selected="true"] { background: var(--accent); color: var(--on-accent); }
-
   .controls { display: flex; flex-wrap: wrap; gap: 14px 18px; align-items: flex-end; }
   .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
   .field.wide { flex: 1 1 260px; }
@@ -65,25 +61,7 @@
   .comp-text { flex: 1 1 100%; }
   .checks { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 18px; flex: 1 1 100%; min-width: 0; }
   .checks legend { padding: 0; margin-bottom: 2px; }
-  .guide-wrap { margin-bottom: 18px; }
-  .guide { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 0; }
-  .guide summary { cursor: pointer; list-style-position: inside; padding: 14px 18px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
-  .guide summary::marker { color: var(--accent); }
-  .guide-kicker { font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
-  .guide-title { font: italic 500 21px/1.25 var(--font-display); }
-  .guide-body { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px 28px; padding: 0 18px 18px; }
-  .guide-text p { margin: 0 0 10px; max-width: 62ch; }
-  .guide-text a, .lessons a { color: var(--accent); font-weight: 500; }
-  .lessons { margin: 0; padding-left: 1.4em; display: grid; gap: 6px; }
-  .lessons li { padding-left: 4px; }
-  .lessons li > a { margin-right: 8px; }
-  .lessons.extras { list-style: none; padding-left: 0; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); }
-  .lesson-status { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .lessons li.is-seen .lesson-status { color: var(--fg); }
-  .lessons li.is-printed .lesson-status { color: var(--accent); font-weight: 600; }
-  .lessons li.is-printed .lesson-status::before { content: "\2713  "; }
   .linkish { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; }
-  @media (max-width: 720px) { .guide-body { grid-template-columns: minmax(0, 1fr); } }
   textarea { width: 100%; min-height: 4.6em; resize: vertical; font: 400 15px/1.45 var(--font-ui); color: var(--fg); background: var(--surface);
     border: 1px solid var(--line); border-radius: 7px; padding: 8px 11px; }
   textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -112,12 +90,66 @@
   .spec-note { grid-column: 1 / -1; margin: 0; font-size: 13px; color: var(--muted); }
   .status { margin: 8px 0 14px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
+  /* dashboard: three ways in, a calm note, then a quiet row of other sheets */
+  .dash { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .card.is-active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .card-main, .card-calm { grid-column: 1 / -1; }
+  .card h2 { margin: 0; font: italic 500 24px/1.2 var(--font-display); }
+  .card-main h2 { font-size: 30px; }
+  .card p { margin: 0; max-width: 64ch; }
+  .kicker { font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+  .card-meta { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: auto; padding-top: 4px; }
+  .card-status { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .card-status.is-printed { color: var(--accent); font-weight: 600; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips button { font: 500 13px var(--font-ui); color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+  .chips button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+  .card-calm { background: transparent; border-style: dashed; }
+  .calm { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 28px; }
+  .calm li { font: italic 400 18px/1.35 var(--font-display); color: var(--fg); padding-left: 18px; position: relative; }
+  .calm li::before { content: ""; position: absolute; left: 0; top: .62em; width: 8px; height: 2px; background: var(--accent); transform: rotate(-45deg); }
+  .more { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 18px auto 0; }
+  .more .label { margin-right: 4px; }
+  .more [data-view] { font: 500 13px var(--font-ui); color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+  .more [data-view]:hover { color: var(--fg); border-color: var(--fg); }
+  .more [data-view][aria-current="true"] { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+  .more [data-view].is-printed::after { content: " \2713"; color: var(--accent); }
+  .more .spacer { flex: 1 1 auto; }
+  @media (max-width: 720px) { .dash, .calm { grid-template-columns: minmax(0, 1fr); } }
+
+  /* settings screen */
+  .settings { width: min(900px, calc(100vw - 24px)); max-height: calc(100vh - 32px); padding: 0; border: 1px solid var(--line); border-radius: 14px;
+    background: var(--bg); color: var(--fg); box-shadow: var(--shadow); }
+  .settings::backdrop { background: rgba(20, 19, 26, .5); }
+  .settings-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px;
+    background: var(--bg); border-bottom: 1px solid var(--line); }
+  .settings-head h2 { margin: 0; font: italic 500 24px/1.2 var(--font-display); }
+  .settings-body { padding: 16px 20px 20px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .set-group { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; min-width: 0; }
+  .set-group.full { grid-column: 1 / -1; }
+  .set-group > legend, .set-group > h3 { float: left; width: 100%; margin: 0 0 10px; padding: 0; font: 600 12px var(--font-ui); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+  .set-group .controls { clear: both; }
+  .settings-foot { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 0 20px 20px; }
+  @media (max-width: 720px) { .settings-body { grid-template-columns: minmax(0, 1fr); } }
+
+  /* preview */
+  .preview { margin-top: 30px; padding-top: 18px; border-top: 1px solid var(--line); }
+  .pv-bar { position: sticky; top: 0; z-index: 3; background: var(--bg); padding-block: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+  .pv-bar h2 { margin: 0; font: italic 500 22px/1.2 var(--font-display); flex: 1 1 auto; }
+  .pv-bar .status { margin: 0; flex: 1 1 100%; order: 3; }
+  .ctx { margin-top: 6px; }
+  .ctx:empty { display: none; }
+
   .sheets { display: flex; flex-direction: column; align-items: center; gap: 28px; padding-block: 4px 56px; }
   .sheet { width: 100%; max-width: 880px; background: #ffffff; box-shadow: var(--shadow); border-radius: 2px; }
   .sheet svg { display: block; width: 100%; height: auto; }
   .foot { padding-block: 0 48px; font-size: 13px; color: var(--muted); }
   .foot p { margin: 0 0 6px; max-width: 70ch; }
   .foot code { font-size: 12px; }
+  .foot a { color: var(--accent); }
+  .settings .spec { margin: 14px 0 0; background: var(--bg); }
 
   @media (max-width: 640px) {
     .spec { grid-template-columns: minmax(0, 1fr); }
@@ -125,7 +157,7 @@
   @media print {
     html, body { background: #ffffff !important; padding: 0 !important; margin: 0 !important; }
     :root { padding: 0 !important; }
-    .ui, .guide-wrap { display: none !important; }
+    .ui, .settings { display: none !important; }
     .sheets { display: block; padding: 0; margin: 0; gap: 0; }
     .sheet { width: var(--pw); height: var(--ph); max-width: none; overflow: hidden; box-shadow: none; border-radius: 0; margin: 0;
       break-after: page; page-break-after: always; }
@@ -138,173 +170,217 @@
   <div class="wrap">
     <p class="eyebrow">After Ken Brown&rsquo;s 14-stroke method</p>
     <h1>Chancery Cursive <em>Practice Kit</em></h1>
-    <p class="lede">Ruled paper, stroke drills, letter sheets, stroke-order charts and quote sheets, sized to your pen. Small letters are 5 nib widths, tall letters 9, descenders drop 4, and lines sit 1 nib apart.</p>
+    <p class="lede">Printable practice sheets sized to your pen. Print the workbook and go page by page, or make sheets for just the letters or words you want.</p>
   </div>
 </header>
 
-<section class="wrap ui guide-wrap" aria-labelledby="guide-title">
-  <details class="guide" id="guide" open>
-    <summary><span class="guide-kicker">Start here</span> <span class="guide-title" id="guide-title">Work through the full workbook, lesson by lesson</span></summary>
-    <div class="guide-body">
-      <div class="guide-text">
-        <p>The <a href="#workbook" data-go="workbook">Full workbook</a> puts every lesson in order in one black &amp; white printout: the basic strokes first, then letters, stroke order and joins, a few random quotes, and last a composition page where you practice a finished piece for publication.</p>
-        <p>Use this site as a screen reference that makes the printouts. Print at 100% and work page by page, or open single lessons from the tabs. On an iPad, save the PDF and write over the pages in a drawing or notes app.</p>
-        <button type="button" class="act act-primary" data-go="workbook">Open the full workbook</button>
-      </div>
-      <div class="guide-progress">
-        <ol class="lessons">
-          <li data-lesson="strokes"><a href="#strokes" data-go="strokes">Basic strokes</a><span class="lesson-status"></span></li>
-          <li data-lesson="letters"><a href="#letters" data-go="letters">Letter sheets</a><span class="lesson-status"></span></li>
-          <li data-lesson="order"><a href="#order" data-go="order">Stroke order and joins</a><span class="lesson-status"></span></li>
-          <li data-lesson="words"><a href="#words" data-go="words">Words and quotes</a><span class="lesson-status"></span></li>
-          <li data-lesson="study"><a href="#study" data-go="study">Random quote</a><span class="lesson-status"></span></li>
-          <li data-lesson="compose"><a href="#compose" data-go="compose">Custom Composition</a><span class="lesson-status"></span></li>
-        </ol>
-        <ul class="lessons extras">
-          <li data-lesson="workbook"><a href="#workbook" data-go="workbook">Full workbook, everything at once</a><span class="lesson-status"></span></li>
-          <li data-lesson="paper"><a href="#paper" data-go="paper">Ruled paper, any time</a><span class="lesson-status"></span></li>
-        </ul>
-        <p class="note">Progress is kept in this browser only. <button type="button" class="linkish" id="reset-progress">Reset progress</button></p>
-      </div>
+<section class="wrap ui dash" aria-label="Dashboard">
+  <article class="card card-main" data-card="workbook">
+    <p class="kicker">Start here</p>
+    <h2>Print the full workbook</h2>
+    <p>Every lesson in order: the 14 basic strokes, every letter, stroke order and joins, a few quotes, then a final composition to letter for display. One black &amp; white printout with a contents page and a box to tick for each lesson.</p>
+    <p class="card-meta" id="wb-meta"></p>
+    <div class="card-actions">
+      <button type="button" class="act act-primary" data-print="workbook">Print the workbook&hellip;</button>
+      <button type="button" class="act" data-pdf="workbook">Save as PDF</button>
+      <button type="button" class="linkish" data-preview="workbook">Preview</button>
+      <span class="card-status" data-status="workbook" aria-live="polite"></span>
     </div>
-  </details>
-</section>
+  </article>
 
-<div class="wrap ui">
-  <nav class="tabs" id="tabs" aria-label="Sheet type">
-    <button type="button" id="tab-paper" data-view="paper">Ruled paper</button>
-    <button type="button" id="tab-strokes" data-view="strokes">Basic strokes</button>
-    <button type="button" id="tab-letters" data-view="letters">Letter sheets</button>
-    <button type="button" id="tab-order" data-view="order">Stroke order</button>
-    <button type="button" id="tab-words" data-view="words">Words</button>
-    <button type="button" id="tab-study" data-view="study">Random quote</button>
-    <button type="button" id="tab-compose" data-view="compose">Custom Composition</button>
-    <button type="button" id="tab-workbook" data-view="workbook">Full workbook</button>
-  </nav>
-
-  <section class="controls" aria-label="Sheet settings">
-    <div class="field">
-      <span class="label" id="pen-label">Pen width</span>
-      <div class="seg" role="group" aria-labelledby="pen-label">
-        <button type="button" id="pen-2" data-pen="2">2.0 mm</button>
-        <button type="button" id="pen-3" data-pen="3">3.0 mm</button>
-        <input id="pen-custom" type="number" min="0.5" max="10" step="0.1" aria-label="Other pen width in millimeters">
-      </div>
+  <article class="card" data-card="letters">
+    <h2>Review letters</h2>
+    <p>Pick the letters to work on. Each sheet builds the letter stroke by stroke, then gives you lines to trace and to write on your own.</p>
+    <div class="chips" role="group" aria-label="Letters">
+      <button type="button" data-set="all">Everything</button>
+      <button type="button" data-set="lc">a&ndash;z</button>
+      <button type="button" data-set="uc">A&ndash;Z</button>
+      <button type="button" data-set="num">0&ndash;9</button>
+      <button type="button" data-set="sym">Symbols</button>
+      <button type="button" data-set="af">a&ndash;f</button>
+      <button type="button" data-set="custom">Pick letters&hellip;</button>
     </div>
-    <label class="field"><span class="label">Paper</span>
-      <select id="paper"><option value="letter">US Letter</option><option value="a4">A4</option></select></label>
-    <label class="field"><span class="label">Orientation</span>
-      <select id="orient"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label>
-    <label class="field"><span class="label">Ink</span>
-      <select id="ink"><option value="bw">Black &amp; white</option><option value="color">Color</option></select></label>
-    <label class="field"><span class="label">Slant</span>
-      <select id="slant"><option value="0">Upright</option><option value="5">5&deg;</option><option value="7">7&deg;</option><option value="10">10&deg;</option><option value="12">12&deg;</option></select></label>
-    <label class="field" id="set-field"><span class="label">Letters</span>
-      <select id="set">
-        <option value="af">a&ndash;f</option>
-        <option value="lc">a&ndash;z</option>
-        <option value="uc">A&ndash;Z</option>
-        <option value="num">0&ndash;9</option>
-        <option value="sym">Symbols</option>
-        <option value="all">Everything: a&ndash;z, A&ndash;Z, 0&ndash;9, symbols</option>
-        <option value="custom">Pick letters&hellip;</option>
-      </select></label>
     <label class="field" id="custom-field"><span class="label">Your letters</span>
       <input id="custom" type="text" autocomplete="off" spellcheck="false" placeholder="e.g. gjy"></label>
-    <label class="field" id="paper-guides-field"><span class="label">Guides</span>
-      <select id="paper-guides"><option value="full">Full lines</option><option value="edges">Edge marks only, for composition</option></select></label>
-    <label class="field slider" id="edge-field"><span class="label">Edge marks <output id="comp-edge-out" for="comp-edge"></output></span>
-      <input id="comp-edge" type="range" min="6" max="40" step="1"></label>
-    <label class="check" id="center-field"><input type="checkbox" id="comp-center"> Center marks</label>
-    <label class="field" id="arrange-field"><span class="label">Arrange</span>
-      <select id="arrange"><option value="group">Grouped by first stroke</option><option value="alpha">A to Z</option></select></label>
-    <label class="field" id="combos-field"><span class="label">Then practice</span>
-      <select id="combos"><option value="both">Letter pairs and words</option><option value="none">Nothing more</option></select></label>
+    <div class="card-actions">
+      <button type="button" class="act" data-preview="letters">Preview</button>
+      <button type="button" class="act" data-print="letters">Print&hellip;</button>
+      <button type="button" class="act" data-pdf="letters">Save as PDF</button>
+      <span class="card-status" data-status="letters" aria-live="polite"></span>
+    </div>
+  </article>
+
+  <article class="card" data-card="compose">
+    <h2>Write your own text</h2>
+    <p>A quote, a name, a greeting. First a trial area to trace, then a clean final area for the real piece, with marks only on the outer border to show where each line goes.</p>
+    <label class="field comp-text"><span class="label">Your text (Enter starts a new line)</span>
+      <textarea id="comp-text" rows="3" spellcheck="true"></textarea></label>
+    <div class="card-actions">
+      <button type="button" class="act" data-preview="compose">Preview</button>
+      <button type="button" class="act" data-print="compose">Print&hellip;</button>
+      <button type="button" class="act" data-pdf="compose">Save as PDF</button>
+      <button type="button" class="linkish" id="comp-random">Use a random quote</button>
+      <span class="card-status" data-status="compose" aria-live="polite"></span>
+    </div>
+  </article>
+
+  <aside class="card card-calm" aria-label="Reminders">
+    <ul class="calm">
+      <li>Breathe out as you pull each stroke down.</li>
+      <li>Hold the pen lightly. Let the nib do the work.</li>
+      <li>Go slowly, like a brush through still water.</li>
+      <li>Rest between lines. A shaky stroke is only practice.</li>
+    </ul>
+  </aside>
+</section>
+
+<nav class="wrap ui more" aria-label="More sheets">
+  <span class="label">More sheets</span>
+  <button type="button" data-view="strokes">Basic strokes</button>
+  <button type="button" data-view="order">Stroke order</button>
+  <button type="button" data-view="words">Quotes</button>
+  <button type="button" data-view="study">Random quote</button>
+  <button type="button" data-view="paper">Ruled paper</button>
+  <span class="spacer"></span>
+  <button type="button" class="ghost-btn" id="open-settings">Settings</button>
+</nav>
+
+<dialog class="settings" id="settings" aria-labelledby="settings-title">
+  <div class="settings-head">
+    <h2 id="settings-title">Settings</h2>
+    <button type="button" class="act act-primary" id="close-settings">Done</button>
+  </div>
+  <div class="settings-body">
+    <fieldset class="set-group full"><legend>Pen and paper</legend>
+      <div class="controls">
+        <div class="field">
+          <span class="label" id="pen-label">Pen width</span>
+          <div class="seg" role="group" aria-labelledby="pen-label">
+            <button type="button" id="pen-2" data-pen="2">2.0 mm</button>
+            <button type="button" id="pen-3" data-pen="3">3.0 mm</button>
+            <input id="pen-custom" type="number" min="0.5" max="10" step="0.1" aria-label="Other pen width in millimeters">
+          </div>
+        </div>
+        <label class="field"><span class="label">Paper</span>
+          <select id="paper"><option value="letter">US Letter</option><option value="a4">A4</option></select></label>
+        <label class="field"><span class="label">Orientation</span>
+          <select id="orient"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label>
+        <label class="field"><span class="label">Ink</span>
+          <select id="ink"><option value="bw">Black &amp; white</option><option value="color">Color</option></select></label>
+        <label class="field"><span class="label">Slant</span>
+          <select id="slant"><option value="0">Upright</option><option value="5">5&deg;</option><option value="7">7&deg;</option><option value="10">10&deg;</option><option value="12">12&deg;</option></select></label>
+      </div>
+      <div class="spec" aria-label="Line spacing">
+        <div class="spec-figure" id="spec-figure"></div>
+        <dl id="spec-list"></dl>
+        <p class="spec-note" id="spec-note"></p>
+      </div>
+    </fieldset>
+
+    <fieldset class="set-group full"><legend>Letter width and spacing</legend>
+      <div class="controls">
+        <label class="field slider"><span class="label">Letter width <output id="wscale-out" for="wscale"></output></span>
+          <input id="wscale" type="range" min="75" max="115" step="1"></label>
+        <label class="field slider"><span class="label">Letter spacing <output id="track-out" for="track"></output></span>
+          <input id="track" type="range" min="-15" max="20" step="1"></label>
+        <label class="field slider"><span class="label">Word spacing <output id="wordsp-out" for="wordsp"></output></span>
+          <input id="wordsp" type="range" min="15" max="70" step="1"></label>
+        <button type="button" id="spacing-reset" class="ghost-btn">Reset spacing</button>
+      </div>
+    </fieldset>
+
+    <fieldset class="set-group"><legend>Full workbook</legend>
+      <div class="controls">
+        <label class="field"><span class="label">Letters</span>
+          <select id="wb-set"><option value="all">Everything: a&ndash;z, A&ndash;Z, 0&ndash;9, symbols</option><option value="lcnum">a&ndash;z and 0&ndash;9</option><option value="lc">a&ndash;z</option><option value="af">a&ndash;f</option></select></label>
+        <label class="field"><span class="label">Random quotes</span>
+          <select id="wb-n"><option value="1">1</option><option value="3">3</option><option value="5">5</option><option value="10">10</option></select></label>
+        <button type="button" id="wb-reroll" class="ghost-btn">New random quotes</button>
+        <fieldset class="checks"><legend class="label">Lessons to include</legend>
+          <label class="check"><input type="checkbox" id="wb-strokes"> Basic strokes</label>
+          <label class="check"><input type="checkbox" id="wb-letters"> Letters</label>
+          <label class="check"><input type="checkbox" id="wb-order"> Stroke order and joins</label>
+          <label class="check"><input type="checkbox" id="wb-quotes"> Random quotes</label>
+          <label class="check"><input type="checkbox" id="wb-paper"> Practice paper</label>
+          <label class="check"><input type="checkbox" id="wb-compose"> Final composition</label>
+        </fieldset>
+      </div>
+    </fieldset>
+
+    <fieldset class="set-group"><legend>Your own text</legend>
+      <div class="controls">
+        <label class="field"><span class="label">Align</span>
+          <select id="comp-align"><option value="center">Centered</option><option value="left">Left</option><option value="right">Right</option></select></label>
+        <label class="field"><span class="label">Trial area</span>
+          <select id="comp-model"><option value="ghost">Light letters to trace</option><option value="ink">Black model to copy</option><option value="none">Leave it out</option></select></label>
+        <label class="field"><span class="label">Final area</span>
+          <select id="comp-guides"><option value="edges">Marks on the outer border</option><option value="full">Full lines</option></select></label>
+        <label class="field slider" id="edge-field"><span class="label">Border marks <output id="comp-edge-out" for="comp-edge"></output></span>
+          <input id="comp-edge" type="range" min="6" max="40" step="1"></label>
+        <label class="check" id="center-field"><input type="checkbox" id="comp-center"> Center marks</label>
+        <label class="field"><span class="label">Extra final pages</span>
+          <select id="comp-extra"><option value="0">None</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
+        <label class="check"><input type="checkbox" id="comp-appendix"> Add a letter sheet for each letter used</label>
+      </div>
+    </fieldset>
+
+    <fieldset class="set-group full"><legend>Stroke order</legend>
+      <div class="controls">
+        <label class="field"><span class="label">Arrange</span>
+          <select id="arrange"><option value="group">Grouped by first stroke</option><option value="alpha">A to Z</option></select></label>
+        <label class="field"><span class="label">Then practice</span>
+          <select id="combos"><option value="both">Letter pairs and words</option><option value="none">Nothing more</option></select></label>
+        <p class="note">Stroke order uses the letters picked in Review letters.</p>
+      </div>
+    </fieldset>
+  </div>
+  <div class="settings-foot">
+    <button type="button" class="ghost-btn" id="reset-all">Restore the defaults</button>
+    <button type="button" class="linkish" id="reset-progress">Clear what was printed</button>
+    <p class="note">Settings and progress are kept in this browser only.</p>
+  </div>
+</dialog>
+
+<section class="wrap ui preview" id="preview" aria-labelledby="pv-title">
+  <div class="pv-bar">
+    <h2 id="pv-title">Preview</h2>
+    <button type="button" id="save-pdf" class="act">Save as PDF</button>
+    <button type="button" id="print" class="act act-primary">Print&hellip;</button>
+    <p class="status" id="status" aria-live="polite"></p>
+  </div>
+  <div class="controls ctx" id="ctx">
     <label class="field" id="strokes-field"><span class="label">Stroke sheets</span>
       <select id="strokes-show"></select></label>
-  </section>
-
-  <section class="controls spacing-controls" id="spacing-controls" aria-label="Letter width and spacing">
-    <label class="field slider"><span class="label">Letter width <output id="wscale-out" for="wscale"></output></span>
-      <input id="wscale" type="range" min="75" max="115" step="1"></label>
-    <label class="field slider"><span class="label">Letter spacing <output id="track-out" for="track"></output></span>
-      <input id="track" type="range" min="-15" max="20" step="1"></label>
-    <label class="field slider"><span class="label">Word spacing <output id="wordsp-out" for="wordsp"></output></span>
-      <input id="wordsp" type="range" min="15" max="70" step="1"></label>
-    <button type="button" id="spacing-reset" class="ghost-btn">Reset spacing</button>
-  </section>
-
-  <section class="controls words-controls" id="words-controls" aria-label="Words and quotes">
-    <label class="field"><span class="label">Quote list</span>
-      <select id="coll"></select></label>
-    <label class="field wide" id="quote-field"><span class="label">Quote</span>
-      <select id="quote"></select></label>
-    <button type="button" id="shuffle" class="ghost-btn">Shuffle</button>
-    <label class="field wide" id="text-field"><span class="label">Your text</span>
-      <input id="text" type="text" autocomplete="off"></label>
-    <label class="field"><span class="label">Lines</span>
-      <select id="layout"><option value="copy">Trace, then copy</option><option value="trace">Trace only</option></select></label>
-  </section>
-
-  <section class="controls words-controls" id="compose-controls" aria-label="Custom composition">
-    <label class="field comp-text"><span class="label">Your text: it wraps and centers as you type; press Enter for a new line</span>
-      <textarea id="comp-text" rows="3" spellcheck="true"></textarea></label>
-    <button type="button" id="comp-random" class="ghost-btn">Use a random quote</button>
-    <label class="field"><span class="label">Align</span>
-      <select id="comp-align"><option value="center">Centered</option><option value="left">Left</option><option value="right">Right</option></select></label>
-    <label class="field"><span class="label">Example</span>
-      <select id="comp-model"><option value="ghost">Light, to trace</option><option value="ink">Black model</option><option value="none">None</option></select></label>
-    <label class="field"><span class="label">Composition guides</span>
-      <select id="comp-guides"><option value="edges">Edge marks only</option><option value="full">Full lines</option></select></label>
-    <label class="field"><span class="label">Extra blank pages</span>
-      <select id="comp-extra"><option value="0">None</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
-    <label class="check"><input type="checkbox" id="comp-appendix"> Appendix: a letter sheet for each letter used</label>
-  </section>
-
-  <section class="controls words-controls" id="workbook-controls" aria-label="Full workbook">
-    <label class="field"><span class="label">Letters</span>
-      <select id="wb-set"><option value="af">a&ndash;f</option><option value="lc">a&ndash;z</option><option value="lcnum">a&ndash;z and 0&ndash;9</option><option value="all">Everything: a&ndash;z, A&ndash;Z, 0&ndash;9, symbols</option></select></label>
-    <label class="field"><span class="label">Random quotes</span>
-      <select id="wb-n"><option value="1">1</option><option value="3">3</option><option value="5">5</option><option value="10">10</option></select></label>
-    <button type="button" id="wb-reroll" class="ghost-btn">New random quotes</button>
-    <fieldset class="checks"><legend class="label">Lessons to include</legend>
-      <label class="check"><input type="checkbox" id="wb-strokes"> Basic strokes</label>
-      <label class="check"><input type="checkbox" id="wb-letters"> Letters</label>
-      <label class="check"><input type="checkbox" id="wb-order"> Stroke order and joins</label>
-      <label class="check"><input type="checkbox" id="wb-quotes"> Random quotes</label>
-      <label class="check"><input type="checkbox" id="wb-compose"> Composition</label>
-      <label class="check"><input type="checkbox" id="wb-paper"> Practice paper</label>
-    </fieldset>
-    <p class="note">The composition lesson uses the text from the Custom Composition tab.</p>
-  </section>
-
-  <section class="controls words-controls" id="study-controls" aria-label="Random quote">
-    <label class="field"><span class="label">Pick from</span>
-      <select id="study-coll"></select></label>
-    <button type="button" id="reroll" class="ghost-btn">New random quote</button>
-  </section>
-
-  <div class="actions">
-    <button type="button" id="save-pdf" class="act">Save PDF</button>
-    <button type="button" id="print" class="act act-primary">Print&hellip;</button>
-    <button type="button" id="print-random" class="act">Print a random quote</button>
-    <p class="note" id="pdf-status" aria-live="polite"></p>
+    <label class="field" id="paper-guides-field"><span class="label">Guides</span>
+      <select id="paper-guides"><option value="full">Full lines</option><option value="edges">Marks on the outer border only</option></select></label>
+    <div class="controls" id="words-controls">
+      <label class="field"><span class="label">Quote list</span>
+        <select id="coll"></select></label>
+      <label class="field wide" id="quote-field"><span class="label">Quote</span>
+        <select id="quote"></select></label>
+      <button type="button" id="shuffle" class="ghost-btn">Shuffle</button>
+      <label class="field wide" id="text-field"><span class="label">Your text</span>
+        <input id="text" type="text" autocomplete="off"></label>
+      <label class="field"><span class="label">Lines</span>
+        <select id="layout"><option value="copy">Trace, then copy</option><option value="trace">Trace only</option></select></label>
+    </div>
+    <div class="controls" id="study-controls">
+      <label class="field"><span class="label">Pick from</span>
+        <select id="study-coll"></select></label>
+      <button type="button" id="reroll" class="ghost-btn">New random quote</button>
+      <button type="button" id="print-random" class="act">Print a random quote</button>
+    </div>
   </div>
+  <p class="note" id="pdf-status" aria-live="polite"></p>
   <p class="note" id="print-note" hidden>This preview can&rsquo;t open a print dialog. Save the PDF, then print it at 100% (Actual size) so the nib widths stay true.</p>
-
-  <section class="spec" aria-label="Line spacing">
-    <div class="spec-figure" id="spec-figure"></div>
-    <dl id="spec-list"></dl>
-    <p class="spec-note" id="spec-note"></p>
-  </section>
-  <p class="status" id="status" aria-live="polite"></p>
-</div>
+</section>
 
 <main class="sheets" id="sheets"></main>
 
 <footer class="wrap ui foot">
-  <p>Every letter is built from the 14 numbered strokes on Ken Brown&rsquo;s stroke card. To change a recipe or reshape a letter, edit <code>js/letters.js</code>; the quote lists live in <code>js/quotes.js</code>. Paths are in nib widths, so they print correctly at any pen size.</p>
-  <p>Printing: choose the paper and orientation here, then use Print and set the scale to 100% (Actual size), or save the PDF and print that.</p>
+  <p>Print at 100% (Actual size). &ldquo;Fit to page&rdquo; shrinks the sheets and the nib widths stop matching your pen. On an iPad, save the PDF and write over it in a drawing or notes app.</p>
+  <p>Every letter is built from the 14 numbered strokes on Ken Brown&rsquo;s stroke card. Letters live in <code>js/letters.js</code>, quotes in <code>js/quotes.js</code>.</p>
+  <p class="license">Free and open source under the <a href="https://github.com/vonglurt/chancerycursive/blob/main/LICENSE">MIT License</a>. Copyright &copy; 2026 vonglurt. Source on <a href="https://github.com/vonglurt/chancerycursive">GitHub</a>.</p>
 </footer>
 
 <script src="js/letters.js"></script>

@@ -1,4 +1,5 @@
 /*
+  SPDX-License-Identifier: MIT · Copyright (c) 2026 vonglurt
   Quote library for the Words sheets.
   Each collection: { id, name, group, note, flow?, items: [ [text, attribution], ... ] }
   group: the general purpose the list is filed under in the pickers.

@@ -1,4 +1,5 @@
 /*
+  SPDX-License-Identifier: MIT · Copyright (c) 2026 vonglurt
   Chancery Cursive Practice Kit: stroke and letter data
   ======================================================
 
