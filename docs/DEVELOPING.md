@@ -21,6 +21,12 @@ node tools/font/export-glyphs.js > /tmp/glyphs.json
 python3 tools/font/build_fonts.py /tmp/glyphs.json fonts
 ```
 
+The numbered strokes image in the README comes from the same geometry:
+
+```sh
+python3 tools/font/stroke_image.py /tmp/glyphs.json docs/images/strokes.svg
+```
+
 ## Rebuild the PDFs
 
 ```sh

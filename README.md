@@ -11,6 +11,12 @@
 | **Install the font** | **[Download v1.1.0](https://github.com/vonglurt/chancerycursive/releases/tag/v1.1.0)** · [How to install](fonts/INSTALL.md) |
 | **See a sample** first | [Sample PDF, 2 pages](docs/sample-2.0mm-letter.pdf) · [Print-size image](docs/images/font-sample.png) |
 
+## The 14 pen strokes
+
+Every letter is built from these 14 numbered strokes. The ring is where the nib starts; the arrow, which way to pull.
+
+![The 14 numbered pen strokes: 1 bowl curve, 2 flat top, 3 short stem with exit, 4 tall stem with exit, 5 right curve, 6 arch cap, 7 long stem, 8 cup tail, 9 straight stem, 10 descender stem, 11 branching arch, 12 diagonal, 13 entry stem, 14 tick.](docs/images/strokes.png)
+
 ## Practice worksheets
 
 Sheets sized to your pen: the 14 strokes, every letter built stroke by stroke, stroke order, quotes, your own text, and a full workbook with a kata plan.
