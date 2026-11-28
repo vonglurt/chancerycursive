@@ -7,13 +7,15 @@ Every letter in js/letters.js is a list of centerline paths in nib widths. Here 
 nib, 1 nib wide and held at 45 degrees, is swept along each path with the kit's 7 degree
 slant; the swept areas are merged into clean outlines and written as:
 
-  fonts/ChanceryCursive-Regular.ttf    TrueType (Mac, Windows, Linux)
-  fonts/ChanceryCursive-Regular.otf    OpenType CFF (PostScript outlines)
-  fonts/ChanceryCursive-Regular.woff   web
-  fonts/ChanceryCursive-Regular.woff2  web
-  fonts/ChanceryCursive-Regular.pfa    PostScript Type 1, ASCII (LaserWriter, any PostScript printer)
-  fonts/ChanceryCursive-Regular.pfb    PostScript Type 1, binary (Windows ATM, older Unix)
-  fonts/ChanceryCursive-Regular.afm    Type 1 metrics
+Two styles of one family: Regular, upright (0 degrees), and Italic, at the kit's 7 degree slant.
+For each style (ChanceryCursive-Regular.* and ChanceryCursive-Italic.*):
+  .ttf    TrueType (Mac, Windows, Linux)
+  .otf    OpenType CFF (PostScript outlines)
+  .woff, .woff2   web
+  .pfa    PostScript Type 1, ASCII (LaserWriter, any PostScript printer)
+  .pfb    PostScript Type 1, binary (older Unix, DTP)
+  .afm    Type 1 metrics
+and, holding both styles:
   fonts/ChanceryCursive-LaserWriter-download.ps   the Type 1 font, made resident in the printer
   fonts/ChanceryCursive-specimen.ps    a one-page specimen that carries its own font
   fonts/classic-mac/Chancery Cursive.hqx   System 7 font suitcase (TrueType), BinHex 4.0
@@ -36,8 +38,10 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 from fontTools.ttLib.tables._c_m_a_p import CmapSubtable
 
-VERSION = '1.200'
-FAMILY, STYLE, PSNAME = 'Chancery Cursive', 'Regular', 'ChanceryCursive-Regular'
+VERSION = '1.300'
+FAMILY = 'Chancery Cursive'
+STYLES = [('Regular', 0.0), ('Italic', 7.0)]      # upright, and the kit's 7 degree slant
+STYLE, PSNAME = 'Italic', 'ChanceryCursive-Italic'  # the style being built; set by use_style()
 COPYRIGHT = 'Copyright (c) 2026 vonglurt'
 LICENSE = ('Dual-licensed: you may use this Font Software under the MIT License or the SIL Open Font License, '
            'Version 1.1, with no Reserved Font Name. Both texts come with the font; the OFL is available with a FAQ at '
@@ -50,7 +54,7 @@ DESCRIPTION = ('Chancery Cursive: an italic hand built from 14 numbered pen stro
 
 NIB = 75                   # font units per nib width; 1000 units per em
 UPM = 1000
-SLANT = 7.0                # degrees, as in the kit
+SLANT = 7.0                # degrees: the style being built (the kit's default slant until use_style() runs)
 NIB_ANGLE = 45.0           # degrees
 HAIR = 0.09                # nib thickness in nib widths, so hairlines never vanish (the kit's outline stroke)
 SPACE = 3.8                # word space in nibs, as in the kit
@@ -63,6 +67,11 @@ NAMES = {'.': 'period', ',': 'comma', "'": 'quotesingle', '"': 'quotedbl', '!': 
 DIGITS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine']
 # extra code points drawn with an existing glyph
 ALIASES = {'\u2019': "'", '\u2018': "'", '\u201c': '"', '\u201d': '"', '\u2212': '-', '\u2010': '-', '\u2011': '-'}
+
+
+def use_style(name, slant):
+    global STYLE, PSNAME, SLANT
+    STYLE, PSNAME, SLANT = name, 'ChanceryCursive-' + name, slant
 
 
 def glyph_name(ch):
@@ -305,8 +314,8 @@ def build_sfnt(glyphs, order, cmap, ttf, mac_cmap=True):
                     pen.lineTo(p)
                 pen.closePath()
             cs[n] = pen.getCharString()
-        fb.setupCFF(PSNAME, {'FullName': FAMILY + ' ' + STYLE, 'FamilyName': FAMILY, 'Weight': STYLE, 'version': VERSION,
-                             'Notice': COPYRIGHT + '. ' + SHORT_LICENSE + '.', 'Copyright': COPYRIGHT, 'ItalicAngle': -SLANT},
+        fb.setupCFF(PSNAME, {'FullName': FAMILY + ' ' + STYLE, 'FamilyName': FAMILY, 'Weight': 'Regular', 'version': VERSION,
+                             'Notice': COPYRIGHT + '. ' + SHORT_LICENSE + '.', 'Copyright': COPYRIGHT, 'ItalicAngle': -SLANT if SLANT else 0},
                     cs, {'BlueValues': [-15, 0, X_HEIGHT, X_HEIGHT + 15, ASCENDER, ASCENDER + 15]})
         metrics = {n: (adv[n], bbox(shapes[n])[0] if shapes[n] else 0) for n in order}
     fb.setupHorizontalMetrics(metrics)
@@ -320,14 +329,16 @@ def build_sfnt(glyphs, order, cmap, ttf, mac_cmap=True):
         'manufacturer': 'vonglurt', 'designer': 'vonglurt', 'description': DESCRIPTION,
         'vendorURL': HOME, 'designerURL': HOME, 'licenseDescription': LICENSE, 'licenseInfoURL': LICENSE_URL,
     })
-    fb.setupOS2(version=4, achVendID='VGLT', usWeightClass=400, fsType=0, fsSelection=0x40 | 0x80,
+    italic = SLANT != 0
+    fb.setupOS2(version=4, achVendID='VGLT', usWeightClass=400, fsType=0, fsSelection=(0x01 if italic else 0x40) | 0x80,
                 sTypoAscender=ASCENDER, sTypoDescender=DESCENDER, sTypoLineGap=GAP,
                 usWinAscent=win_asc, usWinDescent=win_desc, sxHeight=X_HEIGHT, sCapHeight=ASCENDER,
                 ulUnicodeRange1=(1 << 0) | (1 << 31), ulCodePageRange1=(1 << 0) | (1 << 29),
                 usDefaultChar=0, usBreakChar=32)
-    fb.setupPost(italicAngle=-SLANT, underlinePosition=-150, underlineThickness=50, keepGlyphNames=True)
+    fb.setupPost(italicAngle=-SLANT if italic else 0, underlinePosition=-150, underlineThickness=50, keepGlyphNames=True)
     font = fb.font
     font['head'].fontRevision = float(VERSION)
+    font['head'].macStyle = 0x02 if italic else 0
     if mac_cmap:
         font['cmap'].tables.append(mac_roman_cmap(cmap))
         font['cmap'].tables.sort(key=lambda s: (s.platformID, s.platEncID))
@@ -374,8 +385,8 @@ def build_type1(glyphs, order, cmap):
              '/ItalicAngle %s def\n/isFixedPitch false def\n/UnderlinePosition -150 def\n/UnderlineThickness 50 def\nend readonly def\n'
              '/FontName /%s def\n%s/PaintType 0 def\n/FontType 1 def\n/FontMatrix [0.001 0 0 0.001 0 0] readonly def\n'
              '/FontBBox {%d %d %d %d} readonly def\ncurrentdict end\ncurrentfile eexec\n') % (
-        PSNAME, VERSION, FAMILY, COPYRIGHT, time.strftime('%Y-%m-%d'), VERSION, COPYRIGHT, COPYRIGHT, FAMILY, STYLE, FAMILY, STYLE,
-        ('%.1f' % -SLANT), PSNAME, enc_lines, fbbox[0], fbbox[1], fbbox[2], fbbox[3])
+        PSNAME, VERSION, FAMILY + ' ' + STYLE, COPYRIGHT, time.strftime('%Y-%m-%d'), VERSION, COPYRIGHT, COPYRIGHT, FAMILY, STYLE, FAMILY, 'Regular',
+        ('%.1f' % (-SLANT if SLANT else 0)), PSNAME, enc_lines, fbbox[0], fbbox[1], fbbox[2], fbbox[3])
     priv = io.BytesIO()
     w = priv.write
     w(b'dup /Private 9 dict dup begin\n/RD{string currentfile exch readstring pop}executeonly def\n'
@@ -411,7 +422,7 @@ def build_type1(glyphs, order, cmap):
 
 def build_afm(shapes, codes, fbbox):
     lines = ['StartFontMetrics 4.1', 'Comment ' + COPYRIGHT + '. ' + SHORT_LICENSE + '.', 'FontName ' + PSNAME,
-             'FullName ' + FAMILY + ' ' + STYLE, 'FamilyName ' + FAMILY, 'Weight ' + STYLE, 'ItalicAngle %.1f' % -SLANT,
+             'FullName ' + FAMILY + ' ' + STYLE, 'FamilyName ' + FAMILY, 'Weight Regular', 'ItalicAngle %.1f' % (-SLANT if SLANT else 0),
              'IsFixedPitch false', 'FontBBox %d %d %d %d' % fbbox, 'UnderlinePosition -150', 'UnderlineThickness 50',
              'Version ' + VERSION, 'Notice ' + COPYRIGHT + '. ' + SHORT_LICENSE + '.', 'EncodingScheme FontSpecific',
              'CapHeight %d' % ASCENDER, 'XHeight %d' % X_HEIGHT, 'Ascender %d' % ASCENDER, 'Descender %d' % DESCENDER]
@@ -431,17 +442,20 @@ def ps_string(s):
     return '(' + s.replace('\\', '\\\\').replace('(', '\\(').replace(')', '\\)') + ')'
 
 
-def build_specimen(pfa):
-    lines = [('Chancery Cursive', 40), ('ABCDEFGHIJKLM', 30), ('NOPQRSTUVWXYZ', 30), ('abcdefghijklm', 30), ('nopqrstuvwxyz', 30),
-             ('0123456789', 30), ('.,\'"!?:;-\u2013\u2014()/+=#%$', 30), ('The quick brown fox jumps over the lazy dog.', 18),
-             ('Calligraphy for all. Built from 14 pen strokes. MIT or OFL.', 12)]
-    out = ['%!PS-Adobe-3.0', '%%Title: Chancery Cursive specimen', '%%Pages: 1', '%%EndComments', pfa,
-           '/F { /%s findfont exch scalefont setfont } def' % PSNAME, '%%Page: 1 1']
-    y = 720
-    for text, size in lines:
-        esc = ps_string(text.replace('\u2013', '\x00').replace('\u2014', '\x01')).replace('\x00', '\\261').replace('\x01', '\\320')
-        out.append('%d F 54 %d moveto %s show' % (size, y, esc))
-        y -= int(size * 1.45) + 8
+def build_specimen(fonts):
+    """fonts: [(psname, style, pfa)]. One page: each style's alphabet, figures, marks and a pangram."""
+    out = ['%!PS-Adobe-3.0', '%%Title: Chancery Cursive specimen', '%%Pages: 1', '%%EndComments']
+    out += [pfa for _, _, pfa in fonts]
+    out += ['/F { findfont exch scalefont setfont } def', '%%Page: 1 1']
+    y = 736
+    for ps, style, _ in fonts:
+        for text, size in (('Chancery Cursive ' + style, 36), ('ABCDEFGHIJKLMNOPQRSTUVWXYZ', 21), ('abcdefghijklmnopqrstuvwxyz', 21),
+                           ('0123456789  .,\'"!?:;-\u2013\u2014()/+=#%$', 21), ('The quick brown fox jumps over the lazy dog.', 18)):
+            esc = ps_string(text.replace('\u2013', '\x00').replace('\u2014', '\x01')).replace('\x00', '\\261').replace('\x01', '\\320')
+            out.append('%d /%s F 54 %d moveto %s show' % (size, ps, y, esc))
+            y -= int(size * 1.45) + 6
+        y -= 18
+    out.append('10 /%s F 54 40 moveto (Calligraphy for all. Built from 14 pen strokes. MIT or OFL.) show' % fonts[0][0])
     out += ['showpage', '%%EOF']
     return '\n'.join(out) + '\n'
 
@@ -488,11 +502,14 @@ def resource_fork(resources):
     return header + b'\0' * (256 - 16) + data + bytes(rmap)
 
 
-def fond(fam_id, sfnt_id, ascent, descent, leading, widmax):
+def fond(fam_id, entries, ascent, descent, leading, widmax):
+    """entries: [(style bits, sfnt resource id)]; style 0 = plain, 2 = italic. Size 0 marks an outline (sfnt) font."""
     fx = lambda v: int(round(v / UPM * 4096))           # 4.12 fixed point, fraction of the em
     rec = struct.pack('>hhhhhhhh', 0, fam_id, 32, 255, fx(ascent), -fx(descent), fx(leading), fx(widmax))
     rec += struct.pack('>iii', 0, 0, 0) + b'\0' * 18 + b'\0' * 4 + struct.pack('>h', 1)
-    rec += struct.pack('>h', 0) + struct.pack('>hhh', 0, 0, sfnt_id)     # one entry: size 0 = outline (sfnt), plain style
+    rec += struct.pack('>h', len(entries) - 1)
+    for style, sid in sorted(entries):
+        rec += struct.pack('>hhh', 0, style, sid)
     return rec
 
 
@@ -532,33 +549,41 @@ def main():
     src, out = sys.argv[1], sys.argv[2]
     data = json.load(open(src))
     os.makedirs(os.path.join(out, 'classic-mac'), exist_ok=True)
-    glyphs, order, cmap = collect(data)
-    ttf = build_sfnt(glyphs, order, cmap, ttf=True)
     p = lambda name: os.path.join(out, name)
-    ttf.save(p('ChanceryCursive-Regular.ttf'))
-    otf = build_sfnt(glyphs, order, cmap, ttf=False, mac_cmap=False)
-    otf.save(p('ChanceryCursive-Regular.otf'))
-    for flavor in ('woff', 'woff2'):
-        f = TTFont(p('ChanceryCursive-Regular.ttf'))
-        f.flavor = flavor
-        f.save(p('ChanceryCursive-Regular.' + flavor))
-    pfa, pfb, shapes, codes, fbbox = build_type1(glyphs, order, cmap)
-    open(p('ChanceryCursive-Regular.pfa'), 'w').write(pfa)
-    open(p('ChanceryCursive-Regular.pfb'), 'wb').write(pfb)
-    open(p('ChanceryCursive-Regular.afm'), 'w').write(build_afm(shapes, codes, fbbox))
-    open(p('ChanceryCursive-specimen.ps'), 'w').write(build_specimen(pfa))
+    type1, suitcase, regular = [], [], None
+    for k, (style, slant) in enumerate(STYLES):
+        use_style(style, slant)
+        glyphs, order, cmap = collect(data)
+        if regular is None:
+            regular = glyphs
+        ttf = build_sfnt(glyphs, order, cmap, ttf=True)
+        ttf.save(p(PSNAME + '.ttf'))
+        build_sfnt(glyphs, order, cmap, ttf=False, mac_cmap=False).save(p(PSNAME + '.otf'))
+        for flavor in ('woff', 'woff2'):
+            f = TTFont(p(PSNAME + '.ttf'))
+            f.flavor = flavor
+            f.save(p(PSNAME + '.' + flavor))
+        pfa, pfb, shapes, codes, fbbox = build_type1(glyphs, order, cmap)
+        open(p(PSNAME + '.pfa'), 'w').write(pfa)
+        open(p(PSNAME + '.pfb'), 'wb').write(pfb)
+        open(p(PSNAME + '.afm'), 'w').write(build_afm(shapes, codes, fbbox))
+        type1.append((PSNAME, style, pfa))
+        blob = io.BytesIO(); ttf.save(blob)
+        suitcase.append((2 if slant else 0, 1430 + k, FAMILY + ('' if style == 'Regular' else ' ' + style), blob.getvalue()))
+        print('built %s: %d glyphs, %.0f degree slant' % (PSNAME, len(order), slant))
+    open(p('ChanceryCursive-specimen.ps'), 'w').write(build_specimen(type1))
     open(p('ChanceryCursive-LaserWriter-download.ps'), 'w').write(
-        '%!PS-Adobe-3.0 ExitServer\n%%Title: Chancery Cursive, resident until the printer restarts\n'
-        '%%BeginExitServer: 0\nserverdict begin 0 exitserver\n%%EndExitServer\n' + pfa + '%%EOF\n')
-    # System 7 suitcase: the TrueType font as an 'sfnt' resource plus a 'FOND' family record
-    blob = io.BytesIO(); ttf.save(blob); blob = blob.getvalue()
-    win_asc, win_desc, gap = vertical(glyphs)
-    widmax = max(v['adv'] for v in glyphs.values())
+        '%!PS-Adobe-3.0 ExitServer\n%%Title: Chancery Cursive Regular and Italic, resident until the printer restarts\n'
+        '%%BeginExitServer: 0\nserverdict begin 0 exitserver\n%%EndExitServer\n' + ''.join(pfa for _, _, pfa in type1) + '%%EOF\n')
+    # System 7 suitcase: both TrueType fonts as 'sfnt' resources, one 'FOND' family record pointing at them by style
+    win_asc, win_desc, gap = vertical(regular)
+    widmax = max(v['adv'] for v in regular.values())
     fam = 1430
-    rsrc = resource_fork([('FOND', fam, FAMILY, fond(fam, fam, win_asc, win_desc, gap, widmax)), ('sfnt', fam, FAMILY, blob)])
+    res = [('FOND', fam, FAMILY, fond(fam, [(st, sid) for st, sid, _, _ in suitcase], win_asc, win_desc, gap, widmax))]
+    res += [('sfnt', sid, name, blob) for _, sid, name, blob in suitcase]
+    rsrc = resource_fork(res)
     open(os.path.join(out, 'classic-mac', 'Chancery Cursive.bin'), 'wb').write(macbinary(FAMILY, 'FFIL', 'DMOV', rsrc))
     binhex4(os.path.join(out, 'classic-mac', 'Chancery Cursive.hqx'), FAMILY, 'FFIL', 'DMOV', rsrc)
-    print('built %d glyphs into %s' % (len(order), out))
 
 
 if __name__ == '__main__':

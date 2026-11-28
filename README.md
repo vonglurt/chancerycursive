@@ -2,13 +2,13 @@
 
 *Calligraphy for all.* **Handwriting practice worksheets, and a font, for the italic hand.** Every letter is built from 14 pen strokes, drawn by a broad nib held at 45°. Free: the code is MIT, the font MIT or OFL.
 
-![Chancery Cursive. The quick brown fox jumps over the lazy dog. Set in the Chancery Cursive font.](docs/images/font-sample.png)
+![Chancery Cursive. The quick brown fox jumps over the lazy dog. Set in Chancery Cursive Regular (upright) and Italic.](docs/images/font-sample.png)
 
 | I want to | Go here |
 | --- | --- |
 | **Practice:** make and print worksheets | **[Open the kit](https://vonglurt.github.io/chancerycursive/)** |
 | **Print the full workbook** now | [PDF, landscape](https://github.com/vonglurt/chancerycursive/releases/download/v1.0.0/chancery-cursive-v1.0.0-workbook-2.0mm-landscape.pdf) · [portrait](https://github.com/vonglurt/chancerycursive/releases/download/v1.0.0/chancery-cursive-v1.0.0-workbook-2.0mm-portrait.pdf) |
-| **Install the font** | **[Download v1.2.0](https://github.com/vonglurt/chancerycursive/releases/tag/v1.2.0)** · [How to install](fonts/INSTALL.md) |
+| **Install the font** | **[Download v1.3.0](https://github.com/vonglurt/chancerycursive/releases/tag/v1.3.0)** · [How to install](fonts/INSTALL.md) |
 | **See a sample** first | [Sample PDF, 2 pages](docs/sample-2.0mm-letter.pdf) · [Print-size image](docs/images/font-sample.png) |
 
 ## The 14 pen strokes
@@ -31,7 +31,7 @@ More: [what each sheet does](docs/WORKSHEETS.md) · [printing and sizes](docs/PR
 
 ## The font
 
-OpenType, TrueType, web fonts, a classic Mac OS suitcase (System 7 to 9) and PostScript Type 1 for LaserWriters. **[Download](https://github.com/vonglurt/chancerycursive/releases/tag/v1.2.0)** · [Install on Mac, Windows, Linux and more](fonts/INSTALL.md) · License: [MIT or SIL OFL 1.1](fonts/LICENSE.md), your choice
+Two styles: **Regular**, upright, and **Italic**, at a 7° slant. OpenType, TrueType, web fonts, a classic Mac OS suitcase (System 7 to 9) and PostScript Type 1 for LaserWriters. **[Download](https://github.com/vonglurt/chancerycursive/releases/tag/v1.3.0)** · [Install on Mac, Windows, Linux and more](fonts/INSTALL.md) · License: [MIT or SIL OFL 1.1](fonts/LICENSE.md), your choice
 
 To match your pen, set this font size and print at 100%:
 

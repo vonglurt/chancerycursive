@@ -15,7 +15,7 @@ Every size is a count of nib widths: small letters 5, tall letters 9, descenders
 
 ## Font size for your pen
 
-Set the font to this size, with single line spacing, and print at 100%: the letters match the worksheets.
+Set the font to this size, with single line spacing, and print at 100%: the letters match the worksheets. The same sizes work for Regular and Italic.
 
 | Pen width | Font size (pt) | Font size (mm) | Small letters | Tall letters | Line to line |
 | --- | --- | --- | --- | --- | --- |
