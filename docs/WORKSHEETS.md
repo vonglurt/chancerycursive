@@ -41,5 +41,3 @@ The kit makes printable handwriting sheets for Chancery Cursive, sized to your p
 ## The workbook as katas
 
 Each lesson is a kata: one form, repeated until it is exact. The contents page gives every lesson one line saying what to repeat and seven boxes to tick, one per session. Move on when a whole session goes cleanly.
-
-Breathe out as you pull each stroke down. Hold the pen lightly. Go slowly, like a brush through still water.

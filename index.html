@@ -91,11 +91,11 @@
   .spec-note { grid-column: 1 / -1; margin: 0; font-size: 13px; color: var(--muted); }
   .status { margin: 8px 0 14px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
-  /* dashboard: three ways in, a calm note, then a quiet row of other sheets */
+  /* dashboard: three ways in, then a quiet row of other sheets */
   .dash { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
   .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
   .card.is-active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-  .card-main, .card-calm { grid-column: 1 / -1; }
+  .card-main { grid-column: 1 / -1; }
   .card h2 { margin: 0; font: italic 500 24px/1.2 var(--font-display); }
   .card-main h2 { font-size: 30px; }
   .card p { margin: 0; max-width: 64ch; }
@@ -107,10 +107,6 @@
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chips button { font: 500 13px var(--font-ui); color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
   .chips button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
-  .card-calm { background: transparent; border-style: dashed; }
-  .calm { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 28px; }
-  .calm li { font: italic 400 18px/1.35 var(--font-display); color: var(--fg); padding-left: 18px; position: relative; }
-  .calm li::before { content: ""; position: absolute; left: 0; top: .62em; width: 8px; height: 2px; background: var(--accent); transform: rotate(-45deg); }
   .more { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 18px auto 0; }
   .more .label { margin-right: 4px; }
   .more [data-view] { font: 500 13px var(--font-ui); color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
@@ -118,7 +114,7 @@
   .more [data-view][aria-current="true"] { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
   .more [data-view].is-printed::after { content: " \2713"; color: var(--accent); }
   .more .spacer { flex: 1 1 auto; }
-  @media (max-width: 720px) { .dash, .calm { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 720px) { .dash { grid-template-columns: minmax(0, 1fr); } }
 
   /* settings screen */
   .settings { width: min(900px, calc(100vw - 24px)); max-height: calc(100vh - 32px); padding: 0; border: 1px solid var(--line); border-radius: 14px;
@@ -225,14 +221,6 @@
     </div>
   </article>
 
-  <aside class="card card-calm" aria-label="Reminders">
-    <ul class="calm">
-      <li>Breathe out as you pull each stroke down.</li>
-      <li>Hold the pen lightly. Let the nib do the work.</li>
-      <li>Go slowly, like a brush through still water.</li>
-      <li>Rest between lines. A shaky stroke is only practice.</li>
-    </ul>
-  </aside>
 </section>
 
 <nav class="wrap ui more" aria-label="More sheets">

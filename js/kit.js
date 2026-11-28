@@ -1184,9 +1184,6 @@
       'Print at 100% (Actual size) so the nib widths stay true.';
     wrap(intro, chars).forEach(l => { sh.add(txt(x0, y, l, 2.9, C.ink)); y += 4.3; });
     y += 1.5;
-    /* a calm word before the first stroke */
-    wrap('Breathe out as you pull each stroke down. Hold the pen lightly, go slowly, like a brush through still water, and rest between lines.', Math.floor((x1 - x0) / 1.5))
-      .forEach(l => { sh.add(txt(x0, y, l, 3.4, C.label, { font: F.disp, italic: true })); y += 4.8; });
     y += 3;
     sh.add(txt(x0, y + 3, 'CONTENTS AND KATAS', 2.2, C.label, { weight: 600, ls: 0.3 }));
     sh.add(txt(x1, y + 3, total + ' pages', 2.2, C.label, { anchor: 'end' }));
