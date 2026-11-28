@@ -4,6 +4,19 @@ A self-made Chancery italic course as printable practice sheets. The letters are
 
 **Open the kit:** https://vonglurt.github.io/chancerycursive/
 
+## Release v1.0.0: a 14-stroke vector font
+
+**[Chancery Cursive v1.0.0](https://github.com/vonglurt/chancerycursive/releases/tag/v1.0.0)** is a custom font built from 14 pen strokes. Every character is computer-generated vector letterforms: a set of nib paths swept by a simulated broad nib held at 45°, printed at true scale. It ships as print-ready PDFs (not yet an installable font file), free under the [MIT License](LICENSE).
+
+| Download | Pages |
+| --- | --- |
+| [The alphabet, portrait](https://github.com/vonglurt/chancerycursive/releases/download/v1.0.0/chancery-cursive-v1.0.0-alphabet-2.0mm-portrait.pdf) | 2 |
+| [The alphabet, landscape](https://github.com/vonglurt/chancerycursive/releases/download/v1.0.0/chancery-cursive-v1.0.0-alphabet-2.0mm-landscape.pdf) | 2 |
+| [Full workbook, portrait](https://github.com/vonglurt/chancerycursive/releases/download/v1.0.0/chancery-cursive-v1.0.0-workbook-2.0mm-portrait.pdf) | 149 |
+| [Full workbook, landscape](https://github.com/vonglurt/chancerycursive/releases/download/v1.0.0/chancery-cursive-v1.0.0-workbook-2.0mm-landscape.pdf) | 154 |
+
+All for a 2.0 mm pen on US Letter, black and white. Print at 100% (Actual size).
+
 ## Start here
 
 The kit opens on a dashboard with three ways in:
