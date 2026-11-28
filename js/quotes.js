@@ -13,7 +13,6 @@
 */
 window.KIT_QUOTES = [
   { id: 'pangrams', group: 'Practice', name: 'Practice pangrams', note: 'Every letter of the alphabet in one line.', items: [
-    ['Anyone can learn calligraphy.', 'Ken Brown'],
     ['The quick brown fox jumps over the lazy dog.', 'Pangram'],
     ['Pack my box with five dozen liquor jugs.', 'Pangram'],
     ['Sphinx of black quartz, judge my vow.', 'Pangram'],
@@ -69,7 +68,8 @@ window.KIT_QUOTES = [
     ['Do the next right thing.', 'Traditional'],
     ['Be kind, for everyone you meet is fighting a hard battle.', 'After Ian Maclaren, 1897'],
     ['Many hands make light work.', 'Proverb'],
-    ['Practice makes progress.', 'Classroom saying'] ] },
+    ['Practice makes progress.', 'Classroom saying'],
+    ['Anyone can learn calligraphy.', 'Ken Brown'] ] },
 
   { id: 'memorial', group: 'For an occasion', name: 'In memory: epitaphs', note: 'Gentle words for a headstone, a memorial card or a remembrance book.', items: [
     ['Forever in our hearts.', ''],

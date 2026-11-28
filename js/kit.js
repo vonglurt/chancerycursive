@@ -569,7 +569,7 @@
   }
   function sheetStrokeChart() {
     const P = paper(), sh = Sheet('The 14 basic strokes');
-    const y = header(sh, 'The 14 basic strokes', 'Numbered as on the stroke card in Ken Brown’s video. Every letter in this kit is built from these. ' + S.slant + '° slant, pen at 45°.');
+    const y = header(sh, 'The 14 basic strokes', 'Every letter in this kit is built from these 14 pen strokes. ' + S.slant + '° slant, pen at 45°.');
     const x0 = M.l, x1 = P.w - M.r, cols = P.land ? 6 : 4, rows = Math.ceil(16 / cols), gx = 3, gy = 3;
     const cw = (x1 - x0 - gx * (cols - 1)) / cols;
     const ch = Math.min(72, (P.h - M.b - y - gy * (rows - 1)) / rows), u = Math.min(1.75, (ch - 30) / 13.6);   // cards grow to fill the page

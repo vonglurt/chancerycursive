@@ -3,7 +3,8 @@
   Chancery Cursive Practice Kit: stroke and letter data
   ======================================================
 
-  This is the file to edit as you work through Ken Brown's lessons.
+  This is the file to edit as the course grows. The letters are not a font:
+  each one is drawn here as pen strokes, and the kit inks them with a nib.
 
   Units: everything is measured in NIB WIDTHS, so the same data prints
   correctly for a 2.0 mm or a 3.0 mm pen.
@@ -63,7 +64,7 @@ window.KIT = {
   },
 
   glyphs: {
-    /* ---------- lowercase: a to f from Ken Brown's video ---------- */
+    /* ---------- lowercase: a to f, the first recipes ---------- */
     a: { src: 'kb', w: 5.3, s: [
       [1, 'M 2.1 4.6 C 1.3 4.65 0.45 3.9 0.4 2.5 C 0.35 1.1 0.95 0.35 1.7 0.35 C 2.3 0.35 2.8 0.8 3.15 1.5'],
       [2, 'M 1.5 4.62 C 2.1 4.68 2.7 4.68 3.3 4.62'],

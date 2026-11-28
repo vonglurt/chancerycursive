@@ -1,6 +1,6 @@
 # Chancery Cursive Practice Kit
 
-A self-made Chancery italic course as printable practice sheets, built on the 14 numbered strokes from Ken Brown's calligraphy video.
+A self-made Chancery italic course as printable practice sheets. The letters are not a font: each is drawn from 14 numbered pen strokes, written as nib paths. Inspired by Ken Brown's calligraphy video; the strokes, letters and lessons are this kit's own.
 
 **Open the kit:** https://vonglurt.github.io/chancerycursive/
 
