@@ -39,6 +39,7 @@
   };
   const SETS = {
     af: ['a–f', 'abcdef'], lc: ['a–z', 'abcdefghijklmnopqrstuvwxyz'],
+    lcnum: ['a–z and 0–9', 'abcdefghijklmnopqrstuvwxyz0123456789'],
     uc: ['A–Z', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'], num: ['0–9', '0123456789'],
     sym: ['symbols', '.,\'"!?:;-–—()/+=#%$'],
     all: ['a–z, A–Z, 0–9 and symbols', 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,\'"!?:;-–—()/+=#%$'],
@@ -49,13 +50,13 @@
   const COMP_DEFAULT = 'Congratulations!\nYou have completed\nChancery Cursive.';
   const COMP_OLD_DEFAULT = 'Anyone can learn calligraphy.\n\u2014 Ken Brown';
   const S = {
-    view: 'letters', pen: 2, paper: 'letter', orient: 'portrait', slant: 7, set: 'af', custom: 'gjy',
+    view: 'letters', pen: 2, paper: 'letter', orient: 'portrait', slant: 7, set: 'all', custom: 'gjy',
     coll: 'pangrams', quote: '0', layout: 'copy', text: 'Anyone can learn calligraphy.', angle: 45,
     ink: 'bw', studyColl: 'everything', studyPick: '', strokesShow: 'each',
     wscale: 1, track: 0, wordsp: 3.8, arrange: 'group', combos: 'both',
     paperGuides: 'full', compText: COMP_DEFAULT, compAlign: 'center', compModel: 'ghost',
     compGuides: 'edges', compEdge: 16, compCenter: true, compExtra: 0, compAppendix: false,
-    wbSet: 'lc', wbN: 3, wbPicks: '', wbStrokes: true, wbLetters: true, wbOrder: true, wbQuotes: true, wbCompose: true, wbPaper: true
+    wbSet: 'all', defaultsV: 1, wbN: 3, wbPicks: '', wbStrokes: true, wbLetters: true, wbOrder: true, wbQuotes: true, wbCompose: true, wbPaper: true
   };
 
   /* ---------------- small helpers ---------------- */
@@ -72,7 +73,8 @@
   const KIND = { lc: 'Lowercase', uc: 'Capital', num: 'Numeral', punct: 'Mark' };
   /* plain the text so every character has a glyph: curly quotes, accents, ellipses, ampersands */
   function normalize(s) {
-    return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '')
+    return String(s || '').replace(/æ/g, 'ae').replace(/Æ/g, 'Ae').replace(/œ/g, 'oe').replace(/ø/g, 'o').replace(/Ø/g, 'O').replace(/ß/g, 'ss')
+      .normalize('NFD').replace(/[̀-ͯ]/g, '')
       .replace(/[‘’ʼ′]/g, "'").replace(/[“”″]/g, '"')
       .replace(/…/g, '...').replace(/&/g, 'and').replace(/\s+/g, ' ').trim();
   }
@@ -377,11 +379,27 @@
     if (cur.length) lines.push(cur);
     return lines;
   }
-  /* lay out words greedily so they fit the row; returns the words that did not fit */
+  /* pack whole words onto one line, in order; a word that would overrun waits so a shorter one can finish the line */
+  function packLine(words, room) {
+    const fit = [], rest = []; let used = 0;
+    words.forEach(w => {
+      const need = (fit.length ? WORD_GAP : 0) + textWidth(w);
+      if (used + need <= room) { fit.push(w); used += need; } else rest.push(w);
+    });
+    return { fit: fit, rest: rest };
+  }
+  /* fill the row with words; returns the words that did not fit */
   function wordsRow(sh, row, words, color) {
-    const room = (row.end - row.x) / row.u, fit = wrapWords(words, room, room)[0] || [];
-    drawWords(sh, row, fit, color);
-    return words.slice(Math.max(1, fit.length));
+    const p = packLine(words, (row.end - row.x) / row.u);
+    if (!p.fit.length) { if (words.length) drawWords(sh, row, [words[0]], color); return words.slice(1); }
+    drawWords(sh, row, p.fit, color);
+    return p.rest;
+  }
+  /* one word from each list in turn, so every letter shows up early */
+  function interleave(lists) {
+    const out = [];
+    for (let i = 0; lists.some(l => i < l.length); i++) lists.forEach(l => { if (i < l.length) out.push(l[i]); });
+    return out;
   }
 
   /* ---------------- stroke order drawn on the writing line, at full size ---------------- */
@@ -406,6 +424,45 @@
     return s;
   }
   const upTo = n => Array.from({ length: n }, (_, i) => i);
+
+  /* start points only: a dot where each stroke begins, a short lead showing which way it goes and the stroke's
+     number set just behind the start, so the letter is written by hand at the right spacing without a trace */
+  function startHints(g, ox, base, u) {
+    const r = 0.1 * u + 0.28, w = r2(0.07 * u + 0.12), fs = 0.3 * u + 1.0;
+    let out = '';
+    g.s.forEach((st, i) => {
+      const P = place(st[1], ox, base, u);
+      if (!P.length) return;
+      let total = 0;
+      for (let k = 1; k < P.length; k++) total += Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1]);
+      const lead = Math.min(1.6 * u, 0.6 * total);
+      let T0 = [0, 1];
+      if (lead > r + 0.4) {
+        const pts = [P[0]]; let acc = 0;
+        for (let k = 1; k < P.length; k++) {
+          const d = Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1]);
+          if (acc + d >= lead) { const f = (lead - acc) / (d || 1e-9); pts.push([P[k - 1][0] + (P[k][0] - P[k - 1][0]) * f, P[k - 1][1] + (P[k][1] - P[k - 1][1]) * f]); break; }
+          acc += d; pts.push(P[k]);
+        }
+        const E = pts[pts.length - 1], A = pts[Math.max(0, pts.length - 2)], l = Math.hypot(E[0] - A[0], E[1] - A[1]) || 1;
+        const T = [(E[0] - A[0]) / l, (E[1] - A[1]) / l], N = [-T[1], T[0]], ah = 0.3 * u + 0.5;
+        const q = pts.find(p => Math.hypot(p[0] - P[0][0], p[1] - P[0][1]) > 0.3 * u) || E, lq = Math.hypot(q[0] - P[0][0], q[1] - P[0][1]) || 1;
+        T0 = [(q[0] - P[0][0]) / lq, (q[1] - P[0][1]) / lq];
+        const bl = [E[0] - T[0] * ah + N[0] * ah * 0.42, E[1] - T[1] * ah + N[1] * ah * 0.42];
+        const br = [E[0] - T[0] * ah - N[0] * ah * 0.42, E[1] - T[1] * ah - N[1] * ah * 0.42];
+        out += '<path d="M' + pts.map(p => r2(p[0]) + ' ' + r2(p[1])).join('L') + '" fill="none" stroke="' + C.arrow + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"/>' +
+          '<path d="M' + r2(E[0] + T[0] * ah * 0.2) + ' ' + r2(E[1] + T[1] * ah * 0.2) + 'L' + r2(bl[0]) + ' ' + r2(bl[1]) + 'L' + r2(br[0]) + ' ' + r2(br[1]) + 'Z" fill="' + C.arrow + '"/>';
+      }
+      const p = P[0], d = r + 0.62 * fs, lx = p[0] - T0[0] * d, ly = p[1] - T0[1] * d;
+      out += '<circle cx="' + r2(p[0]) + '" cy="' + r2(p[1]) + '" r="' + r2(r) + '" fill="' + C.accent + '"/>' +
+        txt(lx, ly + fs * 0.36, String(i + 1), fs, C.arrow, { anchor: 'middle', weight: 600 });
+    });
+    return out;
+  }
+  function hintRow(sh, row, g) {
+    const u = row.u, b = bounds(g), adv = b.span * u + 2.4 * u;
+    for (let x = row.x - b.min * u; x + b.max * u <= row.end; x += adv) sh.add(startHints(g, x, row.base, u));
+  }
 
   /* the letter built up stroke by stroke on the line itself.
      Looking row: earlier strokes grey, the new stroke in ink, its card number above, then the finished letter,
@@ -448,15 +505,18 @@
     let y = header(sh, KIND[k] + ' ' + ch, specLine());
     y = recipeLine(sh, y, g) + 1;
     const rows = writingRows(sh, y, { num: k === 'num' });
-    const words = (KIT.words[ch] || []).slice();
-    const plan = rows.length >= 7 ? ['build', 'steps', 'run', 'alt', 'words', 'blank', 'model', 'blank']
-                                   : ['build', 'steps', 'run', 'words', 'blank'];
+    const words = KIT.words[ch] || [];
+    /* the words line is filled edge to edge; with a very small pen the list starts again once every word is used */
     let wq = words.slice();
+    if (rows.length) { const room = (rows[0].end - rows[0].x) / rows[0].u; while (words.length && unitWidth(wq) < room) wq = wq.concat(words); }
+    const plan = rows.length >= 7 ? ['build', 'steps', 'run', 'hints', 'alt', 'words', 'model', 'blank']
+                                   : ['build', 'steps', 'run', 'hints', 'words', 'blank'];
     rows.forEach((row, i) => {
       const m = plan[i] || 'blank';
       if (m === 'build') buildRow(sh, row, ch, g, false);
       else if (m === 'steps') buildRow(sh, row, ch, g, true);
       else if (m === 'words') { if (wq.length) wq = wordsRow(sh, row, wq, C.ghost); }
+      else if (m === 'hints') hintRow(sh, row, g);
       else if (m !== 'blank') fillRow(sh, row, ch, g, m);
     });
     return sh.html();
@@ -467,8 +527,9 @@
     const y = header(sh, 'Review ' + label, specLine());
     const rows = writingRows(sh, y + 1, { num: /^[0-9]+$/.test(chars) });
     const allLower = /^[a-z]+$/.test(chars);
-    let pool = allLower ? KIT.wordList.filter(w => [...w].every(c => chars.includes(c))) : [];
-    if (pool.length < 4) pool = [...chars].flatMap(c => KIT.words[c] || []);
+    const own = interleave([...chars].map(c => KIT.words[c] || []));
+    let pool = allLower ? [...new Set(KIT.wordList.concat(own))].filter(w => [...w].every(c => chars.includes(c))) : [];
+    if (pool.length < 4) pool = [...new Set(own)];
     let wq = pool.slice();
     rows.forEach((row, i) => {
       if (i === 0 || i === 1) {
@@ -486,6 +547,12 @@
       }
     });
     return sh.html();
+  }
+
+  /* one review sheet per kind of character (a–z, A–Z, 0–9, symbols) so each one gets its own rows */
+  function reviewSheets(chars) {
+    const kinds = ['lc', 'uc', 'num', 'punct'].map(k => [...chars].filter(c => kindOf(c) === k).join('')).filter(Boolean);
+    return kinds.filter(cs => cs.length > 1).map(cs => sheetReview(cs, setLabel(cs))).join('');
   }
 
   function usedIn(n) {
@@ -690,11 +757,11 @@
     if (all('lc')) {
       const pairs = cs.length <= 8 ? cs.flatMap(a => cs.map(b => a + b)) : cs.map(c => 'n' + c + 'n');
       let words = KIT.wordList.filter(w => [...w].every(c => cs.includes(c)));
-      if (words.length < 6) words = uniq(words.concat(cs.flatMap(c => KIT.words[c] || [])));
+      if (words.length < 6) words = uniq(words.concat(cs.flatMap(c => (KIT.words[c] || []).slice(0, 3))));
       return { pairs: pairs, words: words.slice(0, 30) };
     }
-    if (all('uc')) return { pairs: cs.map(c => c + 'n'), words: uniq(cs.flatMap(c => KIT.words[c] || [])).slice(0, 30) };
-    if (all('num')) return { pairs: cs.length <= 10 ? cs.flatMap(a => cs.map(b => a + b)) : cs, words: uniq(cs.flatMap(c => KIT.words[c] || [])).slice(0, 30) };
+    if (all('uc')) return { pairs: cs.map(c => c + 'n'), words: uniq(cs.flatMap(c => (KIT.words[c] || []).slice(0, 1))).slice(0, 30) };
+    if (all('num')) return { pairs: cs.length <= 10 ? cs.flatMap(a => cs.map(b => a + b)) : cs, words: uniq(cs.flatMap(c => (KIT.words[c] || []).slice(0, 3))).slice(0, 30) };
     return { pairs: [], words: SYMBOL_LINES.filter(l => cs.some(c => l.includes(c))) };
   }
   function sheetsCombos(groups) {
@@ -822,7 +889,7 @@
     const P = paper(), x0 = M.l, x1 = P.w - M.r, text = normalize(it.t);
     const sh = Sheet('Random quote');
     const by = normalize(it.by), from = by.indexOf(it.list) === -1 ? ' · from ' + it.list : '';
-    let y = header(sh, 'Random quote', '“' + text + '” — ' + by + from);
+    let y = header(sh, 'Random quote', '“' + text + '”' + (by ? ' — ' + by : '') + from);
     const chars = [...new Set([...text].filter(ch => ch !== ' ' && KIT.glyphs[ch]))];
     sh.add(txt(x0, y + 2.4, 'LETTER BY LETTER', 2.1, C.label, { weight: 600, ls: 0.3 }));
     sh.add(txt(x1, y + 2.4, chars.length + ' letters and marks, in the order they first appear. Dot: start. Arrow: direction.', 2.1, C.faint, { anchor: 'end' }));
@@ -999,11 +1066,11 @@
     return out;
   }
   function workbookSections() {
-    const set = SETS[S.wbSet] && S.wbSet !== 'custom' ? S.wbSet : 'lc', chars = SETS[set][1], label = SETS[set][0], sec = [];
+    const set = SETS[S.wbSet] && S.wbSet !== 'custom' ? S.wbSet : 'all', chars = SETS[set][1], label = SETS[set][0], sec = [];
     if (S.wbStrokes) sec.push({ title: 'Basic strokes', about: 'The 14 strokes on one chart, then a sheet for each stroke: on its own, then inside the letters that use it.',
       html: sheetStrokeChart() + upTo(14).map(i => sheetStroke(i + 1)).join('') });
-    if (S.wbLetters) sec.push({ title: 'Letters ' + label, about: 'Each letter built up stroke by stroke on the line, traced in order, then written with sample words. A review sheet closes the lesson.',
-      html: [...chars].map(sheetLetter).join('') + (chars.length > 1 ? sheetReview(chars, label) : '') });
+    if (S.wbLetters) sec.push({ title: 'Letters ' + label, about: 'Each letter built up stroke by stroke on the line, traced in order, written from start points alone, then a full line of sample words. Review sheets close the lesson.',
+      html: [...chars].map(sheetLetter).join('') + reviewSheets(chars) });
     if (S.wbOrder) sec.push({ title: 'Stroke order and joins', about: 'Letters grouped by the stroke they start with, every step named, then letter pairs and words for each group.',
       html: withState({ arrange: 'group', combos: 'both' }, () => sheetsOrder(chars)) });
     if (S.wbQuotes && S.wbN > 0) sec.push({ title: 'Random quotes', about: S.wbN + (S.wbN === 1 ? ' quote' : ' quotes') + ' from the lists: every letter broken down stroke by stroke, then the whole quote to trace and copy.',
@@ -1084,7 +1151,10 @@
     if (S.set === 'custom') return [...new Set([...S.custom])].filter(c => KIT.glyphs[c]).join('');
     return SETS[S.set][1];
   }
-  function setLabel(chars) { return S.set === 'custom' ? chars.split('').join(' ') : SETS[S.set][0]; }
+  function setLabel(chars) {
+    const k = Object.keys(SETS).find(k => k !== 'custom' && SETS[k][1] === chars);
+    return k ? SETS[k][0] : chars.split('').join(' ');
+  }
   function buildSheets() {
     const chars = currentChars();
     if (S.view === 'paper') return sheetRuled();
@@ -1098,7 +1168,7 @@
     if (S.view === 'study') return sheetsStudy();
     if (S.view === 'compose') return sheetsComposition();
     if (S.view === 'workbook') return sheetsWorkbook();
-    return [...chars].map(sheetLetter).join('') + (chars.length > 1 ? sheetReview(chars, setLabel(chars)) : '');
+    return [...chars].map(sheetLetter).join('') + reviewSheets(chars);
   }
 
   /* ---------------- PDF export and printing ---------------- */
@@ -1187,7 +1257,12 @@
   let downloads = null;
 
   function load() {
-    try { const v = JSON.parse(localStorage.getItem('ccpk') || '{}'); Object.keys(S).forEach(k => { if (k in v && typeof v[k] === typeof S[k]) S[k] = v[k]; }); } catch (e) { /* storage unavailable */ }
+    try {
+      const v = JSON.parse(localStorage.getItem('ccpk') || '{}');
+      Object.keys(S).forEach(k => { if (k in v && typeof v[k] === typeof S[k]) S[k] = v[k]; });
+      /* letters used to start on a–f; move saved settings to the new default (everything) once */
+      if (v.defaultsV !== 1) { S.set = 'all'; S.wbSet = 'all'; S.defaultsV = 1; }
+    } catch (e) { /* storage unavailable */ }
     const q = new URLSearchParams(location.search);
     if (q.get('pen')) S.pen = parseFloat(q.get('pen')) || S.pen;
     if (q.get('slant')) S.slant = parseFloat(q.get('slant'));
@@ -1210,10 +1285,22 @@
   }
   function save() { try { localStorage.setItem('ccpk', JSON.stringify(S)); } catch (e) { /* ignore */ } }
 
+  /* quote lists filed by general purpose, one <optgroup> per group in the order the groups first appear */
+  function groupedOptions(keep) {
+    const groups = [];
+    QUOTES.filter(keep || (() => true)).forEach(c => {
+      const name = c.group || 'More';
+      let g = groups.find(x => x.name === name);
+      if (!g) groups.push(g = { name: name, lists: [] });
+      g.lists.push(c);
+    });
+    return groups.map(g => '<optgroup label="' + esc(g.name) + '">' +
+      g.lists.map(c => '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>').join('') + '</optgroup>').join('');
+  }
   function fillQuoteControls() {
     const cs = $('#coll');
     if (!cs.options.length) {
-      cs.innerHTML = QUOTES.map(c => '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>').join('') + '<option value="custom">Your own text</option>';
+      cs.innerHTML = groupedOptions() + '<option value="custom">Your own text</option>';
     }
     cs.value = S.coll;
     const c = collection(), qs = $('#quote');
@@ -1229,8 +1316,7 @@
   function fillStudyControls() {
     const ss = $('#study-coll');
     if (!ss.options.length) {
-      ss.innerHTML = '<option value="everything">Every quote list</option>' +
-        QUOTES.map(c => '<option value="' + esc(c.id) + '">' + esc(c.name) + '</option>').join('');
+      ss.innerHTML = '<option value="everything">Every quote list</option>' + groupedOptions();
     }
     ss.value = S.studyColl;
     if (ss.value !== S.studyColl) { S.studyColl = 'everything'; ss.value = 'everything'; }
@@ -1385,7 +1471,7 @@
     $('#comp-text').addEventListener('input', e => { S.compText = e.target.value; clearTimeout(st); st = setTimeout(render, 350); });
     $('#comp-random').addEventListener('click', () => {
       const lists = QUOTES.filter(c => !c.flow && c.id !== 'pangrams'), c = lists[Math.floor(Math.random() * lists.length)], it = c.items[Math.floor(Math.random() * c.items.length)];
-      S.compText = it[0] + '\n\u2014 ' + it[1]; $('#comp-text').value = S.compText; render();
+      S.compText = it[0] + (it[1] ? '\n\u2014 ' + it[1] : ''); $('#comp-text').value = S.compText; render();
     });
     $('#comp-align').addEventListener('change', e => { S.compAlign = e.target.value; render(); });
     $('#comp-model').addEventListener('change', e => { S.compModel = e.target.value; render(); });
