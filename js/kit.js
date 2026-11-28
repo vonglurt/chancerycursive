@@ -1277,8 +1277,8 @@
 
   /* ---------------- PDF export and printing ---------------- */
   const PDF_LIBS = [
-    'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
-    'https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.3/dist/svg2pdf.umd.min.js'
+    'js/vendor/jspdf.umd.min.js',      // jsPDF 2.5.1, MIT, served from this site
+    'js/vendor/svg2pdf.umd.min.js'     // svg2pdf.js 2.2.3, MIT
   ];
   const loading = {};
   function loadScript(src) {
@@ -1549,7 +1549,7 @@
     } catch (e) {
       const code = e && e.code;
       if (code === 'declined') st.textContent = 'Download cancelled.';
-      else if (e && e.message === 'offline') st.textContent = 'The PDF tools could not load. Check your internet connection and try again.';
+      else if (e && e.message === 'offline') st.textContent = 'The PDF tools could not load. Reload the page and try again.';
       else if (code === 'rate_limited') st.textContent = 'A download is already waiting for your answer. Try again in a moment.';
       else if (code === 'unavailable' || code === 'not_granted' || code === 'host_unavailable' || code === 'capability_disabled' || code === 'capability_removed') {
         st.textContent = 'Saving files isn’t available in this view. Open the kit in a browser to save the PDF.';

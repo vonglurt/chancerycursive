@@ -14,7 +14,7 @@ Chancery Cursive is a font built from 14 numbered pen strokes: every letter is a
 | `ChanceryCursive-LaserWriter-download.ps` | the Type 1 font, set to stay in the printer | LaserWriters and any PostScript printer |
 | `ChanceryCursive-specimen.ps` | a one-page specimen that carries its own font | any PostScript printer, Ghostscript |
 
-Install one of the `.otf` or `.ttf`, not both.
+Install one of the `.otf` or `.ttf`, not both. To check a download is genuine, see [Verifying a download](../SECURITY.md#verifying-a-download).
 
 ## macOS (10.x to today)
 

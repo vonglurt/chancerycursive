@@ -9,7 +9,9 @@ The kit is one HTML page and three scripts, with no build step. Open `index.html
 | `js/letters.js` | The 14 strokes, every character's stroke recipe and pen paths, and sample words. Measured in nib widths. |
 | `js/quotes.js` | The quote and word lists. Add a list by copying one. |
 | `js/kit.js` | The renderer and the page layouts. A broad nib held at 45° is swept along each path. |
-| `index.html` | The dashboard, the settings screen and the styles. |
+| `index.html` | The dashboard, the settings screen and the styles. A Content Security Policy lets it load only this site's own files. |
+| `js/vendor/` | jsPDF 2.5.1 and svg2pdf.js 2.2.3 (MIT), for Save as PDF. |
+| `assets/ui-fonts/` | EB Garamond and IBM Plex Sans (SIL OFL 1.1), the interface fonts. |
 | `tools/font/` | Builds every font file in `fonts/` from `js/letters.js`. |
 | `tools/make-pdfs.sh` | Regenerates the ready-made PDFs in `print/` with headless Chrome. |
 

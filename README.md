@@ -43,4 +43,4 @@ Any pen: font size in pt = nib width in mm × 37.8 (1 pt = 0.3528 mm). [Full tab
 
 ## About
 
-Made by vonglurt while learning the hand, inspired by Ken Brown's Chancery Cursive video. [Edit or rebuild it](docs/DEVELOPING.md). [MIT License](LICENSE).
+Made by vonglurt while learning the hand, inspired by Ken Brown's Chancery Cursive video. [Edit or rebuild it](docs/DEVELOPING.md). Downloads are checksummed and signed: [verify them](SECURITY.md#verifying-a-download). [MIT License](LICENSE).
