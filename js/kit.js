@@ -1425,6 +1425,11 @@
   }
   function updateActions() {
     document.querySelectorAll('[data-print], #print').forEach(b => { b.hidden = framed; });
+    /* the one-click workbook buttons print here, and save the PDF where there is no print dialog */
+    document.querySelectorAll('[data-print-pen]').forEach(b => {
+      b.hidden = framed && !downloads;
+      b.querySelector('.lbl').textContent = (framed ? 'Save the PDF for a ' : 'Print for a ') + parseFloat(b.dataset.printPen).toFixed(1) + ' mm pen';
+    });
     document.querySelectorAll('[data-pdf], #save-pdf').forEach(b => { b.hidden = framed && !downloads; });
     /* in the Claude viewer there is no print dialog, so the workbook's PDF button becomes the main one */
     const wbPdf = $('[data-pdf="workbook"]'); if (wbPdf) wbPdf.classList.toggle('act-primary', framed);
@@ -1567,6 +1572,12 @@
     /* dashboard: each card previews, prints or saves its own sheets */
     document.querySelectorAll('[data-preview]').forEach(b => b.addEventListener('click', () => go(b.dataset.preview)));
     document.querySelectorAll('.more [data-view]').forEach(b => b.addEventListener('click', () => go(b.dataset.view)));
+    /* one click: set the pen, draw the full workbook, print it (or save it as a PDF in the Claude viewer) */
+    document.querySelectorAll('[data-print-pen]').forEach(b => b.addEventListener('click', () => {
+      S.pen = parseFloat(b.dataset.printPen); show('workbook'); render();
+      if (framed) savePdf(b, $('[data-status="workbook"]'));
+      else setTimeout(() => window.print(), 60);
+    }));
     document.querySelectorAll('[data-print]').forEach(b => b.addEventListener('click', () => {
       if (S.view !== b.dataset.print) { show(b.dataset.print); render(); }
       setTimeout(() => window.print(), 60);
