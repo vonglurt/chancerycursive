@@ -236,6 +236,7 @@
 
 <nav class="wrap ui more" aria-label="More sheets">
   <span class="label">More sheets</span>
+  <button type="button" data-view="alphabet">The alphabet</button>
   <button type="button" data-view="strokes">Basic strokes</button>
   <button type="button" data-view="order">Stroke order</button>
   <button type="button" data-view="words">Quotes</button>
@@ -297,6 +298,7 @@
           <select id="wb-n"><option value="1">1</option><option value="3">3</option><option value="5">5</option><option value="10">10</option></select></label>
         <button type="button" id="wb-reroll" class="ghost-btn">New random quotes</button>
         <fieldset class="checks"><legend class="label">Lessons to include</legend>
+          <label class="check"><input type="checkbox" id="wb-alphabet"> The alphabet, first</label>
           <label class="check"><input type="checkbox" id="wb-strokes"> Basic strokes</label>
           <label class="check"><input type="checkbox" id="wb-letters"> Letters</label>
           <label class="check"><input type="checkbox" id="wb-order"> Stroke order and joins</label>
@@ -330,7 +332,7 @@
           <select id="arrange"><option value="group">Grouped by first stroke</option><option value="alpha">A to Z</option></select></label>
         <label class="field"><span class="label">Then practice</span>
           <select id="combos"><option value="both">Letter pairs and words</option><option value="none">Nothing more</option></select></label>
-        <p class="note">Stroke order uses the letters picked in Review letters.</p>
+        <p class="note">Stroke order and the alphabet use the letters picked in Review letters.</p>
       </div>
     </fieldset>
   </div>

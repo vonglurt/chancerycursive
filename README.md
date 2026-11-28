@@ -8,7 +8,7 @@ A self-made Chancery italic course as printable practice sheets. The letters are
 
 The kit opens on a dashboard with three ways in:
 
-1. **Print the full workbook**: every lesson in order in one black & white printout, with page numbers. The contents page doubles as the kata plan: each lesson is a form to repeat until it is exact, with one line saying what to repeat and seven boxes to tick, one per session. It adds no pages. Print it, or save it as a PDF.
+1. **Print the full workbook**: every lesson in order in one black & white printout, with page numbers. It opens with the alphabet: capitals on page 1, small letters, numbers and symbols on page 2. The contents page doubles as the kata plan: each lesson is a form to repeat until it is exact, with one line saying what to repeat and seven boxes to tick, one per session. It adds no pages. Print it, or save it as a PDF.
 2. **Review letters**: pick the letters to work on (everything, a–z, A–Z, 0–9, symbols or your own pick), preview, print.
 3. **Write your own text**: type a quote, a name or a greeting. You get a trial area to trace, then a clean final area for the real piece, with marks only on the outer border to show where each line goes.
 
@@ -20,6 +20,7 @@ A few reminders while you work: breathe out as you pull each stroke down, hold t
 
 - **Ruled paper** (full lines, or marks on the outer border only) sized to your pen: small letters 5 nib widths, tall letters 9, descenders 4, and 1 nib between lines (14 nibs from line to line). A nib ladder in front of every line shows the 4 / 5 / 4 / 1 spacing. All guides are one 0.12 mm hairline and differ only in pattern: baseline and waist solid, ascender dashed, descender dotted, slant guides a very light dash.
 - **Basic strokes**: the 14 strokes on one chart, then a full sheet for each stroke: the stroke alone, then inside every letter that uses it, with its start dot and direction drawn at full size. Quick one-line drills are still there too.
+- **The alphabet**: every character once, the black model and then a light trace beside it, on the full row grid with no practice space. Capitals fill one page, small letters, numbers and symbols the next (at 2.0 mm; bigger pens run on evenly).
 - **Letter sheets** for every lowercase and capital letter, number and symbol: each one built up stroke by stroke right on the writing line (numbered start dots, arrows, stroke numbers), then the same build-up to trace, a line of letters to trace, then a line with only the start points (a numbered dot and a short arrow where each stroke begins) so you write the letter yourself at the right spacing, and a full line of sample words.
 - **Stroke order** tables for a–z, A–Z, 0–9 and symbols, or everything at once, grouped into families that start with the same stroke. Each step is captioned with the stroke's name, and combination practice follows: every letter pair within a group (aa ac ad ...), then words made from those letters.
 - **Words**: quote lists to trace and copy, filed by purpose:

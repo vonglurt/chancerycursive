@@ -46,8 +46,8 @@
     all: ['a–z, A–Z, 0–9 and symbols', 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,\'"!?:;-–—()/+=#%$'],
     custom: ['Custom', '']
   };
-  const VIEWS = ['paper', 'strokes', 'letters', 'order', 'words', 'study', 'compose', 'workbook'];
-  const VIEW_NAMES = { paper: 'Ruled paper', strokes: 'Basic strokes', letters: 'Review letters', order: 'Stroke order and joins', words: 'Quotes', study: 'Random quote', compose: 'Your own text', workbook: 'Full workbook' };
+  const VIEWS = ['paper', 'strokes', 'letters', 'alphabet', 'order', 'words', 'study', 'compose', 'workbook'];
+  const VIEW_NAMES = { paper: 'Ruled paper', strokes: 'Basic strokes', letters: 'Review letters', alphabet: 'The alphabet', order: 'Stroke order and joins', words: 'Quotes', study: 'Random quote', compose: 'Your own text', workbook: 'Full workbook' };
   const COMP_DEFAULT = 'Congratulations!\nYou have completed\nChancery Cursive.';
   const COMP_OLD_DEFAULT = 'Anyone can learn calligraphy.\n\u2014 Ken Brown';
   const S = {
@@ -57,7 +57,7 @@
     wscale: 1, track: 0, wordsp: 3.8, arrange: 'group', combos: 'both',
     paperGuides: 'full', compText: COMP_DEFAULT, compAlign: 'center', compModel: 'ghost',
     compGuides: 'edges', compEdge: 16, compCenter: true, compExtra: 0, compAppendix: false,
-    wbSet: 'all', defaultsV: 1, wbN: 3, wbPicks: '', wbStrokes: true, wbLetters: true, wbOrder: true, wbQuotes: true, wbCompose: true, wbPaper: true
+    wbSet: 'all', defaultsV: 1, wbN: 3, wbPicks: '', wbStrokes: true, wbLetters: true, wbOrder: true, wbQuotes: true, wbCompose: true, wbPaper: true, wbAlphabet: true
   };
   const DEFAULTS = JSON.parse(JSON.stringify(S));
 
@@ -1060,6 +1060,73 @@
     return out.join('');
   }
 
+  /* ---------------- the alphabet: every character once, the black model and then a light trace ----------------
+     Capitals get the first page, small letters, numbers and symbols the next. No practice space: the characters
+     are spread over every row of the grid, each group starting on a fresh row, each row's pairs set in even slots. */
+  function sheetsAlphabet(chars) {
+    const P = paper(), u = S.pen, x0 = M.l, x1 = P.w - M.r, lw = LADDER_W(u), geo = rowGeometry(u), room = geo.end - geo.x;
+    const inner = 1.6 * u; let minGap = 4 * u;
+    const names = { uc: 'Capitals', lc: 'Small letters', num: 'numbers', punct: 'symbols' };
+    const groups = ['uc', 'lc', 'num', 'punct'].map(k => ({ kind: k, chars: [...chars].filter(c => kindOf(c) === k && KIT.glyphs[c]) })).filter(g => g.chars.length);
+    if (!groups.length) return '';
+    const pairW = c => 2 * bounds(KIT.glyphs[c]).span * u + inner;
+    const fits = cs => cs.reduce((a, c) => a + pairW(c), 0) + minGap * (cs.length - 1) <= room;
+    const greedy = cs => { const rows = []; let cur = []; cs.forEach(c => { if (cur.length && !fits(cur.concat(c))) { rows.push(cur); cur = []; } cur.push(c); }); if (cur.length) rows.push(cur); return rows; };
+    /* the same characters over exactly r rows, as evenly as they go; the tight packing if an even split will not fit */
+    const balanced = (cs, r) => {
+      const out = []; let i = 0;
+      for (let k = 0; k < r; k++) { const n = Math.floor(cs.length / r) + (k < cs.length % r ? 1 : 0); out.push(cs.slice(i, i + n)); i += n; }
+      return out.every(fits) ? out.filter(row => row.length) : greedy(cs);
+    };
+    const yTop = M.t + HEAD_H + 1, perPage = Math.max(1, Math.floor((P.h - M.b - yTop + ZONE.gap * u) / (PITCH * u)));
+    /* capitals alone on the first page; everything else on the next. A page that will not fit tightens its spacing
+       first; if that is not enough it runs on, and its rows are spread evenly over the pages it needs. */
+    const queue = groups[0].kind === 'uc' && groups.length > 1 ? [[groups[0]], groups.slice(1)] : [groups];
+    const pages = [];
+    while (queue.length) {
+      const gs = queue.shift();
+      const gap = [4, 3, 2.2, 1.6].map(k => k * u).find(gp => { minGap = gp; return gs.reduce((a, g) => a + greedy(g.chars).length, 0) <= perPage; });
+      pages.push({ gs: gs, gap: gap === undefined ? 1.6 * u : gap });
+    }
+    const out = [];
+    pages.forEach(pg => {
+      const gs = pg.gs; minGap = pg.gap;
+      const need = gs.map(g => greedy(g.chars).length), total = need.reduce((a, b) => a + b, 0);
+      let rowsOf = need.slice();
+      const capacity = perPage * Math.ceil(total / perPage);   // fill every page it needs, so none ends with a lone row
+      if (total < capacity) {
+        /* hand the spare rows out in proportion, never more rows than a group has characters */
+        let spare = capacity - total;
+        while (spare > 0) {
+          let best = -1, score = -1;
+          gs.forEach((g, i) => { const sc = g.chars.length / rowsOf[i]; if (rowsOf[i] < g.chars.length && sc > score) { score = sc; best = i; } });
+          if (best < 0) break;
+          rowsOf[best]++; spare--;
+        }
+      }
+      const lines = [];
+      gs.forEach((g, i) => balanced(g.chars, rowsOf[i]).forEach(row => lines.push({ kind: g.kind, chars: row })));
+      let title = gs.map(g => names[g.kind]).join(', ').replace(/, ([^,]*)$/, ' and $1');
+      title = title[0].toUpperCase() + title.slice(1);
+      for (let start = 0, part = 0; start < lines.length; start += perPage, part++) {
+        const t = part ? title + ', continued' : title, sh = Sheet(t);
+        header(sh, t, 'One of each character: the black model, then a light trace. ' + specLine());
+        lines.slice(start, start + perPage).forEach((ln, r) => {
+          const top = yTop + r * PITCH * u, rl = ruling(x0 + lw, x1, top, u, { num: ln.kind === 'num' });
+          sh.add(rl.svg + ladder(x0, top, u));
+          const slot = room / ln.chars.length;
+          ln.chars.forEach((c, k) => {
+            const g = KIT.glyphs[c], b = bounds(g), w = pairW(c), left = geo.x + (k + 0.5) * slot - w / 2;
+            sh.glyph(c, g, left - b.min * u, rl.base, u, C.ink);
+            sh.glyph(c, g, left + b.span * u + inner - b.min * u, rl.base, u, C.ghost);
+          });
+        });
+        out.push(sh.html());
+      }
+    });
+    return out.join('');
+  }
+
   /* ---------------- full workbook: every lesson in order, a contents page, page numbers ---------------- */
   /* run a sheet builder with some settings swapped in, then put them back */
   function withState(over, fn) {
@@ -1103,7 +1170,9 @@
   function withFooter(sheetHtml, text) { return sheetHtml.replace(PAGE_TOKEN, esc(text)); }
   function sheetsWorkbook() {
     const sections = workbookSections().map(s => Object.assign(s, { pages: splitSheets(s.html) })).filter(s => s.pages.length);
-    let page = 2;
+    const wbChars = SETS[SETS[S.wbSet] && S.wbSet !== 'custom' ? S.wbSet : 'all'][1];
+    const alpha = S.wbAlphabet ? splitSheets(sheetsAlphabet(wbChars)) : [], contentsPage = alpha.length + 1;
+    let page = contentsPage + 1;
     sections.forEach((s, i) => { s.n = i + 1; s.start = page; page += s.pages.length; s.end = page - 1; });
     const total = page - 1, P = paper(), x0 = M.l, x1 = P.w - M.r, chars = Math.floor((x1 - x0) / 1.32);
     const sh = Sheet('Workbook contents');
@@ -1122,6 +1191,14 @@
     sh.add(txt(x0, y + 3, 'CONTENTS AND KATAS', 2.2, C.label, { weight: 600, ls: 0.3 }));
     sh.add(txt(x1, y + 3, total + ' pages', 2.2, C.label, { anchor: 'end' }));
     y += 6;
+    if (alpha.length) {
+      /* the reference pages at the front: listed, but not a lesson */
+      sh.add(line(x0, y, x1, y, C.hair, LW));
+      sh.add(txt(x0 + 9, y + 5.6, 'The alphabet', 4.0, C.ink, { font: F.disp, italic: true, weight: 500 }));
+      sh.add(txt(x0 + 42, y + 5.4, 'Every character once, in black and as a light trace. Keep it beside you as the model.', 2.4, C.label));
+      sh.add(txt(x1, y + 5.4, alpha.length === 1 ? 'page 1' : 'pages 1–' + alpha.length, 2.6, C.ink, { anchor: 'end', weight: 600 }));
+      y += 9;
+    }
     sections.forEach(s => {
       sh.add(line(x0, y, x1, y, C.hair, LW));
       sh.add('<rect x="' + r2(x0) + '" y="' + r2(y + 3) + '" width="5" height="5" fill="none" stroke="' + C.ink + '" stroke-width="0.2"/>');
@@ -1141,7 +1218,8 @@
     sh.add(line(x0, y, x1, y, C.hair, LW));
     sh.add(txt(x0, y + 5, 'Chancery Cursive Practice Kit · free and open source under the MIT License · vonglurt.github.io/chancerycursive', 2.1, C.faint));
     freehandFill(sh, y + 9);
-    const out = [withFooter(sh.html(), 'Contents · page 1 of ' + total)];
+    const out = alpha.map((pg, k) => withFooter(pg, 'The alphabet · page ' + (k + 1) + ' of ' + total));
+    out.push(withFooter(sh.html(), 'Contents · page ' + contentsPage + ' of ' + total));
     sections.forEach(s => s.pages.forEach((pg, k) => out.push(withFooter(pg, 'Lesson ' + s.n + ': ' + s.title + ' · page ' + (s.start + k) + ' of ' + total))));
     return out.join('');
   }
@@ -1188,6 +1266,7 @@
       if (/^\d+$/.test(S.strokesShow) && KIT.strokes[S.strokesShow]) return sheetStroke(+S.strokesShow);
       return sheetStrokeChart() + upTo(14).map(i => sheetStroke(i + 1)).join('');
     }
+    if (S.view === 'alphabet') return sheetsAlphabet(chars);
     if (S.view === 'order') return sheetsOrder(chars);
     if (S.view === 'words') return sheetsWords();
     if (S.view === 'study') return sheetsStudy();
@@ -1222,6 +1301,7 @@
     if (S.view === 'paper' && S.paperGuides === 'edges') bits.splice(1, 1, 'composition-paper');
     if (S.view === 'words') bits.push(collection() ? S.coll + (S.quote === 'all' ? '-all' : '-' + (parseInt(S.quote, 10) + 1)) : 'custom');
     if (S.view === 'study') bits.splice(1, 1, 'random-quote', (S.studyPick || '').replace(':', '-'));
+    if (S.view === 'alphabet') bits.push(S.set === 'custom' ? 'custom' : S.set === 'all' ? 'everything' : SETS[S.set][0].replace(/–/g, '-'));
     bits.push(S.pen.toFixed(1) + 'mm', P.fmt, S.orient);
     return bits.join('-').replace(/[^A-Za-z0-9.-]+/g, '') + '.pdf';
   }
@@ -1293,7 +1373,7 @@
     if (q.get('slant')) S.slant = parseFloat(q.get('slant'));
     ['paper', 'orient', 'set', 'custom', 'text', 'view', 'coll', 'quote', 'layout', 'ink', 'studyColl', 'strokesShow', 'arrange', 'combos', 'paperGuides', 'compText', 'compAlign', 'compModel', 'compGuides'].forEach(k => { if (q.get(k)) S[k] = q.get(k); });
     ['compEdge', 'compExtra'].forEach(k => { if (q.get(k) && !isNaN(parseFloat(q.get(k)))) S[k] = parseFloat(q.get(k)); });
-    ['compCenter', 'compAppendix', 'wbStrokes', 'wbLetters', 'wbOrder', 'wbQuotes', 'wbCompose', 'wbPaper'].forEach(k => { if (q.get(k)) S[k] = q.get(k) === '1'; });
+    ['compCenter', 'compAppendix', 'wbStrokes', 'wbLetters', 'wbOrder', 'wbQuotes', 'wbCompose', 'wbPaper', 'wbAlphabet'].forEach(k => { if (q.get(k)) S[k] = q.get(k) === '1'; });
     if (q.get('wbSet')) S.wbSet = q.get('wbSet');
     if (q.get('wbN')) S.wbN = Math.min(10, Math.max(1, parseInt(q.get('wbN'), 10) || 3));
     if (q.get('wbPicks')) S.wbPicks = q.get('wbPicks');
@@ -1400,7 +1480,7 @@
     $('#pen-custom').value = S.pen.toFixed(1);
     $('#paper').value = S.paper; $('#orient').value = S.orient; $('#ink').value = S.ink; $('#slant').value = String(S.slant);
     $('#wb-set').value = SETS[S.wbSet] ? S.wbSet : 'all'; $('#wb-n').value = String(S.wbN);
-    ['strokes', 'letters', 'order', 'quotes', 'compose', 'paper'].forEach(k => { $('#wb-' + k).checked = S['wb' + k[0].toUpperCase() + k.slice(1)]; });
+    ['strokes', 'letters', 'order', 'quotes', 'compose', 'paper', 'alphabet'].forEach(k => { $('#wb-' + k).checked = S['wb' + k[0].toUpperCase() + k.slice(1)]; });
     $('#comp-edge').value = String(S.compEdge); $('#comp-edge-out').textContent = S.compEdge + ' mm';
     $('#comp-center').checked = S.compCenter;
     $('#comp-align').value = S.compAlign; $('#comp-model').value = S.compModel; $('#comp-guides').value = S.compGuides;
@@ -1499,7 +1579,7 @@
       savePdf(b, $('[data-status="' + b.dataset.pdf + '"]') || $('#pdf-status'));
     }));
     /* picking letters shows them (stroke order keeps using the same letters) */
-    const lettersView = () => { if (S.view !== 'order') show('letters'); };
+    const lettersView = () => { if (S.view !== 'order' && S.view !== 'alphabet') show('letters'); };
     document.querySelectorAll('[data-set]').forEach(b => b.addEventListener('click', () => {
       S.set = b.dataset.set; lettersView(); render();
       if (S.set === 'custom') $('#custom').focus();
@@ -1530,7 +1610,7 @@
     $('#wb-set').addEventListener('change', e => { S.wbSet = e.target.value; render(); });
     $('#wb-n').addEventListener('change', e => { S.wbN = parseInt(e.target.value, 10) || 3; S.wbPicks = ''; render(); });
     $('#wb-reroll').addEventListener('click', () => { S.wbPicks = ''; render(); });
-    ['strokes', 'letters', 'order', 'quotes', 'compose', 'paper'].forEach(k => {
+    ['strokes', 'letters', 'order', 'quotes', 'compose', 'paper', 'alphabet'].forEach(k => {
       $('#wb-' + k).addEventListener('change', e => { S['wb' + k[0].toUpperCase() + k.slice(1)] = e.target.checked; render(); });
     });
     $('#comp-align').addEventListener('change', e => { S.compAlign = e.target.value; render(); });
