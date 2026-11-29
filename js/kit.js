@@ -44,6 +44,7 @@
     uc: ['A–Z', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'], num: ['0–9', '0123456789'],
     sym: ['symbols', '.,\'"!?:;-–—()/+=#%$'],
     all: ['a–z, A–Z, 0–9 and symbols', 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,\'"!?:;-–—()/+=#%$'],
+    ext: ['Extras: accents, Greek and more symbols', window.KIT.extras || ''],
     custom: ['Custom', '']
   };
   const VIEWS = ['paper', 'strokes', 'letters', 'alphabet', 'order', 'words', 'study', 'compose', 'workbook'];
@@ -71,14 +72,15 @@
     const p = PAPER[S.paper] || PAPER.letter, land = S.orient === 'landscape';
     return { w: land ? p.h : p.w, h: land ? p.w : p.h, name: p.name + (land ? ' landscape' : ' portrait'), fmt: p.fmt, land: land };
   }
-  const kindOf = ch => (/[a-z]/.test(ch) ? 'lc' : /[A-Z]/.test(ch) ? 'uc' : /[0-9]/.test(ch) ? 'num' : 'punct');
+  const kindOf = ch => (/\p{Ll}/u.test(ch) ? 'lc' : /\p{Lu}/u.test(ch) ? 'uc' : /[0-9]/.test(ch) ? 'num' : 'punct');
   const KIND = { lc: 'Lowercase', uc: 'Capital', num: 'Numeral', punct: 'Mark' };
   /* plain the text so every character has a glyph: curly quotes, accents, ellipses, ampersands */
+  /* text to letter: a character the kit can write stays as it is (é, ñ, Ω, &); anything else falls back to the
+     nearest letters it has (ß to ss, an accent it lacks dropped) */
+  const FALLBACK = { 'æ': 'ae', 'Æ': 'Ae', 'œ': 'oe', 'Œ': 'Oe', 'ß': 'ss', '&': 'and', '‘': "'", '’': "'", 'ʼ': "'", '′': "'", '“': '"', '”': '"', '″': '"', '…': '...' };
   function normalize(s) {
-    return String(s || '').replace(/æ/g, 'ae').replace(/Æ/g, 'Ae').replace(/œ/g, 'oe').replace(/ø/g, 'o').replace(/Ø/g, 'O').replace(/ß/g, 'ss')
-      .normalize('NFD').replace(/[̀-ͯ]/g, '')
-      .replace(/[‘’ʼ′]/g, "'").replace(/[“”″]/g, '"')
-      .replace(/…/g, '...').replace(/&/g, 'and').replace(/\s+/g, ' ').trim();
+    const t = String(s || '').normalize('NFC').replace(/\s+/g, ' ').trim();
+    return [...t].map(ch => (ch === ' ' || KIT.glyphs[ch]) ? ch : FALLBACK[ch] || ch.normalize('NFD').replace(/[\u0300-\u036f]/g, '')).join('');
   }
 
   function txt(x, y, s, size, color, o) {
@@ -589,7 +591,7 @@
 
   function usedIn(n) {
     const out = { lc: [], uc: [], num: [], punct: [] };
-    Object.keys(KIT.glyphs).forEach(ch => { if (KIT.glyphs[ch].s.some(st => st[0] === n)) out[kindOf(ch)].push(ch); });
+    Object.keys(KIT.glyphs).forEach(ch => { if (SETS.all[1].includes(ch) && KIT.glyphs[ch].s.some(st => st[0] === n)) out[kindOf(ch)].push(ch); });   // the core set; extras have their own sheets
     return out;
   }
   function sheetStrokeChart() {
@@ -1319,14 +1321,14 @@
   }
   function pdfName() {
     const P = paper(), bits = ['chancery', S.view];
-    if (S.view === 'letters' || S.view === 'order') bits.push(S.set === 'custom' ? 'custom' : S.set === 'all' ? 'everything' : SETS[S.set][0].replace(/–/g, '-'));
+    if (S.view === 'letters' || S.view === 'order') bits.push(S.set === 'custom' ? 'custom' : S.set === 'all' ? 'everything' : S.set === 'ext' ? 'extras' : SETS[S.set][0].replace(/–/g, '-'));
     if (S.view === 'order') bits.push(S.arrange === 'group' ? 'grouped' : 'a-z-order');
     if (S.view === 'compose') bits.splice(1, 1, 'composition');
     if (S.view === 'workbook') bits.splice(1, 1, 'workbook', (SETS[S.wbSet] ? SETS[S.wbSet][0] : 'a-z').replace(/–/g, '-').replace(/[, ]+/g, '-'));
     if (S.view === 'paper' && S.paperGuides === 'edges') bits.splice(1, 1, 'composition-paper');
     if (S.view === 'words') bits.push(collection() ? S.coll + (S.quote === 'all' ? '-all' : '-' + (parseInt(S.quote, 10) + 1)) : 'custom');
     if (S.view === 'study') bits.splice(1, 1, 'random-quote', (S.studyPick || '').replace(':', '-'));
-    if (S.view === 'alphabet') bits.push(S.set === 'custom' ? 'custom' : S.set === 'all' ? 'everything' : SETS[S.set][0].replace(/–/g, '-'));
+    if (S.view === 'alphabet') bits.push(S.set === 'custom' ? 'custom' : S.set === 'all' ? 'everything' : S.set === 'ext' ? 'extras' : SETS[S.set][0].replace(/–/g, '-'));
     bits.push(S.pen.toFixed(1) + 'mm', P.fmt, S.orient);
     return bits.join('-').replace(/[^A-Za-z0-9.-]+/g, '') + '.pdf';
   }

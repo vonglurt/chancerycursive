@@ -14,6 +14,8 @@ J=(
  composition-paper-2.0mm-landscape "view=paper&paperGuides=edges&orient=landscape"
  composition-paper-2.0mm-portrait "view=paper&paperGuides=edges"
  alphabet-everything-2.0mm-portrait "view=alphabet&set=all"
+ alphabet-extras-2.0mm-portrait "view=alphabet&set=ext"
+ letters-extras-2.0mm "view=letters&set=ext"
  alphabet-everything-2.0mm-landscape "view=alphabet&set=all&orient=landscape"
  letters-a-f-2.0mm "view=letters&set=af"
  letters-a-f-3.0mm "view=letters&set=af&pen=3"

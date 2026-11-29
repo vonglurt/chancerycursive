@@ -31,7 +31,7 @@ More: [what each sheet does](docs/WORKSHEETS.md) · [printing and sizes](docs/PR
 
 ## The font
 
-Three families, each **Regular** (upright) and **Italic** (7° slant): **Chancery Cursive**, **Chancery Cursive Outline** and **Chancery Cursive Split Nib**. OpenType, TrueType, web fonts, a classic Mac OS suitcase (System 7 to 9) and PostScript Type 1 for LaserWriters. **[Download](https://github.com/vonglurt/chancerycursive/releases/tag/v1.4.0)** · [Install on Mac, Windows, Linux and more](fonts/INSTALL.md) · License: [MIT or SIL OFL 1.1](fonts/LICENSE.md), your choice
+Three families, each **Regular** (upright) and **Italic** (7° slant): **Chancery Cursive**, **Chancery Cursive Outline** and **Chancery Cursive Split Nib**. 193 characters: all of printable ASCII, accented Latin letters (à é î õ ü ñ ç ø and their capitals) and Greek (α β γ δ ε θ λ μ π σ τ φ ω, Γ Δ Θ Λ Π Σ Φ Ω), every one built from the same 14 strokes. OpenType, TrueType, web fonts, a classic Mac OS suitcase (System 7 to 9) and PostScript Type 1 for LaserWriters. **[Download](https://github.com/vonglurt/chancerycursive/releases/tag/v1.4.0)** · [Install on Mac, Windows, Linux and more](fonts/INSTALL.md) · License: [MIT or SIL OFL 1.1](fonts/LICENSE.md), your choice
 
 ![Chancery Cursive, Chancery Cursive Outline and Chancery Cursive Split Nib, each in Regular and Italic.](docs/images/font-families.png)
 

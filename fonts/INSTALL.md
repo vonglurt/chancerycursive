@@ -8,6 +8,8 @@ It comes in three families, each in two styles, **Regular** (upright) and **Ital
 - **Chancery Cursive Outline**: the same letters as an outline, white inside.
 - **Chancery Cursive Split Nib**: each broad stroke split into two fine lines, the way a split nib writes; hairlines stay single.
 
+Every font has 193 characters: all of printable ASCII, accented Latin letters (à á â ã ä å ç è é ê ë ì í î ï ñ ò ó ô õ ö ø ù ú û ü ý ÿ and their capitals) and Greek (α β γ δ ε θ λ μ π σ τ φ ω, Γ Δ Θ Λ Π Σ Φ Ω, and the letters Greek shares with Latin). Practise them on the kit's **Extras** sheets.
+
 Install the ones you want; apps switch between Regular and Italic with their italic button.
 
 Each font comes as `<Family>-Regular.*` and `<Family>-Italic.*`, where `<Family>` is `ChanceryCursive`, `ChanceryCursiveOutline` or `ChanceryCursiveSplitNib`:

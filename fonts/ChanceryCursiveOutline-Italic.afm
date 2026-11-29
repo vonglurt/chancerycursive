@@ -6,7 +6,7 @@ FamilyName Chancery Cursive Outline
 Weight Regular
 ItalicAngle -7.0
 IsFixedPitch false
-FontBBox -192 -325 701 702
+FontBBox -192 -325 701 872
 UnderlinePosition -150
 UnderlineThickness 50
 Version 1.400
@@ -16,15 +16,17 @@ CapHeight 675
 XHeight 375
 Ascender 675
 Descender -300
-StartCharMetrics 82
+StartCharMetrics 192
 C 33 ; WX 150 ; N exclam ; B -14 -21 206 700 ;
 C 34 ; WX 202 ; N quotedbl ; B 35 467 284 696 ;
 C 35 ; WX 330 ; N numbersign ; B -22 -25 377 550 ;
 C 36 ; WX 330 ; N dollar ; B -26 -111 354 621 ;
 C 37 ; WX 360 ; N percent ; B -3 -25 390 550 ;
+C 38 ; WX 405 ; N ampersand ; B -8 -24 430 557 ;
 C 39 ; WX 120 ; N quotesingle ; B 35 467 202 696 ;
 C 40 ; WX 210 ; N parenleft ; B -5 -276 303 700 ;
 C 41 ; WX 210 ; N parenright ; B -49 -276 233 700 ;
+C 42 ; WX 300 ; N asterisk ; B 65 309 347 606 ;
 C 43 ; WX 285 ; N plus ; B -4 32 315 358 ;
 C 44 ; WX 120 ; N comma ; B -66 -141 115 111 ;
 C 45 ; WX 202 ; N hyphen ; B -5 137 224 242 ;
@@ -42,8 +44,11 @@ C 56 ; WX 338 ; N eight ; B -6 -25 362 550 ;
 C 57 ; WX 345 ; N nine ; B -22 -30 386 549 ;
 C 58 ; WX 120 ; N colon ; B -18 -21 141 381 ;
 C 59 ; WX 120 ; N semicolon ; B -66 -141 148 381 ;
+C 60 ; WX 285 ; N less ; B 10 -21 333 396 ;
 C 61 ; WX 285 ; N equal ; B -12 84 322 306 ;
+C 62 ; WX 285 ; N greater ; B -2 -21 321 396 ;
 C 63 ; WX 292 ; N question ; B 46 -21 360 698 ;
+C 64 ; WX 480 ; N at ; B 13 -54 527 542 ;
 C 65 ; WX 548 ; N A ; B -18 -25 577 700 ;
 C 66 ; WX 435 ; N B ; B -25 -25 428 700 ;
 C 67 ; WX 442 ; N C ; B 7 -24 496 702 ;
@@ -70,6 +75,12 @@ C 87 ; WX 622 ; N W ; B 25 -25 701 700 ;
 C 88 ; WX 450 ; N X ; B -18 -25 506 700 ;
 C 89 ; WX 450 ; N Y ; B 25 -25 536 700 ;
 C 90 ; WX 465 ; N Z ; B -18 -25 506 700 ;
+C 91 ; WX 210 ; N bracketleft ; B -4 -276 303 700 ;
+C 92 ; WX 270 ; N backslash ; B 51 -126 282 700 ;
+C 93 ; WX 210 ; N bracketright ; B -48 -276 258 700 ;
+C 94 ; WX 300 ; N asciicircum ; B 59 414 355 651 ;
+C 95 ; WX 300 ; N underscore ; B -60 -126 342 -24 ;
+C 96 ; WX 150 ; N grave ; B 51 500 220 696 ;
 C 97 ; WX 398 ; N a ; B -1 -25 416 401 ;
 C 98 ; WX 338 ; N b ; B -3 -25 341 700 ;
 C 99 ; WX 308 ; N c ; B -2 -24 346 402 ;
@@ -96,8 +107,107 @@ C 119 ; WX 480 ; N w ; B -20 -25 506 400 ;
 C 120 ; WX 322 ; N x ; B -25 -25 326 400 ;
 C 121 ; WX 345 ; N y ; B -52 -324 345 400 ;
 C 122 ; WX 322 ; N z ; B -25 -25 326 400 ;
+C 123 ; WX 210 ; N braceleft ; B -3 -276 310 696 ;
+C 124 ; WX 150 ; N bar ; B -4 -283 201 666 ;
+C 125 ; WX 210 ; N braceright ; B -49 -276 264 696 ;
+C 126 ; WX 285 ; N asciitilde ; B -1 174 348 336 ;
 C 160 ; WX 285 ; N space ; B 0 0 0 0 ;
 C 177 ; WX 300 ; N endash ; B -5 137 329 242 ;
+C 181 ; WX 398 ; N mu ; B -47 -325 420 400 ;
+C 192 ; WX 548 ; N Agrave ; B -18 -25 577 872 ;
+C 193 ; WX 548 ; N Aacute ; B -18 -25 577 850 ;
+C 194 ; WX 548 ; N Acircumflex ; B -18 -25 577 850 ;
+C 195 ; WX 548 ; N Atilde ; B -18 -25 577 838 ;
+C 196 ; WX 548 ; N Adieresis ; B -18 -25 577 823 ;
+C 197 ; WX 548 ; N Aring ; B -18 -25 577 857 ;
+C 199 ; WX 442 ; N Ccedilla ; B 6 -145 496 703 ;
+C 200 ; WX 405 ; N Egrave ; B -25 -25 465 872 ;
+C 201 ; WX 405 ; N Eacute ; B -25 -25 465 850 ;
+C 202 ; WX 405 ; N Ecircumflex ; B -25 -25 465 850 ;
+C 203 ; WX 405 ; N Edieresis ; B -25 -25 465 823 ;
+C 204 ; WX 218 ; N Igrave ; B -55 -25 288 872 ;
+C 205 ; WX 218 ; N Iacute ; B -55 -25 288 850 ;
+C 206 ; WX 218 ; N Icircumflex ; B -55 -25 288 850 ;
+C 207 ; WX 218 ; N Idieresis ; B -55 -25 288 823 ;
 C 208 ; WX 435 ; N emdash ; B -5 137 464 242 ;
+C 209 ; WX 450 ; N Ntilde ; B 12 -25 491 838 ;
+C 210 ; WX 472 ; N Ograve ; B 8 -25 508 872 ;
+C 211 ; WX 472 ; N Oacute ; B 8 -25 508 850 ;
+C 212 ; WX 472 ; N Ocircumflex ; B 8 -25 507 850 ;
+C 213 ; WX 472 ; N Otilde ; B 8 -25 507 838 ;
+C 214 ; WX 472 ; N Odieresis ; B 8 -25 508 823 ;
+C 216 ; WX 472 ; N Oslash ; B -38 -66 554 726 ;
+C 217 ; WX 502 ; N Ugrave ; B 26 -25 536 872 ;
+C 218 ; WX 502 ; N Uacute ; B 26 -25 536 850 ;
+C 219 ; WX 502 ; N Ucircumflex ; B 26 -25 536 850 ;
+C 220 ; WX 502 ; N Udieresis ; B 26 -25 536 823 ;
+C 221 ; WX 450 ; N Yacute ; B 25 -25 536 850 ;
+C 224 ; WX 398 ; N agrave ; B -1 -25 416 580 ;
+C 225 ; WX 398 ; N aacute ; B -1 -25 416 557 ;
+C 226 ; WX 398 ; N acircumflex ; B -1 -25 416 557 ;
+C 227 ; WX 398 ; N atilde ; B -1 -25 416 546 ;
+C 228 ; WX 398 ; N adieresis ; B -1 -25 416 531 ;
+C 229 ; WX 398 ; N aring ; B -1 -25 416 565 ;
+C 231 ; WX 308 ; N ccedilla ; B -1 -145 346 402 ;
+C 232 ; WX 308 ; N egrave ; B -2 -25 326 580 ;
+C 233 ; WX 308 ; N eacute ; B -1 -25 326 557 ;
+C 234 ; WX 308 ; N ecircumflex ; B -2 -25 326 557 ;
+C 235 ; WX 308 ; N edieresis ; B -1 -25 326 531 ;
+C 236 ; WX 188 ; N igrave ; B 0 -25 210 580 ;
+C 237 ; WX 188 ; N iacute ; B 0 -25 210 557 ;
+C 238 ; WX 188 ; N icircumflex ; B -12 -25 210 557 ;
+C 239 ; WX 188 ; N idieresis ; B -7 -25 210 531 ;
+C 241 ; WX 398 ; N ntilde ; B -20 -25 420 546 ;
+C 242 ; WX 322 ; N ograve ; B 0 -25 329 580 ;
+C 243 ; WX 322 ; N oacute ; B 0 -24 329 557 ;
+C 244 ; WX 322 ; N ocircumflex ; B 0 -25 329 557 ;
+C 245 ; WX 322 ; N otilde ; B 0 -24 329 546 ;
+C 246 ; WX 322 ; N odieresis ; B 0 -24 329 531 ;
+C 248 ; WX 322 ; N oslash ; B -30 -66 359 426 ;
+C 249 ; WX 398 ; N ugrave ; B -20 -25 420 580 ;
+C 250 ; WX 398 ; N uacute ; B -20 -25 420 557 ;
+C 251 ; WX 398 ; N ucircumflex ; B -20 -25 420 557 ;
+C 252 ; WX 398 ; N udieresis ; B -20 -25 420 531 ;
+C 253 ; WX 345 ; N yacute ; B -52 -324 345 557 ;
+C 255 ; WX 345 ; N ydieresis ; B -52 -324 345 531 ;
+C -1 ; WX 390 ; N alpha ; B -1 -25 427 400 ;
+C -1 ; WX 345 ; N beta ; B -34 -283 365 697 ;
+C -1 ; WX 315 ; N gamma ; B -20 -298 341 400 ;
+C -1 ; WX 322 ; N delta ; B 0 -25 374 692 ;
+C -1 ; WX 270 ; N epsilon ; B -8 -25 309 398 ;
+C -1 ; WX 300 ; N theta ; B 13 -24 363 699 ;
+C -1 ; WX 360 ; N lambda ; B -18 -25 393 696 ;
+C -1 ; WX 398 ; N uni03BC ; B -47 -325 420 400 ;
+C -1 ; WX 405 ; N pi ; B 7 -25 461 405 ;
+C -1 ; WX 345 ; N sigma ; B 0 -25 424 400 ;
+C -1 ; WX 300 ; N tau ; B 7 -25 379 400 ;
+C -1 ; WX 360 ; N phi ; B 0 -283 406 666 ;
+C -1 ; WX 465 ; N omega ; B -3 -25 510 400 ;
+C -1 ; WX 375 ; N Gamma ; B 12 -25 464 700 ;
+C -1 ; WX 495 ; N uni0394 ; B -25 -22 520 700 ;
+C -1 ; WX 472 ; N Theta ; B 8 -25 507 700 ;
+C -1 ; WX 525 ; N Lambda ; B -18 -25 577 700 ;
+C -1 ; WX 480 ; N Pi ; B 42 -25 581 700 ;
+C -1 ; WX 420 ; N Sigma ; B -17 -22 525 700 ;
+C -1 ; WX 495 ; N Phi ; B 19 -25 559 700 ;
+C -1 ; WX 495 ; N uni03A9 ; B 5 -22 557 699 ;
+C -1 ; WX 188 ; N dotlessi ; B 0 -25 210 400 ;
+C -1 ; WX 548 ; N Alpha ; B -18 -25 577 700 ;
+C -1 ; WX 435 ; N Beta ; B -25 -25 428 700 ;
+C -1 ; WX 405 ; N Epsilon ; B -25 -25 465 700 ;
+C -1 ; WX 465 ; N Zeta ; B -18 -25 506 700 ;
+C -1 ; WX 450 ; N Eta ; B 12 -25 491 700 ;
+C -1 ; WX 218 ; N Iota ; B -55 -25 288 700 ;
+C -1 ; WX 480 ; N Kappa ; B 12 -25 517 700 ;
+C -1 ; WX 525 ; N Mu ; B -3 -25 551 700 ;
+C -1 ; WX 450 ; N Nu ; B 12 -25 491 700 ;
+C -1 ; WX 472 ; N Omicron ; B 8 -25 507 700 ;
+C -1 ; WX 412 ; N Rho ; B 12 -25 457 700 ;
+C -1 ; WX 420 ; N Tau ; B 28 -25 521 700 ;
+C -1 ; WX 450 ; N Upsilon ; B 25 -25 536 700 ;
+C -1 ; WX 450 ; N Chi ; B -18 -25 506 700 ;
+C -1 ; WX 322 ; N omicron ; B 0 -24 329 397 ;
+C -1 ; WX 188 ; N iota ; B 0 -25 210 400 ;
+C -1 ; WX 315 ; N nu ; B -20 -25 337 400 ;
 EndCharMetrics
 EndFontMetrics
