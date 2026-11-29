@@ -8,7 +8,14 @@ It comes in three families, each in two styles, **Regular** (upright) and **Ital
 - **Chancery Cursive Outline**: the same letters as an outline, white inside.
 - **Chancery Cursive Split Nib**: each broad stroke split into two fine lines, the way a split nib writes; hairlines stay single.
 
-Every font has 193 characters: all of printable ASCII, accented Latin letters (à á â ã ä å ç è é ê ë ì í î ï ñ ò ó ô õ ö ø ù ú û ü ý ÿ and their capitals) and Greek (α β γ δ ε θ λ μ π σ τ φ ω, Γ Δ Θ Λ Π Σ Φ Ω, and the letters Greek shares with Latin). Practise them on the kit's **Extras** sheets.
+Every font has 299 characters:
+
+- **Latin:** all of printable ASCII; accented letters (à á â ã ä å ç è é ê ë ì í î ï ñ ò ó ô õ ö ø ù ú û ü ý ÿ č š ž and their capitals); and Æ æ Œ œ ß Ð ð Þ þ Ł ł.
+- **Greek:** the full alphabet, capitals and small letters, with final ς and the accented small letters ά έ ή ί ό ύ ώ ϊ ϋ.
+- **Cyrillic:** the full Russian alphabet, Ё and Й included. The small letters take the italic forms a Western hand writes, so и, п and т look like u, n and m.
+- **Ligatures:** ff fi fl ffi ffl. Apps that turn on standard ligatures (most word processors and browsers) join them as you type.
+
+Practice them on the kit's **Extended alphabet** sheets.
 
 Install the ones you want; apps switch between Regular and Italic with their italic button.
 

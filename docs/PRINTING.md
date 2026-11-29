@@ -35,11 +35,12 @@ Any other pen: **font size in pt = nib width in mm × 37.8**. One point is 0.352
 | PDF | Pages |
 | --- | --- |
 | [Sample: the font and one worksheet](sample-2.0mm-letter.pdf) | 2 |
-| [The alphabet, landscape](https://github.com/vonglurt/chancerycursive/releases/download/v1.0.0/chancery-cursive-v1.0.0-alphabet-2.0mm-landscape.pdf) · [portrait](https://github.com/vonglurt/chancerycursive/releases/download/v1.0.0/chancery-cursive-v1.0.0-alphabet-2.0mm-portrait.pdf) | 2 |
-| [Full workbook, landscape](https://github.com/vonglurt/chancerycursive/releases/download/v1.0.0/chancery-cursive-v1.0.0-workbook-2.0mm-landscape.pdf) · [portrait](https://github.com/vonglurt/chancerycursive/releases/download/v1.0.0/chancery-cursive-v1.0.0-workbook-2.0mm-portrait.pdf) | 154 / 149 |
+| [The alphabet, portrait](https://github.com/vonglurt/chancerycursive/releases/download/v1.5.0/chancery-cursive-v1.5.0-alphabet-2.0mm-portrait.pdf) · [landscape](https://github.com/vonglurt/chancerycursive/releases/download/v1.5.0/chancery-cursive-v1.5.0-alphabet-2.0mm-landscape.pdf) | 3 |
+| [The extended alphabet, portrait](https://github.com/vonglurt/chancerycursive/releases/download/v1.5.0/chancery-cursive-v1.5.0-extended-alphabet-2.0mm-portrait.pdf) · [landscape](https://github.com/vonglurt/chancerycursive/releases/download/v1.5.0/chancery-cursive-v1.5.0-extended-alphabet-2.0mm-landscape.pdf) · [3.0 mm pen](https://github.com/vonglurt/chancerycursive/releases/download/v1.5.0/chancery-cursive-v1.5.0-extended-alphabet-3.0mm-portrait.pdf) | 9 / 8 / 16 |
+| [Full workbook, portrait](https://github.com/vonglurt/chancerycursive/releases/download/v1.5.0/chancery-cursive-v1.5.0-workbook-2.0mm-portrait.pdf) · [landscape](https://github.com/vonglurt/chancerycursive/releases/download/v1.5.0/chancery-cursive-v1.5.0-workbook-2.0mm-landscape.pdf) | 159 / 163 |
 | [More in `print/`](../print/): ruled paper, letters, stroke order, quotes | |
 
-All are for a 2.0 mm pen on US Letter. For other pens or A4, make them in [the kit](https://vonglurt.github.io/chancerycursive/).
+All are on US Letter, for a 2.0 mm pen unless marked. For other pens or A4, make them in [the kit](https://vonglurt.github.io/chancerycursive/).
 
 The print-size image [`images/font-sample.png`](images/font-sample.png) is 300 dpi: printed at 100% it is 279.4 mm wide, the font at 2.0 mm pen size.
 

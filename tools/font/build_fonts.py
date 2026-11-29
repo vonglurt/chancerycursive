@@ -39,7 +39,7 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 from fontTools.ttLib.tables._c_m_a_p import CmapSubtable
 
-VERSION = '1.400'
+VERSION = '1.500'
 # three families, each in two styles. look: how the nib's track is drawn
 FAMILIES = [('Chancery Cursive', 'ChanceryCursive', 'solid'),
             ('Chancery Cursive Outline', 'ChanceryCursiveOutline', 'outline'),
@@ -82,14 +82,20 @@ def use_style(family, name, slant):
     STYLE, PSNAME, SLANT = name, prefix + '-' + name, slant
 
 
+LIGATURES = {'\ufb00': 'ff', '\ufb01': 'fi', '\ufb02': 'fl', '\ufb03': 'ffi', '\ufb04': 'ffl'}
+
+
 def glyph_name(ch):
     if ch in '0123456789':
         return DIGITS[int(ch)]
     if ch in NAMES:
         return NAMES[ch]
+    if ch in LIGATURES:                                       # the standard names, so apps can find them
+        return LIGATURES[ch]
     if ('a' <= ch <= 'z') or ('A' <= ch <= 'Z'):
         return ch
-    return agl.UV2AGL.get(ord(ch), 'uni%04X' % ord(ch))      # standard names: eacute, Omega, ampersand ...
+    name = agl.UV2AGL.get(ord(ch))                            # standard names: eacute, Omega, ampersand ...
+    return name if name and not name.startswith('afii') else 'uni%04X' % ord(ch)
 
 
 # ---------------------------------------------------------------- geometry
@@ -278,6 +284,12 @@ def collect(data):
     order += sorted([n for n, v in glyphs.items() if v['ch'].isupper()]) + sorted([n for n, v in glyphs.items() if v['ch'].islower()])
     order += [DIGITS[i] for i in range(10) if DIGITS[i] in glyphs]
     order += [n for n in glyphs if n not in order]
+    def mac(n):                    # a classic Mac cmap holds glyph numbers in one byte, so its letters go first
+        try:
+            glyphs[n]['ch'].encode('mac_roman'); return 0
+        except (KeyError, UnicodeEncodeError):
+            return 0 if n == '.notdef' else 1
+    order.sort(key=mac)            # a stable sort: the order within each part is kept
     cmap = {ord(' '): 'space', 0xA0: 'space'}
     for n, v in glyphs.items():
         cmap[ord(v['ch'])] = n
@@ -368,6 +380,10 @@ def build_sfnt(glyphs, order, cmap, ttf, mac_cmap=True):
                 usDefaultChar=0, usBreakChar=32)
     fb.setupPost(italicAngle=-SLANT if italic else 0, underlinePosition=-150, underlineThickness=50, keepGlyphNames=True)
     font = fb.font
+    liga = [(n, parts) for n, parts in (('ffi', 'f f i'), ('ffl', 'f f l'), ('ff', 'f f'), ('fi', 'f i'), ('fl', 'f l')) if n in order]
+    if liga:   # the f ligatures replace f+f, f+i, f+l as you type, wherever an app turns on standard ligatures
+        fb.addOpenTypeFeatures('languagesystem DFLT dflt;\nlanguagesystem latn dflt;\nfeature liga {\n' +
+                               ''.join('  sub %s by %s;\n' % (parts, n) for n, parts in liga) + '} liga;\n')
     font['head'].fontRevision = float(VERSION)
     font['head'].macStyle = 0x02 if italic else 0
     if mac_cmap:
@@ -405,7 +421,7 @@ def build_type1(glyphs, order, cmap):
     for cp, name in cmap.items():
         if cp < 256 and name in shapes and cp not in codes:
             codes[cp] = name
-    codes[0xB1], codes[0xD0] = 'endash', 'emdash'          # where StandardEncoding keeps them
+    codes[0x96], codes[0x97] = 'endash', 'emdash'          # where Windows-1252 keeps them, clear of the Latin-1 letters
     enc_lines = '/Encoding 256 array\n0 1 255 {1 index exch /.notdef put} for\n'
     enc_lines += ''.join('dup %d /%s put\n' % (c, n) for c, n in sorted(codes.items()) if n in shapes)
     enc_lines += 'readonly def\n'
@@ -488,15 +504,17 @@ def build_specimen(fonts):
         for ps, family, style, _ in [f for f in fonts if f[1] == fam]:
             for text, size in ((family + ' ' + style, 30), ('ABCDEFGHIJKLMNOPQRSTUVWXYZ', 19), ('abcdefghijklmnopqrstuvwxyz', 19),
                                ('0123456789  .,\'"!?:;-\u2013\u2014()/+=#%$  &@*^~`_|\\[]{}<>', 19),
-                               ('\u00e0\u00e1\u00e2\u00e3\u00e4\u00e5\u00e7\u00e8\u00e9\u00ea\u00eb\u00ec\u00ed\u00ee\u00ef\u00f1\u00f2\u00f3\u00f4\u00f5\u00f6\u00f8\u00f9\u00fa\u00fb\u00fc\u00fd\u00ff  \u00c0\u00c9\u00d1\u00d6\u00dc\u00c7\u00d8', 19),
-                               ('GREEK', 19), ('The quick brown fox jumps over the lazy dog.', 16)):
-                if text == 'GREEK':        # beyond the 256 codes of a Type 1 encoding, so shown by glyph name
-                    greek = '\u0393\u0394\u0398\u039b\u03a0\u03a3\u03a6\u03a9 \u03b1\u03b2\u03b3\u03b4\u03b5\u03b8\u03bb\u03bc\u03c0\u03c3\u03c4\u03c6\u03c9'
-                    shows = ' '.join('( ) show' if c == ' ' else '/%s glyphshow' % glyph_name(c) for c in greek)
+                               ('àáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿß  ÀÆÉÐÑÖØÞÜ', 19),
+                               ('GREEK', 19), ('CYRILLIC', 19), ('CYRILLIC2', 19), ('The quick brown fox jumps over the lazy dog.', 16)):
+                if text in ('GREEK', 'CYRILLIC', 'CYRILLIC2'):   # beyond the 256 codes of a Type 1 encoding, so shown by glyph name
+                    line = {'GREEK': 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ αβγδεζηθικλμνξοπρσςτυφχψω',
+                            'CYRILLIC': 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ',
+                            'CYRILLIC2': 'абвгдеёжзийклмнопрстуфхцчшщъыьэюя  ﬀ ﬁ ﬂ ﬃ ﬄ'}[text]
+                    shows = ' '.join('( ) show' if c == ' ' else '/%s glyphshow' % glyph_name(c) for c in line)
                     out.append('%d /%s F 54 %d moveto %s' % (size, ps, y, shows))
                 else:
                     esc = ps_string(text.replace('\u2013', '\x00').replace('\u2014', '\x01'))
-                    esc = esc.replace('\x00', '\\261').replace('\x01', '\\320')
+                    esc = esc.replace('\x00', '\\226').replace('\x01', '\\227')
                     esc = ''.join('\\%03o' % ord(c) if ord(c) > 126 else c for c in esc)
                     out.append('%d /%s F 54 %d moveto %s show' % (size, ps, y, esc))
                 y -= int(size * 1.45) + 5

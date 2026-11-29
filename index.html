@@ -97,7 +97,7 @@
   .dash { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
   .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
   .card.is-active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-  .card-main { grid-column: 1 / -1; }
+  .card-main, .card-full { grid-column: 1 / -1; }
   .card h2 { margin: 0; font: italic 500 24px/1.2 var(--font-display); }
   .card-main h2 { font-size: 30px; }
   .card p { margin: 0; max-width: 64ch; }
@@ -177,7 +177,7 @@
   <article class="card card-main" data-card="workbook">
     <p class="kicker">Start here</p>
     <h2>Print the full workbook</h2>
-    <p>Every lesson in order: the 14 basic strokes, every letter, stroke order and joins, a few quotes, then a final composition to letter for display. One black &amp; white printout; each lesson is a kata to repeat, with a box to tick for each session.</p>
+    <p>Every lesson in order: the 14 basic strokes, every letter, stroke order and joins, a few quotes, a final composition to letter for display, then the extended alphabet as an appendix. One black &amp; white printout; each lesson is a kata to repeat, with a box to tick for each session.</p>
     <p class="card-meta" id="wb-meta"></p>
     <div class="card-actions">
       <button type="button" class="act act-primary act-big" data-print-pen="2"><span class="emoji" aria-hidden="true">&#x2712;&#xFE0F;</span> <span class="lbl">Print for a 2.0 mm pen</span></button>
@@ -225,11 +225,23 @@
     </div>
   </article>
 
+  <article class="card card-full" data-card="extended">
+    <h2>Print the extended alphabet</h2>
+    <p>Accented Latin letters, Greek, Russian Cyrillic, the rest of the ASCII symbols and the ligatures: every one built from the same 14 strokes, as a model, a trace and a space to write it. No quotes, just the letters, a script to a page.</p>
+    <div class="card-actions">
+      <button type="button" class="act act-primary act-big" data-print-pen="2" data-target="extended"><span class="emoji" aria-hidden="true">&#x2712;&#xFE0F;</span> <span class="lbl">Print for a 2.0 mm pen</span></button>
+      <button type="button" class="act act-primary act-big" data-print-pen="3" data-target="extended"><span class="emoji" aria-hidden="true">&#x2712;&#xFE0F;</span> <span class="lbl">Print for a 3.0 mm pen</span></button>
+      <button type="button" class="act" data-pdf="extended">Save as PDF</button>
+      <button type="button" class="linkish" data-preview="extended">Preview</button>
+      <span class="card-status" data-status="extended" aria-live="polite"></span>
+    </div>
+  </article>
 </section>
 
 <nav class="wrap ui more" aria-label="More sheets">
   <span class="label">More sheets</span>
   <button type="button" data-view="alphabet">The alphabet</button>
+  <button type="button" data-view="extended">Extended alphabet</button>
   <button type="button" data-view="strokes">Basic strokes</button>
   <button type="button" data-view="order">Stroke order</button>
   <button type="button" data-view="words">Quotes</button>
@@ -302,6 +314,7 @@
           <label class="check"><input type="checkbox" id="wb-quotes"> Random quotes</label>
           <label class="check"><input type="checkbox" id="wb-paper"> Practice paper</label>
           <label class="check"><input type="checkbox" id="wb-compose"> Final composition</label>
+          <label class="check"><input type="checkbox" id="wb-extended"> Extended alphabet, as an appendix</label>
         </fieldset>
       </div>
     </fieldset>
@@ -379,12 +392,12 @@
 <footer class="wrap ui foot">
   <p>Print at 100% (Actual size). &ldquo;Fit to page&rdquo; shrinks the sheets and the nib widths stop matching your pen. On an iPad, save the PDF and write over it in a drawing or notes app.</p>
   <p>The letters are not a font: each one is drawn from 14 numbered pen strokes, written as nib paths in <code>js/letters.js</code>; quotes live in <code>js/quotes.js</code>. Inspired by Ken Brown&rsquo;s Chancery Cursive video.</p>
-  <p>Chancery Cursive is also an installable font, upright and italic, solid, outline and split nib: <a href="https://github.com/vonglurt/chancerycursive/releases/tag/v1.4.0">OpenType, TrueType, web, classic Mac OS and PostScript Type 1</a>, with <a href="https://github.com/vonglurt/chancerycursive/blob/main/fonts/INSTALL.md">install steps</a> for every computer.</p>
+  <p>Chancery Cursive is also an installable font, upright and italic, solid, outline and split nib: <a href="https://github.com/vonglurt/chancerycursive/releases/tag/v1.5.0">OpenType, TrueType, web, classic Mac OS and PostScript Type 1</a>, with <a href="https://github.com/vonglurt/chancerycursive/blob/main/fonts/INSTALL.md">install steps</a> for every computer.</p>
   <p class="license">Calligraphy for all. Free and open source: the kit under the <a href="https://github.com/vonglurt/chancerycursive/blob/main/LICENSE">MIT License</a>, the font under <a href="https://github.com/vonglurt/chancerycursive/blob/main/fonts/LICENSE.md">MIT or the SIL Open Font License</a>. Copyright &copy; 2026 vonglurt. Source on <a href="https://github.com/vonglurt/chancerycursive">GitHub</a>.</p>
 </footer>
 
-<script src="js/letters.js?v=687b253b21"></script>
+<script src="js/letters.js?v=8f0ed98f7e"></script>
 <script src="js/quotes.js?v=20daed03f6"></script>
-<script src="js/kit.js?v=c65212cb12"></script>
+<script src="js/kit.js?v=4628e5be4f"></script>
 </body>
 </html>
