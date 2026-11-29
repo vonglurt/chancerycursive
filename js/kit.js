@@ -51,7 +51,7 @@
   const COMP_DEFAULT = 'Congratulations!\nYou have completed\nChancery Cursive.';
   const COMP_OLD_DEFAULT = 'Anyone can learn calligraphy.\n\u2014 Ken Brown';
   const S = {
-    view: 'workbook', trace: 'outline', pen: 2, paper: 'letter', orient: 'portrait', slant: 7, set: 'all', custom: 'gjy',
+    view: 'workbook', trace: 'outline', modelLook: 'outline', pen: 2, paper: 'letter', orient: 'portrait', slant: 7, set: 'all', custom: 'gjy',
     coll: 'pangrams', quote: '0', layout: 'copy', text: 'Anyone can learn calligraphy.', angle: 45,
     ink: 'bw', studyColl: 'everything', studyPick: '', strokesShow: 'each',
     wscale: 1, track: 0, wordsp: 3.8, arrange: 'group', combos: 'both',
@@ -158,17 +158,30 @@
      the fill hides every inner edge and leaves only the outer one. Settings can switch back to shaded letters. */
   const WIRE = 0.16;   // mm, the visible width of the wireframe line
   const wired = color => color === C.ghost && S.trace !== 'shaded';
-  function wireframe(ds, u) {
+  /* split nib: each stroke in the wireframe tone with a channel two thirds of the nib wide cut down it in white,
+     so broad strokes trace as two fine lines and hairlines stay single, like a split pen */
+  const SPLIT = 2 / 3;
+  function splitStroke(P, u, color) {
+    const c = color || C.wire;
+    return '<path d="' + nibOutline(P, u) + '" fill="' + c + '" stroke="' + c + '" stroke-width="' + r2(0.09 * u) + '" stroke-linejoin="round"/>' +
+      '<path d="' + nibOutline(P, SPLIT * u) + '" fill="#ffffff"/>';
+  }
+  function wireframe(ds, u, color, w) {
     const d = ds.join(''), hair = 0.09 * u;
-    return '<path d="' + d + '" fill="none" stroke="' + C.wire + '" stroke-width="' + r2(hair + 2 * WIRE) + '" stroke-linejoin="round"/>' +
+    return '<path d="' + d + '" fill="none" stroke="' + (color || C.wire) + '" stroke-width="' + r2(hair + 2 * (w || WIRE)) + '" stroke-linejoin="round"/>' +
       '<path d="' + d + '" fill="#ffffff" stroke="#ffffff" stroke-width="' + r2(hair) + '" stroke-linejoin="round"/>';
   }
   function ink(P, u, color) {
-    if (wired(color)) return wireframe([nibOutline(P, u)], u);
+    if (wired(color)) return S.trace === 'split' ? splitStroke(P, u) : wireframe([nibOutline(P, u)], u);
     return '<path d="' + nibOutline(P, u) + '" fill="' + color + '" stroke="' + color + '" stroke-width="' + r2(0.09 * u) + '" stroke-linejoin="round"/>';
   }
+  /* whole black model letters can be drawn the same ways (Settings > Model letters); stroke diagrams stay solid */
+  const MODEL_WIRE = 0.22;   // mm: a model's outline is a little bolder than a trace's
   function glyphAt(g, ox, oy, u, color) {
-    if (wired(color)) return wireframe(g.s.map(st => nibOutline(place(st[1], ox, oy, u), u)), u);   // one outline round the whole letter
+    const trace = wired(color), look = trace ? S.trace : color === C.ink ? S.modelLook : 'solid';
+    const line = trace ? C.wire : C.ink;
+    if (look === 'split') return g.s.map(st => splitStroke(place(st[1], ox, oy, u), u, line)).join('');
+    if (look === 'outline') return wireframe(g.s.map(st => nibOutline(place(st[1], ox, oy, u), u)), u, line, trace ? WIRE : MODEL_WIRE);   // one outline round the whole letter
     return g.s.map(st => ink(place(st[1], ox, oy, u), u, color)).join('');
   }
   function bounds(g) {
@@ -1383,7 +1396,7 @@
     const q = new URLSearchParams(location.search);
     if (q.get('pen')) S.pen = parseFloat(q.get('pen')) || S.pen;
     if (q.get('slant')) S.slant = parseFloat(q.get('slant'));
-    ['paper', 'orient', 'trace', 'set', 'custom', 'text', 'view', 'coll', 'quote', 'layout', 'ink', 'studyColl', 'strokesShow', 'arrange', 'combos', 'paperGuides', 'compText', 'compAlign', 'compModel', 'compGuides'].forEach(k => { if (q.get(k)) S[k] = q.get(k); });
+    ['paper', 'orient', 'trace', 'modelLook', 'set', 'custom', 'text', 'view', 'coll', 'quote', 'layout', 'ink', 'studyColl', 'strokesShow', 'arrange', 'combos', 'paperGuides', 'compText', 'compAlign', 'compModel', 'compGuides'].forEach(k => { if (q.get(k)) S[k] = q.get(k); });
     ['compEdge', 'compExtra'].forEach(k => { if (q.get(k) && !isNaN(parseFloat(q.get(k)))) S[k] = parseFloat(q.get(k)); });
     ['compCenter', 'compAppendix', 'wbStrokes', 'wbLetters', 'wbOrder', 'wbQuotes', 'wbCompose', 'wbPaper', 'wbAlphabet'].forEach(k => { if (q.get(k)) S[k] = q.get(k) === '1'; });
     if (q.get('wbSet')) S.wbSet = q.get('wbSet');
@@ -1495,7 +1508,8 @@
     /* settings screen */
     document.querySelectorAll('[data-pen]').forEach(b => b.setAttribute('aria-pressed', String(parseFloat(b.dataset.pen) === S.pen)));
     $('#pen-custom').value = S.pen.toFixed(1);
-    $('#trace').value = S.trace === 'shaded' ? 'shaded' : 'outline';
+    $('#trace').value = ['shaded', 'split'].includes(S.trace) ? S.trace : 'outline';
+    $('#model-look').value = ['solid', 'split'].includes(S.modelLook) ? S.modelLook : 'outline';
     $('#paper').value = S.paper; $('#orient').value = S.orient; $('#ink').value = S.ink; $('#slant').value = String(S.slant);
     $('#wb-set').value = SETS[S.wbSet] ? S.wbSet : 'all'; $('#wb-n').value = String(S.wbN);
     ['strokes', 'letters', 'order', 'quotes', 'compose', 'paper', 'alphabet'].forEach(k => { $('#wb-' + k).checked = S['wb' + k[0].toUpperCase() + k.slice(1)]; });
@@ -1628,6 +1642,7 @@
     $('#orient').addEventListener('change', e => { S.orient = e.target.value; render(); });
     $('#ink').addEventListener('change', e => { S.ink = e.target.value; render(); });
     $('#trace').addEventListener('change', e => { S.trace = e.target.value; render(); });
+    $('#model-look').addEventListener('change', e => { S.modelLook = e.target.value; render(); });
     $('#slant').addEventListener('change', e => { S.slant = parseFloat(e.target.value); render(); });
     $('#wscale').addEventListener('input', e => { S.wscale = parseInt(e.target.value, 10) / 100; $('#wscale-out').textContent = e.target.value + '%'; soon(render); });
     $('#track').addEventListener('input', e => { S.track = parseInt(e.target.value, 10) / 10; $('#track-out').textContent = (S.track >= 0 ? '+' : '') + S.track.toFixed(1) + ' nib'; soon(render); });

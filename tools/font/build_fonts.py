@@ -38,10 +38,16 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 from fontTools.ttLib.tables._c_m_a_p import CmapSubtable
 
-VERSION = '1.300'
-FAMILY = 'Chancery Cursive'
+VERSION = '1.400'
+# three families, each in two styles. look: how the nib's track is drawn
+FAMILIES = [('Chancery Cursive', 'ChanceryCursive', 'solid'),
+            ('Chancery Cursive Outline', 'ChanceryCursiveOutline', 'outline'),
+            ('Chancery Cursive Split Nib', 'ChanceryCursiveSplitNib', 'split')]
 STYLES = [('Regular', 0.0), ('Italic', 7.0)]      # upright, and the kit's 7 degree slant
-STYLE, PSNAME = 'Italic', 'ChanceryCursive-Italic'  # the style being built; set by use_style()
+FAMILY, LOOK = 'Chancery Cursive', 'solid'          # the font being built; set by use_style()
+STYLE, PSNAME = 'Italic', 'ChanceryCursive-Italic'
+OUTLINE = 22               # font units: Outline's line, drawn just outside the letter's edge
+SPLIT = 2 / 3              # Split Nib's channel as a share of the nib: a 2 mm slit in a 3 mm nib
 COPYRIGHT = 'Copyright (c) 2026 vonglurt'
 LICENSE = ('Dual-licensed: you may use this Font Software under the MIT License or the SIL Open Font License, '
            'Version 1.1, with no Reserved Font Name. Both texts come with the font; the OFL is available with a FAQ at '
@@ -69,9 +75,10 @@ DIGITS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'
 ALIASES = {'\u2019': "'", '\u2018': "'", '\u201c': '"', '\u201d': '"', '\u2212': '-', '\u2010': '-', '\u2011': '-'}
 
 
-def use_style(name, slant):
-    global STYLE, PSNAME, SLANT
-    STYLE, PSNAME, SLANT = name, 'ChanceryCursive-' + name, slant
+def use_style(family, name, slant):
+    global FAMILY, LOOK, STYLE, PSNAME, SLANT
+    FAMILY, prefix, LOOK = family
+    STYLE, PSNAME, SLANT = name, prefix + '-' + name, slant
 
 
 def glyph_name(ch):
@@ -169,23 +176,24 @@ def simplify_closed(c, eps):
     return res
 
 
-def glyph_contours(g):
-    """Sweep the nib along every stroke of a glyph and merge the result into clean contours (font units, y up)."""
-    t = math.tan(math.radians(SLANT))
+def sweep(strokes, width, thick, grow=0.0):
+    """The area a nib `width` wide and `thick` thick (nib units), held at NIB_ANGLE, covers along each stroke,
+    merged into one path (font units). grow widens it by that many font units all round."""
     a = math.radians(NIB_ANGLE)
-    hx, hy = 0.5 * math.cos(a), 0.5 * math.sin(a)                 # half the nib, along its edge
-    nx, ny = -0.5 * HAIR * math.sin(a), 0.5 * HAIR * math.cos(a)  # half its thickness
+    hx, hy = 0.5 * width * math.cos(a), 0.5 * width * math.sin(a)       # half the nib, along its edge
+    nx, ny = -0.5 * thick * math.sin(a), 0.5 * thick * math.cos(a)      # half its thickness
+    ring = [(grow * math.cos(k * math.pi / 4), grow * math.sin(k * math.pi / 4)) for k in range(8)] if grow else [(0, 0)]
     path = pathops.Path()
-    for _, d in g['s']:
-        P = [(x + y * t, y) for x, y in flatten(parse(d))]
+    for P in strokes:
         for p, q in zip(P, P[1:]):
             corners = []
             for c in (p, q):
                 for sx in (1, -1):
                     for sy in (1, -1):
-                        corners.append(((c[0] + sx * hx + sy * nx) * NIB, (c[1] + sx * hy + sy * ny) * NIB))
+                        x, y = (c[0] + sx * hx + sy * nx) * NIB, (c[1] + sx * hy + sy * ny) * NIB
+                        corners += [(x + dx, y + dy) for dx, dy in ring]
             H = hull(corners)
-            if len(H) < 3:
+            if len(H) < 3 or abs(area(H)) < 1e-6:
                 continue
             path.moveTo(*H[0])
             for v in H[1:]:
@@ -193,6 +201,24 @@ def glyph_contours(g):
             path.close()
     path.fillType = pathops.FillType.WINDING
     path.simplify()
+    return path
+
+
+def glyph_contours(g):
+    """Sweep the nib along every stroke of a glyph and merge the result into clean contours (font units, y up).
+    solid: the nib's track. outline: a line just outside that track's edge. split: a split nib, a channel
+    SPLIT of the nib wide cut down each stroke, so broad strokes become two prongs and hairlines stay single."""
+    t = math.tan(math.radians(SLANT))
+    strokes = [[(x + y * t, y) for x, y in flatten(parse(d))] for _, d in g['s']]
+    if LOOK == 'split':
+        path = pathops.Path()
+        for P in strokes:
+            prongs = pathops.op(sweep([P], 1.0, HAIR), sweep([P], SPLIT, 0.0), pathops.PathOp.DIFFERENCE)
+            path = pathops.op(path, prongs, pathops.PathOp.UNION)
+    elif LOOK == 'outline':
+        path = pathops.op(sweep(strokes, 1.0, HAIR, grow=OUTLINE), sweep(strokes, 1.0, HAIR), pathops.PathOp.DIFFERENCE)
+    else:
+        path = sweep(strokes, 1.0, HAIR)
     rec = RecordingPen()
     path.draw(rec)
     contours, cur = [], []
@@ -443,20 +469,27 @@ def ps_string(s):
 
 
 def build_specimen(fonts):
-    """fonts: [(psname, style, pfa)]. One page: each style's alphabet, figures, marks and a pangram."""
-    out = ['%!PS-Adobe-3.0', '%%Title: Chancery Cursive specimen', '%%Pages: 1', '%%EndComments']
-    out += [pfa for _, _, pfa in fonts]
-    out += ['/F { findfont exch scalefont setfont } def', '%%Page: 1 1']
-    y = 736
-    for ps, style, _ in fonts:
-        for text, size in (('Chancery Cursive ' + style, 36), ('ABCDEFGHIJKLMNOPQRSTUVWXYZ', 21), ('abcdefghijklmnopqrstuvwxyz', 21),
-                           ('0123456789  .,\'"!?:;-\u2013\u2014()/+=#%$', 21), ('The quick brown fox jumps over the lazy dog.', 18)):
-            esc = ps_string(text.replace('\u2013', '\x00').replace('\u2014', '\x01')).replace('\x00', '\\261').replace('\x01', '\\320')
-            out.append('%d /%s F 54 %d moveto %s show' % (size, ps, y, esc))
-            y -= int(size * 1.45) + 6
-        y -= 18
-    out.append('10 /%s F 54 40 moveto (Calligraphy for all. Built from 14 pen strokes. MIT or OFL.) show' % fonts[0][0])
-    out += ['showpage', '%%EOF']
+    """fonts: [(psname, family, style, pfa)]. A page per family: each style's alphabet, figures, marks and a pangram."""
+    fams = []
+    for f in fonts:
+        if f[1] not in fams:
+            fams.append(f[1])
+    out = ['%!PS-Adobe-3.0', '%%Title: Chancery Cursive specimen', '%%Pages: ' + str(len(fams)), '%%EndComments']
+    out += [f[3] for f in fonts]
+    out += ['/F { findfont exch scalefont setfont } def']
+    for n, fam in enumerate(fams, 1):
+        out.append('%%%%Page: %d %d' % (n, n))
+        y = 736
+        for ps, family, style, _ in [f for f in fonts if f[1] == fam]:
+            for text, size in ((family + ' ' + style, 34), ('ABCDEFGHIJKLMNOPQRSTUVWXYZ', 21), ('abcdefghijklmnopqrstuvwxyz', 21),
+                               ('0123456789  .,\'"!?:;-\u2013\u2014()/+=#%$', 21), ('The quick brown fox jumps over the lazy dog.', 18)):
+                esc = ps_string(text.replace('\u2013', '\x00').replace('\u2014', '\x01')).replace('\x00', '\\261').replace('\x01', '\\320')
+                out.append('%d /%s F 54 %d moveto %s show' % (size, ps, y, esc))
+                y -= int(size * 1.45) + 6
+            y -= 18
+        out.append('10 /%s F 54 40 moveto (Calligraphy for all. Built from 14 pen strokes. MIT or OFL.) show' % fonts[0][0])
+        out.append('showpage')
+    out.append('%%EOF')
     return '\n'.join(out) + '\n'
 
 
@@ -550,40 +583,42 @@ def main():
     data = json.load(open(src))
     os.makedirs(os.path.join(out, 'classic-mac'), exist_ok=True)
     p = lambda name: os.path.join(out, name)
-    type1, suitcase, regular = [], [], None
-    for k, (style, slant) in enumerate(STYLES):
-        use_style(style, slant)
-        glyphs, order, cmap = collect(data)
-        if regular is None:
-            regular = glyphs
-        ttf = build_sfnt(glyphs, order, cmap, ttf=True)
-        ttf.save(p(PSNAME + '.ttf'))
-        build_sfnt(glyphs, order, cmap, ttf=False, mac_cmap=False).save(p(PSNAME + '.otf'))
-        for flavor in ('woff', 'woff2'):
-            f = TTFont(p(PSNAME + '.ttf'))
-            f.flavor = flavor
-            f.save(p(PSNAME + '.' + flavor))
-        pfa, pfb, shapes, codes, fbbox = build_type1(glyphs, order, cmap)
-        open(p(PSNAME + '.pfa'), 'w').write(pfa)
-        open(p(PSNAME + '.pfb'), 'wb').write(pfb)
-        open(p(PSNAME + '.afm'), 'w').write(build_afm(shapes, codes, fbbox))
-        type1.append((PSNAME, style, pfa))
-        blob = io.BytesIO(); ttf.save(blob)
-        suitcase.append((2 if slant else 0, 1430 + k, FAMILY + ('' if style == 'Regular' else ' ' + style), blob.getvalue()))
-        print('built %s: %d glyphs, %.0f degree slant' % (PSNAME, len(order), slant))
+    type1, res = [], []
+    for fi, family in enumerate(FAMILIES):
+        entries, regular = [], None
+        for k, (style, slant) in enumerate(STYLES):
+            use_style(family, style, slant)
+            glyphs, order, cmap = collect(data)
+            regular = regular or glyphs
+            ttf = build_sfnt(glyphs, order, cmap, ttf=True)
+            ttf.save(p(PSNAME + '.ttf'))
+            build_sfnt(glyphs, order, cmap, ttf=False, mac_cmap=False).save(p(PSNAME + '.otf'))
+            for flavor in ('woff', 'woff2'):
+                f = TTFont(p(PSNAME + '.ttf'))
+                f.flavor = flavor
+                f.save(p(PSNAME + '.' + flavor))
+            pfa, pfb, shapes, codes, fbbox = build_type1(glyphs, order, cmap)
+            open(p(PSNAME + '.pfa'), 'w').write(pfa)
+            open(p(PSNAME + '.pfb'), 'wb').write(pfb)
+            open(p(PSNAME + '.afm'), 'w').write(build_afm(shapes, codes, fbbox))
+            type1.append((PSNAME, FAMILY, style, pfa))
+            blob = io.BytesIO(); ttf.save(blob)
+            sid = 1430 + 10 * fi + k
+            entries.append((2 if slant else 0, sid))
+            res.append(('sfnt', sid, FAMILY + ('' if style == 'Regular' else ' ' + style), blob.getvalue()))
+            print('built %s: %d glyphs, %.0f degree slant' % (PSNAME, len(order), slant))
+        # one 'FOND' family record per family, pointing at its styles' 'sfnt' resources
+        win_asc, win_desc, gap = vertical(regular)
+        fam_id = 1430 + 10 * fi
+        res.insert(fi, ('FOND', fam_id, FAMILY, fond(fam_id, entries, win_asc, win_desc, gap, max(v['adv'] for v in regular.values()))))
     open(p('ChanceryCursive-specimen.ps'), 'w').write(build_specimen(type1))
     open(p('ChanceryCursive-LaserWriter-download.ps'), 'w').write(
-        '%!PS-Adobe-3.0 ExitServer\n%%Title: Chancery Cursive Regular and Italic, resident until the printer restarts\n'
-        '%%BeginExitServer: 0\nserverdict begin 0 exitserver\n%%EndExitServer\n' + ''.join(pfa for _, _, pfa in type1) + '%%EOF\n')
-    # System 7 suitcase: both TrueType fonts as 'sfnt' resources, one 'FOND' family record pointing at them by style
-    win_asc, win_desc, gap = vertical(regular)
-    widmax = max(v['adv'] for v in regular.values())
-    fam = 1430
-    res = [('FOND', fam, FAMILY, fond(fam, [(st, sid) for st, sid, _, _ in suitcase], win_asc, win_desc, gap, widmax))]
-    res += [('sfnt', sid, name, blob) for _, sid, name, blob in suitcase]
+        '%!PS-Adobe-3.0 ExitServer\n%%Title: Chancery Cursive, all families and styles, resident until the printer restarts\n'
+        '%%BeginExitServer: 0\nserverdict begin 0 exitserver\n%%EndExitServer\n' + ''.join(f[3] for f in type1) + '%%EOF\n')
+    # System 7 suitcase: all three families in one file
     rsrc = resource_fork(res)
-    open(os.path.join(out, 'classic-mac', 'Chancery Cursive.bin'), 'wb').write(macbinary(FAMILY, 'FFIL', 'DMOV', rsrc))
-    binhex4(os.path.join(out, 'classic-mac', 'Chancery Cursive.hqx'), FAMILY, 'FFIL', 'DMOV', rsrc)
+    open(os.path.join(out, 'classic-mac', 'Chancery Cursive.bin'), 'wb').write(macbinary('Chancery Cursive', 'FFIL', 'DMOV', rsrc))
+    binhex4(os.path.join(out, 'classic-mac', 'Chancery Cursive.hqx'), 'Chancery Cursive', 'FFIL', 'DMOV', rsrc)
 
 
 if __name__ == '__main__':

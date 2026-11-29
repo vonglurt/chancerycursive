@@ -12,7 +12,7 @@ The kit makes printable handwriting sheets for Chancery Cursive, sized to your p
 | **Review letters** | Letter sheets for the characters you pick: everything, a–z, A–Z, 0–9, symbols, a–f or your own. |
 | **Write your own text** | A trial area to trace, then a clean final area with marks only on the outer border. |
 
-Letters to trace are a faint **wireframe**: an outline with white inside, so your pen has clean room (switch to shaded letters in Settings). **More sheets** has the alphabet, basic strokes, stroke order, quotes, a random quote and ruled paper. **Settings** holds the pen, paper, spacing and workbook options. Your choices and what you've printed stay in your browser.
+Letters are drawn as a **wireframe** by default: the model letters as a black outline, the letters to trace as a faint grey one, white inside so your pen has clean room. Settings switches each to split nib (two fine lines, like a split pen) or back to solid. **More sheets** has the alphabet, basic strokes, stroke order, quotes, a random quote and ruled paper. **Settings** holds the pen, paper, spacing and workbook options. Your choices and what you've printed stay in your browser.
 
 ## The sheets
 
