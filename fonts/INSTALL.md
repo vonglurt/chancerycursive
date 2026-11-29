@@ -15,7 +15,7 @@ Every font has 299 characters:
 - **Cyrillic:** the full Russian alphabet, Ё and Й included. The small letters take the italic forms a Western hand writes, so и, п and т look like u, n and m.
 - **Ligatures:** ff fi fl ffi ffl. Apps that turn on standard ligatures (most word processors and browsers) join them as you type.
 
-Practice them on the kit's **Extended alphabet** sheets.
+Practice them on the kit's **The alphabet** sheets, which show every character.
 
 Install the ones you want; apps switch between Regular and Italic with their italic button.
 

@@ -47,8 +47,8 @@
     ext: ['Extras: accents, Greek, Cyrillic, symbols and ligatures', window.KIT.extras || ''],
     custom: ['Custom', '']
   };
-  const VIEWS = ['paper', 'strokes', 'letters', 'alphabet', 'extended', 'order', 'words', 'study', 'compose', 'workbook'];
-  const VIEW_NAMES = { paper: 'Ruled paper', strokes: 'Basic strokes', letters: 'Review letters', alphabet: 'The alphabet', extended: 'Extended alphabet', order: 'Stroke order and joins', words: 'Quotes', study: 'Random quote', compose: 'Your own text', workbook: 'Full workbook' };
+  const VIEWS = ['paper', 'strokes', 'letters', 'alphabet', 'order', 'words', 'study', 'compose', 'workbook'];
+  const VIEW_NAMES = { paper: 'Ruled paper', strokes: 'Basic strokes', letters: 'Review letters', alphabet: 'The alphabet', order: 'Stroke order and joins', words: 'Quotes', study: 'Random quote', compose: 'Your own text', workbook: 'Full workbook' };
   const COMP_DEFAULT = 'Congratulations!\nYou have completed\nChancery Cursive.';
   const COMP_OLD_DEFAULT = 'Anyone can learn calligraphy.\n\u2014 Ken Brown';
   const S = {
@@ -58,7 +58,7 @@
     wscale: 1, track: 0, wordsp: 3.8, arrange: 'group', combos: 'both',
     paperGuides: 'full', compText: COMP_DEFAULT, compAlign: 'center', compModel: 'ghost',
     compGuides: 'edges', compEdge: 16, compCenter: true, compExtra: 0, compAppendix: false,
-    wbSet: 'all', defaultsV: 1, wbN: 3, wbPicks: '', wbStrokes: true, wbLetters: true, wbOrder: true, wbQuotes: true, wbCompose: true, wbPaper: true, wbAlphabet: true, wbExtended: true
+    wbSet: 'all', defaultsV: 1, wbN: 3, wbPicks: '', wbStrokes: true, wbLetters: true, wbOrder: true, wbQuotes: true, wbCompose: true, wbPaper: true, wbAlphabet: true
   };
   const DEFAULTS = JSON.parse(JSON.stringify(S));
 
@@ -1090,30 +1090,34 @@
   /* ---------------- the alphabet: every character once, the black model and then a light trace ----------------
      Capitals get the first page, small letters, numbers and symbols the next. No practice space: the characters
      are spread over every row of the grid, each group starting on a fresh row, each row's pairs set in even slots. */
+  /* the alphabet printout for Everything is the whole alphabet: the core characters, then every extended one */
+  const alphabetOf = key => key === 'all' ? SETS.all[1] + SETS.ext[1] : key === 'custom' ? currentChars() : SETS[key][1];
   function sheetsAlphabet(chars) {
     const P = paper(), u = S.pen, x0 = M.l, x1 = P.w - M.r, lw = LADDER_W(u), geo = rowGeometry(u), room = geo.end - geo.x;
-    /* characters are grouped by script, then by kind: Latin, Greek and Cyrillic each get their own pages */
+    /* one printout: the core alphabet first (capitals; small letters; numbers and symbols), then the extended
+       characters grouped by script (extended Latin, Greek, Cyrillic), then the remaining symbols and ligatures */
     const scriptOf = c => { const cp = c.codePointAt(0); return cp >= 0xfb00 && cp <= 0xfb06 ? 'lig' : cp >= 0x370 && cp < 0x400 ? 'greek' : cp >= 0x400 && cp < 0x500 ? 'cyrillic' : 'latin'; };
-    const all = [...chars].filter(c => KIT.glyphs[c]), multi = all.some(c => /\p{L}/u.test(c) && (scriptOf(c) !== 'latin' || c.codePointAt(0) > 0x7e));
-    const NAMES = { latin: { uc: multi ? 'Latin capitals' : 'Capitals', lc: multi ? 'Latin small letters' : 'Small letters', num: 'numbers', punct: 'symbols' },
-      greek: { uc: 'Greek capitals', lc: 'Greek small letters' }, cyrillic: { uc: 'Cyrillic capitals', lc: 'Cyrillic small letters' }, lig: { lc: 'ligatures', uc: 'ligatures' } };
-    const groupOf = (script, kind) => ({ kind: kind, script: script, name: NAMES[script][kind], chars: all.filter(c => scriptOf(c) === script && kindOf(c) === kind) });
+    const CORE = new Set(SETS.all[1]);
+    const all = [...new Set(chars)].filter(c => KIT.glyphs[c]), core = all.filter(c => CORE.has(c)), more = all.filter(c => !CORE.has(c));
+    const group = (from, script, kind, name, isCore) => ({ kind: kind, name: name, core: isCore, chars: from.filter(c => scriptOf(c) === script && kindOf(c) === kind) });
+    const full = gs => gs.filter(g => g.chars.length);
     const pageSets = [];
-    ['latin', 'greek', 'cyrillic'].forEach(sc => {
-      const caps = groupOf(sc, 'uc'), small = groupOf(sc, 'lc');
-      if (sc === 'latin' && !multi) {
-        /* the core alphabet: capitals alone on the first page; small letters, numbers and symbols on the next */
-        const rest = [small, groupOf('latin', 'num'), groupOf('latin', 'punct')].filter(g => g.chars.length);
-        if (caps.chars.length) pageSets.push([caps]);
-        if (rest.length) pageSets.push(rest);
-      } else {
-        const both = [caps, small].filter(g => g.chars.length);
-        if (both.length) pageSets.push(both);
-      }
-    });
-    if (multi) { const sym = [groupOf('latin', 'num'), groupOf('latin', 'punct'), groupOf('lig', 'lc')].filter(g => g.chars.length); if (sym.length) pageSets.push(sym); }
+    if (core.length) {
+      const caps = full([group(core, 'latin', 'uc', 'Capitals', true)]);
+      const rest = full([group(core, 'latin', 'lc', 'Small letters', true), group(core, 'latin', 'num', 'numbers', true), group(core, 'latin', 'punct', 'symbols', true)]);
+      if (caps.length) pageSets.push({ gs: caps, core: true });
+      if (rest.length) pageSets.push({ gs: rest, core: true });
+    }
+    if (more.length) {
+      [['latin', 'Extended Latin'], ['greek', 'Greek'], ['cyrillic', 'Cyrillic']].forEach(([sc, label]) => {
+        const both = full([group(more, sc, 'uc', label + ' capitals'), group(more, sc, 'lc', label + ' small letters')]);
+        if (both.length) pageSets.push({ gs: both });
+      });
+      const sym = full([group(more, 'latin', 'num', 'numbers'), group(more, 'latin', 'punct', core.length ? 'more symbols' : 'symbols'), group(more, 'lig', 'lc', 'ligatures')]);
+      if (sym.length) pageSets.push({ gs: sym });
+    }
     if (!pageSets.length) return '';
-    /* fun extras that close an uneven last row, so the grid comes out even */
+    /* fun extras that close an uneven last row of the core alphabet, so the grid comes out even */
     const FILL = { uc: ['&', 'Æ', 'Œ', 'Ø', 'Ð', 'Þ'], lc: ['ß', 'æ', 'œ', 'ﬁ', 'ﬂ', 'ð'] }, filled = new Set();
     /* a true grid: every page is cut into equal cells, each cell into three equal columns (the model, the trace,
        the blank to write in), and every letter starts on the same slant line in its column, left-aligned */
@@ -1131,20 +1135,21 @@
        a page (and a grid) of their own */
     const gridOf = gs => colsFor(gs.flatMap(g => g.chars));
     const sets = [];
-    pageSets.forEach(gs => {
-      const cols = gridOf(gs);
-      if (!multi && gs.length > 1 && gs.reduce((n, g) => n + rowsFor(g.chars, cols), 0) > perPage) { sets.push([gs[0]]); sets.push(gs.slice(1)); }
+    pageSets.forEach(ps => {
+      const gs = ps.gs, cols = gridOf(gs);
+      if (ps.core && gs.length > 1 && gs.reduce((n, g) => n + rowsFor(g.chars, cols), 0) > perPage) { sets.push([gs[0]]); sets.push(gs.slice(1)); }
       else sets.push(gs);
     });
     /* each group starts on a new row; a script's groups run on from page to page, and a group starts low on a
        page only if two of its rows fit there */
     const groupLines = (g, cols) => {
       const cell = room / cols, sub = cell / 3;
-      let cs = g.chars;
+      /* a fun extra that closed a row of the core alphabet is not shown a second time later on */
+      let cs = g.chars.filter(c => !filled.has(c));
       const short = rowsFor(cs, cols) * cols - cs.length;
-      if (short > 0 && FILL[g.kind]) {
-        const more = FILL[g.kind].filter(c => KIT.glyphs[c] && !chars.includes(c) && !filled.has(c) && ext(c).w * u + PAD <= sub).slice(0, short);
-        more.forEach(c => filled.add(c)); cs = cs.concat(more);
+      if (short > 0 && g.core && FILL[g.kind]) {
+        const extra = FILL[g.kind].filter(c => KIT.glyphs[c] && !CORE.has(c) && !filled.has(c) && ext(c).w * u + PAD <= sub).slice(0, short);
+        extra.forEach(c => filled.add(c)); cs = cs.concat(extra);
       }
       const ls = [];
       for (let i = 0; i < cs.length; i += cols) ls.push({ kind: g.kind, chars: cs.slice(i, i + cols), cols: cols, cell: cell, sub: sub });
@@ -1230,16 +1235,12 @@
       about: S.compText === COMP_DEFAULT ? 'The finale: letter your own congratulations. Trace the centered example, then write it out clean for display.'
                                          : 'The finale: your own text from the dashboard. Trace the centered example, then write it out clean for display.',
       html: withState({ compAppendix: false, compExtra: 0 }, sheetsComposition) });
-    /* the appendix: every extended character once */
-    if (S.wbExtended) sec.push({ title: 'Appendix: the extended alphabet', kata: 'one script a session, each letter written from its model until it matches.',
-      about: 'Accented Latin, Greek, Russian Cyrillic, symbols and ligatures, each once: the model, a trace and a space to write it.',
-      html: sheetsAlphabet(SETS.ext[1]) });
     return sec;
   }
   function withFooter(sheetHtml, text) { return sheetHtml.replace(PAGE_TOKEN, esc(text)); }
   function sheetsWorkbook() {
     const sections = workbookSections().map(s => Object.assign(s, { pages: splitSheets(s.html) })).filter(s => s.pages.length);
-    const wbChars = SETS[SETS[S.wbSet] && S.wbSet !== 'custom' ? S.wbSet : 'all'][1];
+    const wbChars = alphabetOf(SETS[S.wbSet] && S.wbSet !== 'custom' ? S.wbSet : 'all');
     const alpha = S.wbAlphabet ? splitSheets(sheetsAlphabet(wbChars)) : [], contentsPage = alpha.length + 1;
     let page = contentsPage + 1;
     sections.forEach((s, i) => { s.n = i + 1; s.start = page; page += s.pages.length; s.end = page - 1; });
@@ -1332,8 +1333,7 @@
       if (/^\d+$/.test(S.strokesShow) && KIT.strokes[S.strokesShow]) return sheetStroke(+S.strokesShow);
       return sheetStrokeChart() + upTo(14).map(i => sheetStroke(i + 1)).join('');
     }
-    if (S.view === 'alphabet') return sheetsAlphabet(chars);
-    if (S.view === 'extended') return sheetsAlphabet(SETS.ext[1]);
+    if (S.view === 'alphabet') return sheetsAlphabet(alphabetOf(S.set));
     if (S.view === 'order') return sheetsOrder(chars);
     if (S.view === 'words') return sheetsWords();
     if (S.view === 'study') return sheetsStudy();
@@ -1368,7 +1368,6 @@
     if (S.view === 'paper' && S.paperGuides === 'edges') bits.splice(1, 1, 'composition-paper');
     if (S.view === 'words') bits.push(collection() ? S.coll + (S.quote === 'all' ? '-all' : '-' + (parseInt(S.quote, 10) + 1)) : 'custom');
     if (S.view === 'study') bits.splice(1, 1, 'random-quote', (S.studyPick || '').replace(':', '-'));
-    if (S.view === 'extended') bits.splice(1, 1, 'extended-alphabet');
     if (S.view === 'alphabet') bits.push(S.set === 'custom' ? 'custom' : S.set === 'all' ? 'everything' : S.set === 'ext' ? 'extras' : SETS[S.set][0].replace(/–/g, '-'));
     bits.push(S.pen.toFixed(1) + 'mm', P.fmt, S.orient);
     return bits.join('-').replace(/[^A-Za-z0-9.-]+/g, '') + '.pdf';
@@ -1441,7 +1440,7 @@
     if (q.get('slant')) S.slant = parseFloat(q.get('slant'));
     ['paper', 'orient', 'trace', 'modelLook', 'set', 'custom', 'text', 'view', 'coll', 'quote', 'layout', 'ink', 'studyColl', 'strokesShow', 'arrange', 'combos', 'paperGuides', 'compText', 'compAlign', 'compModel', 'compGuides'].forEach(k => { if (q.get(k)) S[k] = q.get(k); });
     ['compEdge', 'compExtra'].forEach(k => { if (q.get(k) && !isNaN(parseFloat(q.get(k)))) S[k] = parseFloat(q.get(k)); });
-    ['compCenter', 'compAppendix', 'wbStrokes', 'wbLetters', 'wbOrder', 'wbQuotes', 'wbCompose', 'wbPaper', 'wbAlphabet', 'wbExtended'].forEach(k => { if (q.get(k)) S[k] = q.get(k) === '1'; });
+    ['compCenter', 'compAppendix', 'wbStrokes', 'wbLetters', 'wbOrder', 'wbQuotes', 'wbCompose', 'wbPaper', 'wbAlphabet'].forEach(k => { if (q.get(k)) S[k] = q.get(k) === '1'; });
     if (q.get('wbSet')) S.wbSet = q.get('wbSet');
     if (q.get('wbN')) S.wbN = Math.min(10, Math.max(1, parseInt(q.get('wbN'), 10) || 3));
     if (q.get('wbPicks')) S.wbPicks = q.get('wbPicks');
@@ -1450,7 +1449,8 @@
     S.wscale = Math.min(1.15, Math.max(0.75, S.wscale)); S.track = Math.min(2, Math.max(-1.5, S.track)); S.wordsp = Math.min(7, Math.max(1.5, S.wordsp));
     if (q.get('pick')) S.studyPick = q.get('pick');
     if (!PALETTES[S.ink]) S.ink = 'bw';
-    const h = location.hash.slice(1);
+    const h = location.hash.slice(1) === 'extended' ? 'alphabet' : location.hash.slice(1);
+    if (S.view === 'extended') S.view = 'alphabet';
     if (VIEWS.includes(h)) S.view = h;
     if (!VIEWS.includes(S.view)) S.view = 'workbook';
     if (S.coll !== 'custom' && !collection()) S.coll = QUOTES.length ? QUOTES[0].id : 'custom';
@@ -1555,7 +1555,7 @@
     $('#model-look').value = ['solid', 'split'].includes(S.modelLook) ? S.modelLook : 'outline';
     $('#paper').value = S.paper; $('#orient').value = S.orient; $('#ink').value = S.ink; $('#slant').value = String(S.slant);
     $('#wb-set').value = SETS[S.wbSet] ? S.wbSet : 'all'; $('#wb-n').value = String(S.wbN);
-    ['strokes', 'letters', 'order', 'quotes', 'compose', 'paper', 'alphabet', 'extended'].forEach(k => { $('#wb-' + k).checked = S['wb' + k[0].toUpperCase() + k.slice(1)]; });
+    ['strokes', 'letters', 'order', 'quotes', 'compose', 'paper', 'alphabet'].forEach(k => { $('#wb-' + k).checked = S['wb' + k[0].toUpperCase() + k.slice(1)]; });
     $('#comp-edge').value = String(S.compEdge); $('#comp-edge-out').textContent = S.compEdge + ' mm';
     $('#comp-center').checked = S.compCenter;
     $('#comp-align').value = S.compAlign; $('#comp-model').value = S.compModel; $('#comp-guides').value = S.compGuides;
@@ -1694,7 +1694,7 @@
     $('#wb-set').addEventListener('change', e => { S.wbSet = e.target.value; render(); });
     $('#wb-n').addEventListener('change', e => { S.wbN = parseInt(e.target.value, 10) || 3; S.wbPicks = ''; render(); });
     $('#wb-reroll').addEventListener('click', () => { S.wbPicks = ''; render(); });
-    ['strokes', 'letters', 'order', 'quotes', 'compose', 'paper', 'alphabet', 'extended'].forEach(k => {
+    ['strokes', 'letters', 'order', 'quotes', 'compose', 'paper', 'alphabet'].forEach(k => {
       $('#wb-' + k).addEventListener('change', e => { S['wb' + k[0].toUpperCase() + k.slice(1)] = e.target.checked; render(); });
     });
     $('#comp-align').addEventListener('change', e => { S.compAlign = e.target.value; render(); });
