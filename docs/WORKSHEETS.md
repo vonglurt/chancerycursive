@@ -12,13 +12,13 @@ The kit makes printable handwriting sheets for Chancery Cursive, sized to your p
 | **Review letters** | Letter sheets for the characters you pick: everything, a–z, A–Z, 0–9, symbols, a–f or your own. |
 | **Write your own text** | A trial area to trace, then a clean final area with marks only on the outer border. |
 
-**More sheets** has the alphabet, basic strokes, stroke order, quotes, a random quote and ruled paper. **Settings** holds the pen, paper, spacing and workbook options. Your choices and what you've printed stay in your browser.
+Letters to trace are a faint **wireframe**: an outline with white inside, so your pen has clean room (switch to shaded letters in Settings). **More sheets** has the alphabet, basic strokes, stroke order, quotes, a random quote and ruled paper. **Settings** holds the pen, paper, spacing and workbook options. Your choices and what you've printed stay in your browser.
 
 ## The sheets
 
 | Sheet | What it does |
 | --- | --- |
-| The alphabet | Every character once, black and as a light trace, on the row grid. Capitals on page 1; small letters, numbers and symbols on page 2. |
+| The alphabet | Every character once: the black model, a wireframe trace, then a blank space to write it, on the row grid. Capitals on page 1, small letters on page 2, numbers and symbols on page 3. |
 | Basic strokes | The 14 strokes on one chart, then a sheet per stroke: alone, then inside every letter that uses it. |
 | Letter sheets | Each letter built stroke by stroke on the line, then traced, then written from its start points alone, then a full line of sample words. |
 | Stroke order | Letters grouped by the stroke they start with, every step named, then letter pairs and words for each group. |

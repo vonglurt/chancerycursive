@@ -21,13 +21,13 @@
      pure black models, light grey letters to trace, grey rules. */
   const PALETTES = {
     bw: {
-      ink: '#000000', ghost: '#c4c4c4', prev: '#cdcdcd', accent: '#1a1a1a', arrow: '#555555', rose: '#444444',
+      ink: '#000000', ghost: '#c4c4c4', wire: '#a8a8a8', prev: '#cdcdcd', accent: '#1a1a1a', arrow: '#555555', rose: '#444444',
       rule: '#9a9a9a', ruleDark: '#6b6b6b', light: '#bdbdbd', band: '#f7f7f7', slant: '#dcdcdc', ladder: '#c9c9c9',
       label: '#4a4a4a', faint: '#858585', hair: '#d0d0d0', card: '#f8f8f8', zebra: '',
       bandEnds: 5   // shade only a short, very light tab at each end of the x-height band
     },
     color: {
-      ink: '#1c1726', ghost: '#f2b3c3', prev: '#cbc5d9', accent: '#3d2c9f', arrow: '#3d2c9f', rose: '#b4405f',
+      ink: '#1c1726', ghost: '#f2b3c3', wire: '#e195aa', prev: '#cbc5d9', accent: '#3d2c9f', arrow: '#3d2c9f', rose: '#b4405f',
       rule: '#9fb0cb', ruleDark: '#5a6b8c', light: '#c3cde0', band: '#f4f6fa', slant: '#dfe5ef', ladder: '#c9c2ec',
       label: '#57546a', faint: '#8b8898', hair: '#d3d6e0', card: '#f7f7fa', zebra: '#f7f7fa',
       bandEnds: 0
@@ -51,7 +51,7 @@
   const COMP_DEFAULT = 'Congratulations!\nYou have completed\nChancery Cursive.';
   const COMP_OLD_DEFAULT = 'Anyone can learn calligraphy.\n\u2014 Ken Brown';
   const S = {
-    view: 'workbook', pen: 2, paper: 'letter', orient: 'portrait', slant: 7, set: 'all', custom: 'gjy',
+    view: 'workbook', trace: 'outline', pen: 2, paper: 'letter', orient: 'portrait', slant: 7, set: 'all', custom: 'gjy',
     coll: 'pangrams', quote: '0', layout: 'copy', text: 'Anyone can learn calligraphy.', angle: 45,
     ink: 'bw', studyColl: 'everything', studyPick: '', strokesShow: 'each',
     wscale: 1, track: 0, wordsp: 3.8, arrange: 'group', combos: 'both',
@@ -153,10 +153,22 @@
     return d;
   }
   /* the thin outline stroke stands in for the nib's own thickness, so hairlines never vanish */
+  /* letters to trace are a wireframe by default: a faint line just outside the letter's edge and white inside,
+     so the pen has clean room. Every quad of the nib sweep is stroked first, then all of them are filled white:
+     the fill hides every inner edge and leaves only the outer one. Settings can switch back to shaded letters. */
+  const WIRE = 0.16;   // mm, the visible width of the wireframe line
+  const wired = color => color === C.ghost && S.trace !== 'shaded';
+  function wireframe(ds, u) {
+    const d = ds.join(''), hair = 0.09 * u;
+    return '<path d="' + d + '" fill="none" stroke="' + C.wire + '" stroke-width="' + r2(hair + 2 * WIRE) + '" stroke-linejoin="round"/>' +
+      '<path d="' + d + '" fill="#ffffff" stroke="#ffffff" stroke-width="' + r2(hair) + '" stroke-linejoin="round"/>';
+  }
   function ink(P, u, color) {
+    if (wired(color)) return wireframe([nibOutline(P, u)], u);
     return '<path d="' + nibOutline(P, u) + '" fill="' + color + '" stroke="' + color + '" stroke-width="' + r2(0.09 * u) + '" stroke-linejoin="round"/>';
   }
   function glyphAt(g, ox, oy, u, color) {
+    if (wired(color)) return wireframe(g.s.map(st => nibOutline(place(st[1], ox, oy, u), u)), u);   // one outline round the whole letter
     return g.s.map(st => ink(place(st[1], ox, oy, u), u, color)).join('');
   }
   function bounds(g) {
@@ -1069,7 +1081,8 @@
     const names = { uc: 'Capitals', lc: 'Small letters', num: 'numbers', punct: 'symbols' };
     const groups = ['uc', 'lc', 'num', 'punct'].map(k => ({ kind: k, chars: [...chars].filter(c => kindOf(c) === k && KIT.glyphs[c]) })).filter(g => g.chars.length);
     if (!groups.length) return '';
-    const pairW = c => 2 * bounds(KIT.glyphs[c]).span * u + inner;
+    /* each character takes three places: the black model, the trace, then the same width left blank to write it */
+    const pairW = c => 3 * bounds(KIT.glyphs[c]).span * u + 2 * inner;
     const fits = cs => cs.reduce((a, c) => a + pairW(c), 0) + minGap * (cs.length - 1) <= room;
     const greedy = cs => { const rows = []; let cur = []; cs.forEach(c => { if (cur.length && !fits(cur.concat(c))) { rows.push(cur); cur = []; } cur.push(c); }); if (cur.length) rows.push(cur); return rows; };
     /* the same characters over exactly r rows, as evenly as they go; the tight packing if an even split will not fit */
@@ -1080,12 +1093,14 @@
     };
     const yTop = M.t + HEAD_H + 1, perPage = Math.max(1, Math.floor((P.h - M.b - yTop + ZONE.gap * u) / (PITCH * u)));
     /* capitals alone on the first page; everything else on the next. A page that will not fit tightens its spacing
-       first; if that is not enough it runs on, and its rows are spread evenly over the pages it needs. */
+       first; if that is not enough, the small letters keep that page and the numbers and symbols share the next;
+       anything still too long runs on, its rows spread evenly over the pages it needs. */
     const queue = groups[0].kind === 'uc' && groups.length > 1 ? [[groups[0]], groups.slice(1)] : [groups];
-    const pages = [];
+    const pages = []; let split = false;
     while (queue.length) {
       const gs = queue.shift();
       const gap = [4, 3, 2.2, 1.6].map(k => k * u).find(gp => { minGap = gp; return gs.reduce((a, g) => a + greedy(g.chars).length, 0) <= perPage; });
+      if (gap === undefined && gs.length > 1 && !split) { split = true; queue.unshift(gs.slice(0, 1), gs.slice(1)); continue; }
       pages.push({ gs: gs, gap: gap === undefined ? 1.6 * u : gap });
     }
     const out = [];
@@ -1110,7 +1125,7 @@
       title = title[0].toUpperCase() + title.slice(1);
       for (let start = 0, part = 0; start < lines.length; start += perPage, part++) {
         const t = part ? title + ', continued' : title, sh = Sheet(t);
-        header(sh, t, 'One of each character: the black model, then a light trace. ' + specLine());
+        header(sh, t, 'One of each character: the black model, a trace, then a space to write it yourself. ' + specLine());
         lines.slice(start, start + perPage).forEach((ln, r) => {
           const top = yTop + r * PITCH * u, rl = ruling(x0 + lw, x1, top, u, { num: ln.kind === 'num' });
           sh.add(rl.svg + ladder(x0, top, u));
@@ -1368,7 +1383,7 @@
     const q = new URLSearchParams(location.search);
     if (q.get('pen')) S.pen = parseFloat(q.get('pen')) || S.pen;
     if (q.get('slant')) S.slant = parseFloat(q.get('slant'));
-    ['paper', 'orient', 'set', 'custom', 'text', 'view', 'coll', 'quote', 'layout', 'ink', 'studyColl', 'strokesShow', 'arrange', 'combos', 'paperGuides', 'compText', 'compAlign', 'compModel', 'compGuides'].forEach(k => { if (q.get(k)) S[k] = q.get(k); });
+    ['paper', 'orient', 'trace', 'set', 'custom', 'text', 'view', 'coll', 'quote', 'layout', 'ink', 'studyColl', 'strokesShow', 'arrange', 'combos', 'paperGuides', 'compText', 'compAlign', 'compModel', 'compGuides'].forEach(k => { if (q.get(k)) S[k] = q.get(k); });
     ['compEdge', 'compExtra'].forEach(k => { if (q.get(k) && !isNaN(parseFloat(q.get(k)))) S[k] = parseFloat(q.get(k)); });
     ['compCenter', 'compAppendix', 'wbStrokes', 'wbLetters', 'wbOrder', 'wbQuotes', 'wbCompose', 'wbPaper', 'wbAlphabet'].forEach(k => { if (q.get(k)) S[k] = q.get(k) === '1'; });
     if (q.get('wbSet')) S.wbSet = q.get('wbSet');
@@ -1480,6 +1495,7 @@
     /* settings screen */
     document.querySelectorAll('[data-pen]').forEach(b => b.setAttribute('aria-pressed', String(parseFloat(b.dataset.pen) === S.pen)));
     $('#pen-custom').value = S.pen.toFixed(1);
+    $('#trace').value = S.trace === 'shaded' ? 'shaded' : 'outline';
     $('#paper').value = S.paper; $('#orient').value = S.orient; $('#ink').value = S.ink; $('#slant').value = String(S.slant);
     $('#wb-set').value = SETS[S.wbSet] ? S.wbSet : 'all'; $('#wb-n').value = String(S.wbN);
     ['strokes', 'letters', 'order', 'quotes', 'compose', 'paper', 'alphabet'].forEach(k => { $('#wb-' + k).checked = S['wb' + k[0].toUpperCase() + k.slice(1)]; });
@@ -1611,6 +1627,7 @@
     $('#paper').addEventListener('change', e => { S.paper = e.target.value; render(); });
     $('#orient').addEventListener('change', e => { S.orient = e.target.value; render(); });
     $('#ink').addEventListener('change', e => { S.ink = e.target.value; render(); });
+    $('#trace').addEventListener('change', e => { S.trace = e.target.value; render(); });
     $('#slant').addEventListener('change', e => { S.slant = parseFloat(e.target.value); render(); });
     $('#wscale').addEventListener('input', e => { S.wscale = parseInt(e.target.value, 10) / 100; $('#wscale-out').textContent = e.target.value + '%'; soon(render); });
     $('#track').addEventListener('input', e => { S.track = parseInt(e.target.value, 10) / 10; $('#track-out').textContent = (S.track >= 0 ? '+' : '') + S.track.toFixed(1) + ' nib'; soon(render); });
