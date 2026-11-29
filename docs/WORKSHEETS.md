@@ -19,8 +19,8 @@ Letters are drawn as a **wireframe** by default: the model letters as a black ou
 
 | Sheet | What it does |
 | --- | --- |
-| The alphabet | Every character once: the black model, a wireframe trace, then a blank space to write it, on the row grid. Capitals on page 1, small letters on page 2, numbers and symbols on page 3. A short last row is closed with a fun extra (& for the capitals, ß for the small letters), so the grid comes out even. |
-| Extended alphabet | The same layout for the extended characters: Latin, Greek, Cyrillic, then symbols and ligatures, each script starting a new page. |
+| The alphabet | Every character once, laid out as a grid: each cell holds the black model, a wireframe trace, then a blank space to write it, and every letter starts left-aligned on the slant line of its column. Capitals on page 1, small letters on page 2, numbers and symbols on page 3. A short last row is closed with fun extras (& and Æ for the capitals, ß and æ for the small letters), so the grid comes out even. |
+| Extended alphabet | The same grid for the extended characters: Latin, Greek, Cyrillic, then symbols and ligatures. Each script starts a new page and keeps one set of columns from top to bottom. |
 | Basic strokes | The 14 strokes on one chart, then a sheet per stroke: alone, then inside every letter that uses it. |
 | Letter sheets | Each letter built stroke by stroke on the line, then traced, then written from its start points alone, then a full line of sample words. |
 | Stroke order | Letters grouped by the stroke they start with, every step named, then letter pairs and words for each group. |

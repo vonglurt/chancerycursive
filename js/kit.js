@@ -1092,7 +1092,6 @@
      are spread over every row of the grid, each group starting on a fresh row, each row's pairs set in even slots. */
   function sheetsAlphabet(chars) {
     const P = paper(), u = S.pen, x0 = M.l, x1 = P.w - M.r, lw = LADDER_W(u), geo = rowGeometry(u), room = geo.end - geo.x;
-    const inner = 1.6 * u; let minGap = 4 * u;
     /* characters are grouped by script, then by kind: Latin, Greek and Cyrillic each get their own pages */
     const scriptOf = c => { const cp = c.codePointAt(0); return cp >= 0xfb00 && cp <= 0xfb06 ? 'lig' : cp >= 0x370 && cp < 0x400 ? 'greek' : cp >= 0x400 && cp < 0x500 ? 'cyrillic' : 'latin'; };
     const all = [...chars].filter(c => KIT.glyphs[c]), multi = all.some(c => /\p{L}/u.test(c) && (scriptOf(c) !== 'latin' || c.codePointAt(0) > 0x7e));
@@ -1116,80 +1115,79 @@
     if (!pageSets.length) return '';
     /* fun extras that close an uneven last row, so the grid comes out even */
     const FILL = { uc: ['&', 'Æ', 'Œ', 'Ø', 'Ð', 'Þ'], lc: ['ß', 'æ', 'œ', 'ﬁ', 'ﬂ', 'ð'] }, filled = new Set();
-    /* each character takes three places: the black model, the trace, then the same width left blank to write it */
-    const pairW = c => 3 * bounds(KIT.glyphs[c]).span * u + 2 * inner;
-    const fits = cs => cs.reduce((a, c) => a + pairW(c), 0) + minGap * (cs.length - 1) <= room;
-    const greedy = cs => { const rows = []; let cur = []; cs.forEach(c => { if (cur.length && !fits(cur.concat(c))) { rows.push(cur); cur = []; } cur.push(c); }); if (cur.length) rows.push(cur); return rows; };
-    /* the same characters over exactly r rows, as evenly as they go; the tight packing if an even split will not fit */
-    const balanced = (cs, r) => {
-      const out = []; let i = 0;
-      for (let k = 0; k < r; k++) { const n = Math.floor(cs.length / r) + (k < cs.length % r ? 1 : 0); out.push(cs.slice(i, i + n)); i += n; }
-      return out.every(fits) ? out.filter(row => row.length) : greedy(cs);
+    /* a true grid: every page is cut into equal cells, each cell into three equal columns (the model, the trace,
+       the blank to write in), and every letter starts on the same slant line in its column, left-aligned */
+    const t = tanS(), lo = ZONE.desc * u * t, hi = 9 * u * t, PAD = 1.0 * u, INSET = 0.35 * u;
+    const ext = c => {                       // a letter's left edge and width along the slant, in nib widths
+      let a = Infinity, b2 = -Infinity;
+      KIT.glyphs[c].s.forEach(st => centreline(st[1]).forEach(p => { const x = p[0] * S.wscale; if (x < a) a = x; if (x > b2) b2 = x; }));
+      return { left: a - 0.45, w: b2 - a + 0.9 };
     };
+    const colsFor = cs => Math.max(1, Math.floor(room / (3 * (Math.max(...cs.map(c => ext(c).w)) * u + PAD))));
+    const rowsFor = (cs, cols) => Math.ceil(cs.length / cols);
     const yTop = M.t + HEAD_H + 1, perPage = Math.max(1, Math.floor((P.h - M.b - yTop + ZONE.gap * u) / (PITCH * u)));
-    /* each page set tightens its spacing first if it will not fit; if that is not enough, its first group keeps the
-       page and the rest share the next; anything still too long runs on, its rows spread evenly over the pages it needs */
-    const queue = pageSets.map(gs => ({ gs: gs, split: false }));
-    const pages = [];
-    while (queue.length) {
-      const item = queue.shift(), gs = item.gs;
-      const gap = [4, 3, 2.2, 1.6].map(k => k * u).find(gp => { minGap = gp; return gs.reduce((a, g) => a + greedy(g.chars).length, 0) <= perPage; });
-      if (gap === undefined && gs.length > 1 && !item.split) { queue.unshift({ gs: gs.slice(0, 1), split: true }, { gs: gs.slice(1), split: true }); continue; }
-      pages.push({ gs: gs, gap: gap === undefined ? 1.6 * u : gap });
-    }
-    const out = [];
-    pages.forEach(pg => {
-      const gs = pg.gs; minGap = pg.gap;
-      const need = gs.map(g => greedy(g.chars).length), total = need.reduce((a, b) => a + b, 0);
-      let rowsOf = need.slice();
-      const capacity = perPage * Math.ceil(total / perPage);   // fill every page it needs, so none ends with a lone row
-      if (total < capacity) {
-        /* hand the spare rows out in proportion, never more rows than a group has characters */
-        let spare = capacity - total;
-        while (spare > 0) {
-          let best = -1, score = -1;
-          gs.forEach((g, i) => { const sc = g.chars.length / rowsOf[i]; if (rowsOf[i] < g.chars.length && sc > score) { score = sc; best = i; } });
-          if (best < 0) break;
-          rowsOf[best]++; spare--;
-        }
+    /* one grid for a whole script, sized by its widest letter, so the columns run unbroken down every page.
+       In the core alphabet, small letters that will not share a page with the numbers and symbols leave them
+       a page (and a grid) of their own */
+    const gridOf = gs => colsFor(gs.flatMap(g => g.chars));
+    const sets = [];
+    pageSets.forEach(gs => {
+      const cols = gridOf(gs);
+      if (!multi && gs.length > 1 && gs.reduce((n, g) => n + rowsFor(g.chars, cols), 0) > perPage) { sets.push([gs[0]]); sets.push(gs.slice(1)); }
+      else sets.push(gs);
+    });
+    /* each group starts on a new row; a script's groups run on from page to page, and a group starts low on a
+       page only if two of its rows fit there */
+    const groupLines = (g, cols) => {
+      const cell = room / cols, sub = cell / 3;
+      let cs = g.chars;
+      const short = rowsFor(cs, cols) * cols - cs.length;
+      if (short > 0 && FILL[g.kind]) {
+        const more = FILL[g.kind].filter(c => KIT.glyphs[c] && !chars.includes(c) && !filled.has(c) && ext(c).w * u + PAD <= sub).slice(0, short);
+        more.forEach(c => filled.add(c)); cs = cs.concat(more);
       }
-      /* then the most even grid within those rows: every row the same count where it can be, a lone letter never
-         left on a row of its own; any rows given back become freehand rows */
-      rowsOf = rowsOf.map((most, i) => {
-        const n = gs[i].chars.length, short = r => Math.ceil(n / r) * r - n;
-        let best = most;
-        for (let r = most; r >= need[i]; r--) if (short(r) < short(best)) best = r;
-        return best;
-      });
-      const lines = [];
-      gs.forEach((g, i) => {
-        let cs = g.chars;
-        const r = rowsOf[i], per = Math.ceil(cs.length / r), short = per * r - cs.length;
-        if (short > 0 && FILL[g.kind]) {
-          const more = FILL[g.kind].filter(c => KIT.glyphs[c] && !chars.includes(c) && !filled.has(c)).slice(0, short);
-          if (more.length && balanced(cs.concat(more), r).length <= r) { more.forEach(c => filled.add(c)); cs = cs.concat(more); }
-        }
-        balanced(cs, r).forEach(row => lines.push({ kind: g.kind, chars: row }));
-      });
-      let title = gs.map(g => g.name).join(', ').replace(/, ([^,]*)$/, ' and $1');
-      title = title[0].toUpperCase() + title.slice(1);
-      for (let start = 0, part = 0; start < lines.length; start += perPage, part++) {
-        const t = part ? title + ', continued' : title, sh = Sheet(t);
-        header(sh, t, 'One of each character: the black model, a trace, then a space to write it yourself. ' + specLine());
-        lines.slice(start, start + perPage).forEach((ln, r) => {
-          const top = yTop + r * PITCH * u, rl = ruling(x0 + lw, x1, top, u, { num: ln.kind === 'num' });
-          sh.add(rl.svg + ladder(x0, top, u));
-          const slot = room / ln.chars.length;
-          ln.chars.forEach((c, k) => {
-            const g = KIT.glyphs[c], b = bounds(g), w = pairW(c), left = geo.x + (k + 0.5) * slot - w / 2;
-            sh.glyph(c, g, left - b.min * u, rl.base, u, C.ink);
-            sh.glyph(c, g, left + b.span * u + inner - b.min * u, rl.base, u, C.ghost);
-          });
+      const ls = [];
+      for (let i = 0; i < cs.length; i += cols) ls.push({ kind: g.kind, chars: cs.slice(i, i + cols), cols: cols, cell: cell, sub: sub });
+      return ls;
+    };
+    const sheets = [];
+    sets.forEach(gs => {
+      const cols = gridOf(gs);
+      let page;
+      const open = () => { page = { lines: [], names: [] }; sheets.push(page); };
+      open();
+      gs.forEach(g => {
+        const ls = groupLines(g, cols);
+        if (page.lines.length && perPage - page.lines.length < Math.min(2, ls.length)) open();
+        let started = false;
+        ls.forEach(ln => {
+          if (page.lines.length >= perPage) open();
+          if (!page.names.some(n => n.g === g)) page.names.push({ g: g, cont: started });
+          page.lines.push(ln); started = true;
         });
-        const used = Math.min(perPage, lines.length - start);
-        if (used < perPage) freehandFill(sh, yTop + used * PITCH * u - ZONE.gap * u);
-        out.push(sh.html());
-      }
+      });
+    });
+    const out = [];
+    sheets.forEach(pg => {
+      const parts = pg.names.map(n => n.g.name + (n.cont ? (pg.names.length > 1 ? ' (continued)' : ', continued') : ''));
+      let title = parts.length > 2 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts.join(' and ');
+      title = title[0].toUpperCase() + title.slice(1);
+      const sh = Sheet(title);
+      header(sh, title, 'One of each character: the black model, a trace, then a space to write it yourself. ' + specLine());
+      pg.lines.forEach((ln, r) => {
+        const top = yTop + r * PITCH * u, rl = ruling(x0 + lw, x1, top, u, { num: ln.kind === 'num', slant: false });
+        /* the slant lines run along the column edges, so each one is a start line */
+        let guides = '';
+        for (let k = 0; k <= 3 * ln.cols; k++) { const bx = geo.x + k * ln.sub; guides += line(bx - lo, top + 13 * u, bx + hi, top, C.slant, LW, SLANT_DASH); }
+        sh.add(rl.svg + guides + ladder(x0, top, u));
+        ln.chars.forEach((c, k) => {
+          const g = KIT.glyphs[c], cx = geo.x + k * ln.cell + INSET - ext(c).left * u;
+          sh.glyph(c, g, cx, rl.base, u, C.ink);
+          sh.glyph(c, g, cx + ln.sub, rl.base, u, C.ghost);
+        });
+      });
+      if (pg.lines.length < perPage) freehandFill(sh, yTop + pg.lines.length * PITCH * u - ZONE.gap * u);
+      out.push(sh.html());
     });
     return out.join('');
   }
