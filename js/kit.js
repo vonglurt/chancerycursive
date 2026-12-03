@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '1.6.0';   // printed on every sheet, so a page shows which release it came from
+  const VERSION = '1.6.1';   // printed on every sheet, so a page shows which release it came from
   const KIT = window.KIT;
   const QUOTES = window.KIT_QUOTES || [];
   const PAPER = {
@@ -58,8 +58,8 @@
     ink: 'bw', studyColl: 'everything', studyPick: '', strokesShow: 'each',
     wscale: 1, track: 0, wordsp: 3.8, arrange: 'group', combos: 'both',
     paperGuides: 'full', compText: COMP_DEFAULT, compAlign: 'center', compModel: 'ghost',
-    compGuides: 'edges', compEdge: 16, compCenter: true, compExtra: 0, compAppendix: false,
-    wbSet: 'all', defaultsV: 1, wbN: 3, wbPicks: '', wbStrokes: true, wbLetters: true, wbOrder: true, wbQuotes: true, wbCompose: true, wbPaper: true, wbAlphabet: true
+    compGuides: 'edges', compEdge: 16, compCenter: false, compExtra: 0, compAppendix: false, compTitle: false, compSizing: false, compLabels: false,
+    wbSet: 'all', defaultsV: 2, wbN: 3, wbPicks: '', wbStrokes: true, wbLetters: true, wbOrder: true, wbQuotes: true, wbCompose: true, wbPaper: true, wbAlphabet: true
   };
   const DEFAULTS = JSON.parse(JSON.stringify(S));
 
@@ -1052,10 +1052,10 @@
   }
   /* blank space at the foot of a page becomes freehand rows: marks on the outer border only, white in the
      middle, like the final copy area. Drawn whenever at least one whole row fits below y. */
-  function freehandFill(sh, y) {
+  function freehandFill(sh, y, quiet) {
     const P = paper(), u = S.pen, top = y + 4.2;
     if (Math.floor((P.h - M.b - top + ZONE.gap * u) / (PITCH * u)) < 1) return;
-    compRows(sh, sectionLabel(sh, y, 'FREEHAND', 'Marks on the outer border show where each line goes.'), Infinity, 'edges', false);
+    compRows(sh, quiet ? top : sectionLabel(sh, y, 'FREEHAND', 'Marks on the outer border show where each line goes.'), Infinity, 'edges', false);
   }
   function lineWidth(words) { return words.reduce((a, w) => a + textWidth(w), 0) + WORD_GAP * Math.max(0, words.length - 1); }
   function drawAligned(sh, row, words, color) {
@@ -1081,17 +1081,31 @@
     if (right) sh.add(txt(P.w - M.r, y + 2.6, right, 2.1, C.faint, { anchor: 'end' }));
     return y + 4.2;
   }
+  /* "Your own text" prints as clean paper by default: no title, labels, sizing line, page numbers or version, only
+     the trial area with its nib ladders and the final area's border marks. Settings put each kind of words back:
+     the title with the page number, the pen sizing line, the labels over each area. The workbook prints them all. */
   function sheetsComposition() {
     const u = S.pen, g = compGeometry(u), room = (g.end - g.x) / u, lines = compLines(room);
     const first = lines.find(l => l.length), title = 'Composition';
-    const sub = (first ? '“' + clip(first.join(' '), 60) + (lines.length > 1 ? ' …' : '') + '” · ' : '') + specLine();
+    const quoted = first ? '“' + clip(first.join(' '), 60) + (lines.length > 1 ? ' …' : '') + '”' : '';
     const align = { center: 'centered', left: 'aligned left', right: 'aligned right' }[S.compAlign] || 'centered';
-    const out = [];
-    let sh = Sheet(title), y = header(sh, title, sub), fresh = true;
-    const nextPage = () => { out.push(sh.html()); sh = Sheet(title + ', continued'); y = header(sh, title + ', continued', sub); fresh = true; };
+    const howTo = S.compGuides === 'edges' ? 'Write the finished piece freehand, ' + align + '. The marks on the outer border show where each line goes.' : 'Write the finished piece freehand, ' + align + '.';
+    const out = [], headed = S.compTitle || S.compSizing, pageTop = headed ? M.t + HEAD_H : M.t;
+    /* the line at the top of each page: the title (with the text and the page number), the sizing, both, or nothing */
+    const start = (s, t, note) => {
+      const sub = [S.compTitle ? (note || quoted) : '', S.compSizing ? specLine() : ''].filter(Boolean).join(' · ');
+      if (S.compTitle) return header(s, t, sub);
+      if (S.compSizing) { s.add(txt(M.l, M.t + 3.0, sub, 2.0, C.faint)); return M.t + HEAD_H; }
+      return M.t;
+    };
+    /* a label over an area, or the same space left blank (none at the top of a page) */
+    const labelH = top => (!S.compLabels && top <= pageTop ? 0 : 4.2);
+    const label = (s, top, left, right) => (S.compLabels ? sectionLabel(s, top, left, right) : top + labelH(top));
+    let sh = Sheet(title), y = start(sh, title), fresh = true;
+    const nextPage = () => { out.push(sh.html()); sh = Sheet(title + ', continued'); y = start(sh, title + ', continued'); fresh = true; };
 
     if (S.compModel !== 'none' && lines.length) {
-      y = sectionLabel(sh, y, 'TRIAL AREA',
+      y = label(sh, y, 'TRIAL AREA',
         S.compModel === 'ink' ? 'Study the layout and copy it on the lines.' : 'Trace the light letters to feel the spacing and the line breaks.');
       let i = 0;
       while (i < lines.length) {
@@ -1106,11 +1120,10 @@
     }
     /* the composition area: at least one row per line of text, then the rest of the page */
     let need = Math.max(lines.length, 1);
-    const howTo = S.compGuides === 'edges' ? 'Write the finished piece freehand, ' + align + '. The marks on the outer border show where each line goes.' : 'Write the finished piece freehand, ' + align + '.';
-    const rowsFrom = top => Math.floor((paper().h - M.b - (top + 4.2) + ZONE.gap * u) / (PITCH * u));
-    const availHere = rowsFrom(y), perPage = rowsFrom(M.t + HEAD_H);
-    if (availHere < 2 || (availHere < need && need <= perPage)) { freehandFill(sh, y); nextPage(); }   // never split the final copy if it fits on a page
-    y = sectionLabel(sh, y, 'FINAL COPY', howTo);
+    const rowsFrom = top => Math.floor((paper().h - M.b - (top + labelH(top)) + ZONE.gap * u) / (PITCH * u));
+    const availHere = rowsFrom(y), perPage = rowsFrom(pageTop);
+    if (availHere < 2 || (availHere < need && need <= perPage)) { freehandFill(sh, y, !S.compLabels); nextPage(); }   // never split the final copy if it fits on a page
+    y = label(sh, y, 'FINAL COPY', howTo);
     for (let p = 0; p < 20; p++) {
       const rows = compRows(sh, y, Infinity, S.compGuides, fresh);
       fresh = false; need -= rows.length;
@@ -1120,7 +1133,8 @@
     out.push(sh.html());
     for (let k = 0; k < S.compExtra; k++) {
       const shx = Sheet('Final copy');
-      compRows(shx, header(shx, 'Final copy', howTo + ' ' + specLine()) + 1, Infinity, S.compGuides, true);
+      const top = start(shx, 'Final copy', S.compLabels ? howTo : '');
+      compRows(shx, top > M.t ? top + 1 : top, Infinity, S.compGuides, true);
       out.push(shx.html());
     }
     if (S.compAppendix) {
@@ -1277,7 +1291,7 @@
     if (S.wbCompose) sec.push({ title: 'Composition for publication', kata: 'write the piece once a session until a copy is good enough to keep.',
       about: S.compText === COMP_DEFAULT ? 'The finale: letter your own congratulations. Trace the centered example, then write it out clean for display.'
                                          : 'The finale: your own text from the dashboard. Trace the centered example, then write it out clean for display.',
-      html: withState({ compAppendix: false, compExtra: 0 }, sheetsComposition) });
+      html: withState({ compAppendix: false, compExtra: 0, compTitle: true, compSizing: true, compLabels: true }, sheetsComposition) });
     return sec;
   }
   function withFooter(sheetHtml, text) { return sheetHtml.replace(PAGE_TOKEN, esc(text + ' · v' + VERSION)); }
@@ -1476,14 +1490,17 @@
       const v = JSON.parse(localStorage.getItem('ccpk') || '{}');
       Object.keys(S).forEach(k => { if (k in v && typeof v[k] === typeof S[k]) S[k] = v[k]; });
       /* letters used to start on a–f; move saved settings to the new default (everything) once */
-      if (v.defaultsV !== 1) { S.set = 'all'; S.wbSet = 'all'; S.defaultsV = 1; }
+      const dv = v.defaultsV || 0;
+      if (dv < 1) { S.set = 'all'; S.wbSet = 'all'; }
+      if (dv < 2) S.compCenter = false;      /* v1.6.1: center marks are off unless asked for */
+      S.defaultsV = 2;
     } catch (e) { /* storage unavailable */ }
     const q = new URLSearchParams(location.search);
     if (q.get('pen')) S.pen = parseFloat(q.get('pen')) || S.pen;
     if (q.get('slant')) S.slant = parseFloat(q.get('slant'));
     ['paper', 'orient', 'trace', 'modelLook', 'set', 'custom', 'text', 'view', 'coll', 'quote', 'layout', 'ink', 'studyColl', 'strokesShow', 'arrange', 'combos', 'paperGuides', 'compText', 'compAlign', 'compModel', 'compGuides'].forEach(k => { if (q.get(k)) S[k] = q.get(k); });
     ['compEdge', 'compExtra'].forEach(k => { if (q.get(k) && !isNaN(parseFloat(q.get(k)))) S[k] = parseFloat(q.get(k)); });
-    ['compCenter', 'compAppendix', 'wbStrokes', 'wbLetters', 'wbOrder', 'wbQuotes', 'wbCompose', 'wbPaper', 'wbAlphabet'].forEach(k => { if (q.get(k)) S[k] = q.get(k) === '1'; });
+    ['compCenter', 'compAppendix', 'compTitle', 'compSizing', 'compLabels', 'wbStrokes', 'wbLetters', 'wbOrder', 'wbQuotes', 'wbCompose', 'wbPaper', 'wbAlphabet'].forEach(k => { if (q.get(k)) S[k] = q.get(k) === '1'; });
     if (q.get('wbSet')) S.wbSet = q.get('wbSet');
     if (q.get('wbN')) S.wbN = Math.min(10, Math.max(1, parseInt(q.get('wbN'), 10) || 3));
     if (q.get('wbPicks')) S.wbPicks = q.get('wbPicks');
@@ -1604,6 +1621,7 @@
     ['strokes', 'letters', 'order', 'quotes', 'compose', 'paper', 'alphabet'].forEach(k => { $('#wb-' + k).checked = S['wb' + k[0].toUpperCase() + k.slice(1)]; });
     $('#comp-edge').value = String(S.compEdge); $('#comp-edge-out').textContent = S.compEdge + ' mm';
     $('#comp-center').checked = S.compCenter;
+    ['title', 'sizing', 'labels'].forEach(k => { $('#comp-' + k).checked = S['comp' + k[0].toUpperCase() + k.slice(1)]; });
     $('#comp-align').value = S.compAlign; $('#comp-model').value = S.compModel; $('#comp-guides').value = S.compGuides;
     $('#comp-extra').value = String(S.compExtra); $('#comp-appendix').checked = S.compAppendix;
     $('#arrange').value = S.arrange; $('#combos').value = S.combos;
@@ -1749,6 +1767,7 @@
     $('#comp-extra').addEventListener('change', e => { S.compExtra = parseInt(e.target.value, 10) || 0; render(); });
     $('#comp-appendix').addEventListener('change', e => { S.compAppendix = e.target.checked; render(); });
     $('#comp-center').addEventListener('change', e => { S.compCenter = e.target.checked; render(); });
+    ['title', 'sizing', 'labels'].forEach(k => $('#comp-' + k).addEventListener('change', e => { S['comp' + k[0].toUpperCase() + k.slice(1)] = e.target.checked; render(); }));
     $('#comp-edge').addEventListener('input', e => { S.compEdge = parseInt(e.target.value, 10); $('#comp-edge-out').textContent = S.compEdge + ' mm'; soon(render); });
     $('#arrange').addEventListener('change', e => { S.arrange = e.target.value; render(); });
     $('#combos').addEventListener('change', e => { S.combos = e.target.value; render(); });

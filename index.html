@@ -213,7 +213,7 @@
 
   <article class="card" data-card="compose">
     <h2>Write your own text</h2>
-    <p>A quote, a name, a greeting. First a trial area to trace, then a clean final area for the real piece, with marks only on the outer border to show where each line goes.</p>
+    <p>A quote, a name, a greeting. First a trial area to trace, then a clean final area for the real piece, with marks only on the outer border to show where each line goes. It prints as clean paper, with no words but yours; Settings can add a title, the pen sizing and labels.</p>
     <label class="field comp-text"><span class="label">Your text (Enter starts a new line)</span>
       <textarea id="comp-text" rows="3" spellcheck="true"></textarea></label>
     <div class="card-actions">
@@ -317,6 +317,9 @@
         <label class="field slider" id="edge-field"><span class="label">Border marks <output id="comp-edge-out" for="comp-edge"></output></span>
           <input id="comp-edge" type="range" min="6" max="40" step="1"></label>
         <label class="check" id="center-field"><input type="checkbox" id="comp-center"> Center marks</label>
+        <label class="check"><input type="checkbox" id="comp-title"> Print the title and page numbers</label>
+        <label class="check"><input type="checkbox" id="comp-sizing"> Print the pen sizing</label>
+        <label class="check"><input type="checkbox" id="comp-labels"> Print a label over each area</label>
         <label class="field"><span class="label">Extra final pages</span>
           <select id="comp-extra"><option value="0">None</option><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label>
         <label class="check"><input type="checkbox" id="comp-appendix"> Add a letter sheet for each letter used</label>
@@ -379,13 +382,13 @@
 <footer class="wrap ui foot">
   <p>Print at 100% (Actual size). &ldquo;Fit to page&rdquo; shrinks the sheets and the nib widths stop matching your pen. On an iPad, save the PDF and write over it in a drawing or notes app.</p>
   <p>The letters are not a font: each one is drawn from 14 numbered pen strokes, written as nib paths in <code>js/letters.js</code>; quotes live in <code>js/quotes.js</code>. Inspired by Ken Brown&rsquo;s Chancery Cursive video.</p>
-  <p>Chancery Cursive is also an installable font, upright and italic, solid, inline and split nib: <a href="https://github.com/vonglurt/chancerycursive/releases/tag/v1.6.0">OpenType, TrueType, web, classic Mac OS and PostScript Type 1</a>, with <a href="https://github.com/vonglurt/chancerycursive/blob/main/fonts/INSTALL.md">install steps</a> for every computer.</p>
-  <p class="license">Calligraphy for all. Free and open source: the kit under the <a href="https://github.com/vonglurt/chancerycursive/blob/main/LICENSE">MIT License</a>, the font under <a href="https://github.com/vonglurt/chancerycursive/blob/main/fonts/LICENSE.md">MIT or the SIL Open Font License</a>. Copyright &copy; 2026 vonglurt. Source on <a href="https://github.com/vonglurt/chancerycursive">GitHub</a>. Version 1.6.0.</p>
+  <p>Chancery Cursive is also an installable font, upright and italic, solid, inline and split nib: <a href="https://github.com/vonglurt/chancerycursive/releases/tag/v1.6.1">OpenType, TrueType, web, classic Mac OS and PostScript Type 1</a>, with <a href="https://github.com/vonglurt/chancerycursive/blob/main/fonts/INSTALL.md">install steps</a> for every computer.</p>
+  <p class="license">Calligraphy for all. Free and open source: the kit under the <a href="https://github.com/vonglurt/chancerycursive/blob/main/LICENSE">MIT License</a>, the font under <a href="https://github.com/vonglurt/chancerycursive/blob/main/fonts/LICENSE.md">MIT or the SIL Open Font License</a>. Copyright &copy; 2026 vonglurt. Source on <a href="https://github.com/vonglurt/chancerycursive">GitHub</a>. Version 1.6.1.</p>
 </footer>
 
 <script src="js/letters.js?v=8f0ed98f7e"></script>
 <script src="js/quotes.js?v=20daed03f6"></script>
 <script src="js/vendor/clipper.js?v=a650c69466"></script>
-<script src="js/kit.js?v=f37f7c05aa"></script>
+<script src="js/kit.js?v=9be6102630"></script>
 </body>
 </html>

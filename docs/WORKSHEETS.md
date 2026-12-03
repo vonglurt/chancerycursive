@@ -10,7 +10,7 @@ The kit makes printable handwriting sheets for Chancery Cursive, sized to your p
 | --- | --- |
 | **Print the full workbook** | Every lesson in one printout: the alphabet, a contents page that doubles as a kata plan, then strokes, letters, stroke order, quotes and a final composition. |
 | **Review letters** | Letter sheets for the characters you pick: everything, a–z, A–Z, 0–9, symbols, **Extras** (accented Latin letters, Greek, Cyrillic, more symbols and ligatures), a–f or your own. |
-| **Write your own text** | A trial area to trace, then a clean final area with marks only on the outer border. |
+| **Write your own text** | A trial area to trace, then a clean final area with marks only on the outer border. It prints as clean paper: no title, page numbers or labels, only your text, the nib ladders and the guides. |
 
 Letters are drawn as an **inline** by default: white inside, so your pen has clean room, with a line just inside the edge, black on the model letters and faint gray on the letters to trace. The line's outer edge is the edge of the nib's track, so each letter is exactly as wide as your nib, line and all: trace it and your ink covers the letter and goes no further. Hairlines print as a single line. Settings switches each to split nib (two fine lines, like a split pen) or back to solid. **More sheets** has the alphabet, basic strokes, stroke order, quotes, a random quote and ruled paper. **Settings** holds the pen, paper, spacing and workbook options. Your choices and what you've printed stay in your browser.
 
@@ -24,7 +24,7 @@ Letters are drawn as an **inline** by default: white inside, so your pen has cle
 | Stroke order | Letters grouped by the stroke they start with, every step named, then letter pairs and words for each group. |
 | Quotes | Lines to trace and copy, filed by purpose (below). |
 | Random quote | One quote, every letter broken down stroke by stroke, then the whole quote to trace and copy. |
-| Your own text | Your text wrapped and centered: a trial area, then the final copy. |
+| Your own text | Your text wrapped and centered: a trial area, then the final copy. Clean paper by default; checkboxes add the title and page numbers, the pen sizing line, a label over each area, and center marks. The workbook's composition lesson always has its title and labels. |
 | Ruled paper | Full lines, or marks on the outer border only. |
 
 ## Quote lists

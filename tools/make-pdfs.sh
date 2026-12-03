@@ -6,7 +6,7 @@ cd "${0:A:h}/.."
 CH="${CHROME:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}"
 TMP=$(mktemp -d)
 BASE="paper=letter&ink=bw&slant=7&layout=copy&wscale=1&track=0&wordsp=3.8"
-COMP="compText=Congratulations!%0AYou%20have%20completed%0AChancery%20Cursive.&compAlign=center&compModel=ghost&compGuides=edges&compEdge=16&compCenter=1&compExtra=0"
+COMP="compText=Congratulations!%0AYou%20have%20completed%0AChancery%20Cursive.&compAlign=center&compModel=ghost&compGuides=edges&compEdge=16&compExtra=0"
 PICKS="wbPicks=trek:6,watts:0,plaque:0&wbN=3"
 typeset -A J
 J=(
