@@ -33,6 +33,7 @@ The first line should print `OK` for each file you have; the second, `Good "file
 | --- | --- | --- | --- |
 | jsPDF | 2.5.1 | MIT | `js/vendor/jspdf.umd.min.js` |
 | svg2pdf.js | 2.2.3 | MIT | `js/vendor/svg2pdf.umd.min.js` |
+| Clipper (JavaScript) | 6.4.2 | Boost Software License 1.0 (includes JSBN, BSD-style) | `js/vendor/clipper.js` |
 | EB Garamond | Google Fonts, variable | SIL OFL 1.1 | `assets/ui-fonts/` |
 | IBM Plex Sans | Google Fonts, variable | SIL OFL 1.1 | `assets/ui-fonts/` |
 

@@ -5,6 +5,7 @@
 (function () {
   'use strict';
 
+  const VERSION = '1.6.0';   // printed on every sheet, so a page shows which release it came from
   const KIT = window.KIT;
   const QUOTES = window.KIT_QUOTES || [];
   const PAPER = {
@@ -52,7 +53,7 @@
   const COMP_DEFAULT = 'Congratulations!\nYou have completed\nChancery Cursive.';
   const COMP_OLD_DEFAULT = 'Anyone can learn calligraphy.\n\u2014 Ken Brown';
   const S = {
-    view: 'workbook', trace: 'outline', modelLook: 'outline', pen: 2, paper: 'letter', orient: 'portrait', slant: 7, set: 'all', custom: 'gjy',
+    view: 'workbook', trace: 'inline', modelLook: 'inline', pen: 2, paper: 'letter', orient: 'portrait', slant: 7, set: 'all', custom: 'gjy',
     coll: 'pangrams', quote: '0', layout: 'copy', text: 'Anyone can learn calligraphy.', angle: 45,
     ink: 'bw', studyColl: 'everything', studyPick: '', strokesShow: 'each',
     wscale: 1, track: 0, wordsp: 3.8, arrange: 'group', combos: 'both',
@@ -138,60 +139,102 @@
     const w = S.wscale;   // Letter width slider: narrows the path, never the nib
     return centreline(d).map(p => [ox + (p[0] * w + p[1] * t) * u, oy - p[1] * u]);
   }
-  /* Sweep a broad nib of width u, held at S.angle, along the centreline.
-     Each step is a quadrilateral; all are wound the same way so the
-     non-zero fill rule unions them into one solid stroke. */
-  function nibOutline(P, u) {
-    const a = S.angle * Math.PI / 180, hx = 0.5 * u * Math.cos(a), hy = -0.5 * u * Math.sin(a);
-    let d = '';
-    for (let i = 0; i < P.length - 1; i++) {
-      const p = P[i], q = P[i + 1];
-      const Q = [[p[0] + hx, p[1] + hy], [q[0] + hx, q[1] + hy], [q[0] - hx, q[1] - hy], [p[0] - hx, p[1] - hy]];
-      let A = 0;
-      for (let k = 0; k < 4; k++) { const m = Q[k], n = Q[(k + 1) % 4]; A += m[0] * n[1] - n[0] * m[1]; }
-      if (A < 0) Q.reverse();
-      d += 'M' + Q.map(v => r2(v[0]) + ' ' + r2(v[1])).join('L') + 'Z';
-    }
-    return d;
+  /* ---------------- the nib ----------------
+     The nib is a rectangle u wide and NIB_THICK nibs thick, held at S.angle: the same nib the fonts are cut with.
+     From one point of a path to the next it covers a convex hexagon, the hull of the nib at both ends of the step,
+     and the steps together are the ink. A broad stroke is exactly u wide, edge to edge, and a hairline is the
+     nib's thickness. All hulls wind the same way, so the non-zero fill rule paints them as one shape. */
+  const NIB_THICK = 0.09;   // nib widths: the nib's own thickness, so hairlines never vanish
+  function hull(pts) {
+    pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const lo = [], hi = [];
+    pts.forEach(p => { while (lo.length > 1 && cross(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); });
+    for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i]; while (hi.length > 1 && cross(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+    return lo.slice(0, -1).concat(hi.slice(0, -1));
   }
-  /* the thin outline stroke stands in for the nib's own thickness, so hairlines never vanish */
-  /* letters to trace are a wireframe by default: a faint line just outside the letter's edge and white inside,
-     so the pen has clean room. Every quad of the nib sweep is stroked first, then all of them are filled white:
-     the fill hides every inner edge and leaves only the outer one. Settings can switch back to shaded letters. */
-  const WIRE = 0.16;   // mm, the visible width of the wireframe line
+  /* the hulls a nib k nibs wide and `thick` nibs thick covers along P (page mm) */
+  function nibSteps(P, u, k, thick) {
+    const a = S.angle * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
+    const hx = 0.5 * k * u * ca, hy = -0.5 * k * u * sa;            // half the nib, along its edge (y runs down)
+    const nx = 0.5 * thick * u * sa, ny = 0.5 * thick * u * ca;     // half its thickness, square to the edge
+    const out = [];
+    for (let i = 0; i < P.length - 1; i++) {
+      const pts = [];
+      [P[i], P[i + 1]].forEach(c => { [1, -1].forEach(sx => { [1, -1].forEach(sy => { pts.push([c[0] + sx * hx + sy * nx, c[1] + sx * hy + sy * ny]); }); }); });
+      const H = hull(pts);
+      if (H.length > 2) out.push(H);
+    }
+    return out;
+  }
+  const nibHulls = (P, u) => nibSteps(P, u, 1, NIB_THICK);
+  const polyD = polys => polys.map(H => 'M' + H.map(v => r2(v[0]) + ' ' + r2(v[1])).join('L') + 'Z').join('');
+  /* Clipper (js/vendor/clipper.js) merges the hulls into one clean outline and insets it. It works in whole
+     numbers, so page millimetres are scaled to micrometres. */
+  const CL = window.ClipperLib, CS = 1000;
+  const toCL = polys => polys.map(H => H.map(v => ({ X: Math.round(v[0] * CS), Y: Math.round(v[1] * CS) })));
+  const clD = paths => paths.map(H => 'M' + H.map(v => r2(v.X / CS) + ' ' + r2(v.Y / CS)).join('L') + 'Z').join('');
+  function clipOp(type, subject, clipper) {
+    const c = new CL.Clipper(), out = new CL.Paths();
+    c.AddPaths(subject, CL.PolyType.ptSubject, true);
+    if (clipper) c.AddPaths(clipper, CL.PolyType.ptClip, true);
+    c.Execute(type, out, CL.PolyFillType.pftNonZero, CL.PolyFillType.pftNonZero);
+    return out;
+  }
+  const union = polys => clipOp(CL.ClipType.ctUnion, toCL(polys));
+  function inset(paths, w) {                       // every edge moved w mm inward, corners rounded
+    const co = new CL.ClipperOffset(2, 2), out = new CL.Paths();   // arcs true to 2 micrometres
+    co.AddPaths(paths, CL.JoinType.jtRound, CL.EndType.etClosedPolygon);
+    co.Execute(out, -w * CS);
+    return out;
+  }
+  /* Letters to trace are an inline by default: the letter is white, so the pen has clean room, and a faint line
+     runs just inside its edge. The line's outer edge is the edge of the nib's track, so the letter, line and all,
+     is exactly as wide as the nib: trace it and the ink covers the letter and goes no further. Where a stroke is
+     narrower than two lines (a hairline) the line fills it. Settings can switch to split nib or shaded letters. */
+  const WIRE = 0.16;         // mm: the inline of a letter to trace
+  const MODEL_WIRE = 0.22;   // mm: a black model letter's inline, a little bolder
   const wired = color => color === C.ghost && S.trace !== 'shaded';
-  /* split nib: each stroke in the wireframe tone with a channel two thirds of the nib wide cut down it in white,
+  function inline(polys, color, w) {
+    const U = union(polys), band = clipOp(CL.ClipType.ctDifference, U, inset(U, w));
+    return '<path d="' + clD(U) + '" fill="#ffffff"/><path d="' + clD(band) + '" fill="' + color + '" fill-rule="evenodd"/>';
+  }
+  /* split nib: each stroke in the trace tone with a channel two thirds of the nib wide cut down it in white,
      so broad strokes trace as two fine lines and hairlines stay single, like a split pen */
   const SPLIT = 2 / 3;
   function splitStroke(P, u, color) {
-    const c = color || C.wire;
-    return '<path d="' + nibOutline(P, u) + '" fill="' + c + '" stroke="' + c + '" stroke-width="' + r2(0.09 * u) + '" stroke-linejoin="round"/>' +
-      '<path d="' + nibOutline(P, SPLIT * u) + '" fill="#ffffff"/>';
-  }
-  function wireframe(ds, u, color, w) {
-    const d = ds.join(''), hair = 0.09 * u;
-    return '<path d="' + d + '" fill="none" stroke="' + (color || C.wire) + '" stroke-width="' + r2(hair + 2 * (w || WIRE)) + '" stroke-linejoin="round"/>' +
-      '<path d="' + d + '" fill="#ffffff" stroke="#ffffff" stroke-width="' + r2(hair) + '" stroke-linejoin="round"/>';
+    return '<path d="' + polyD(nibHulls(P, u)) + '" fill="' + (color || C.wire) + '"/><path d="' + polyD(nibSteps(P, u, SPLIT, 0)) + '" fill="#ffffff"/>';
   }
   function ink(P, u, color) {
-    if (wired(color)) return S.trace === 'split' ? splitStroke(P, u) : wireframe([nibOutline(P, u)], u);
-    return '<path d="' + nibOutline(P, u) + '" fill="' + color + '" stroke="' + color + '" stroke-width="' + r2(0.09 * u) + '" stroke-linejoin="round"/>';
+    if (wired(color)) return S.trace === 'split' ? splitStroke(P, u) : inline(nibHulls(P, u), C.wire, WIRE);
+    return '<path d="' + polyD(nibHulls(P, u)) + '" fill="' + color + '"/>';
   }
-  /* whole black model letters can be drawn the same ways (Settings > Model letters); stroke diagrams stay solid */
-  const MODEL_WIRE = 0.22;   // mm: a model's outline is a little bolder than a trace's
+  /* whole letters: traces and black models can each be inline, split nib or solid (Settings); stroke diagrams
+     stay solid. A letter is drawn once per size and look, at the origin, and moved into place. */
+  const glyphCache = new Map();   // look and size -> (letter -> svg)
   function glyphAt(g, ox, oy, u, color) {
     const trace = wired(color), look = trace ? S.trace : color === C.ink ? S.modelLook : 'solid';
     const line = trace ? C.wire : C.ink;
-    if (look === 'split') return g.s.map(st => splitStroke(place(st[1], ox, oy, u), u, line)).join('');
-    if (look === 'outline') return wireframe(g.s.map(st => nibOutline(place(st[1], ox, oy, u), u)), u, line, trace ? WIRE : MODEL_WIRE);   // one outline round the whole letter
-    return g.s.map(st => ink(place(st[1], ox, oy, u), u, color)).join('');
+    const key = [u, color, line, look, S.slant, S.wscale, S.angle].join('|');
+    let byGlyph = glyphCache.get(key);
+    if (!byGlyph) { if (glyphCache.size > 40) glyphCache.clear(); glyphCache.set(key, byGlyph = new WeakMap()); }
+    let s = byGlyph.get(g);
+    if (s == null) {
+      const Ps = g.s.map(st => place(st[1], 0, 0, u));
+      if (look === 'split') s = Ps.map(P => splitStroke(P, u, line)).join('');
+      else if (look === 'inline') s = inline([].concat(...Ps.map(P => nibHulls(P, u))), line, trace ? WIRE : MODEL_WIRE);   // one inline round the whole letter
+      else s = '<path d="' + clD(union([].concat(...Ps.map(P => nibHulls(P, u))))) + '" fill="' + color + '"/>';
+      byGlyph.set(g, s);
+    }
+    return ox || oy ? '<g transform="translate(' + r2(ox) + ' ' + r2(oy) + ')">' + s + '</g>' : s;
   }
   function bounds(g) {
     const t = tanS(), w = S.wscale; let a = Infinity, b = -Infinity;
     g.s.forEach(st => centreline(st[1]).forEach(p => { const x = p[0] * w + p[1] * t; if (x < a) a = x; if (x > b) b = x; }));
     return { min: a - 0.45, max: b + 0.45, span: b - a + 0.9 };
   }
-  const strokeGlyph = n => ({ w: KIT.strokes[n].w, s: [[n, KIT.strokes[n].d]] });
+  const strokeGlyphs = {};
+  const strokeGlyph = n => strokeGlyphs[n] || (strokeGlyphs[n] = { w: KIT.strokes[n].w, s: [[n, KIT.strokes[n].d]] });
   /* how far one letter moves the pen: its width scaled by Letter width, plus the Letter spacing (kerning) slider */
   const advance = g => g.w * S.wscale + S.track;
   const textWidth = str => { let w = 0; for (const ch of str) w += ch === ' ' || !KIT.glyphs[ch] ? SPACE : advance(KIT.glyphs[ch]); return w; };
@@ -240,7 +283,7 @@
   }
   function numberPages(html) {
     const n = (html.match(/@@PAGE@@/g) || []).length; let i = 0;
-    return html.replace(/@@PAGE@@/g, () => esc('Chancery Cursive' + (n > 1 ? ' · page ' + (++i) + ' of ' + n : '')));
+    return html.replace(/@@PAGE@@/g, () => esc('Chancery Cursive' + (n > 1 ? ' · page ' + (++i) + ' of ' + n : '') + ' · v' + VERSION));
   }
 
   /* ---------------- ruling ---------------- */
@@ -1237,7 +1280,7 @@
       html: withState({ compAppendix: false, compExtra: 0 }, sheetsComposition) });
     return sec;
   }
-  function withFooter(sheetHtml, text) { return sheetHtml.replace(PAGE_TOKEN, esc(text)); }
+  function withFooter(sheetHtml, text) { return sheetHtml.replace(PAGE_TOKEN, esc(text + ' · v' + VERSION)); }
   function sheetsWorkbook() {
     const sections = workbookSections().map(s => Object.assign(s, { pages: splitSheets(s.html) })).filter(s => s.pages.length);
     const wbChars = alphabetOf(SETS[S.wbSet] && S.wbSet !== 'custom' ? S.wbSet : 'all');
@@ -1369,7 +1412,7 @@
     if (S.view === 'words') bits.push(collection() ? S.coll + (S.quote === 'all' ? '-all' : '-' + (parseInt(S.quote, 10) + 1)) : 'custom');
     if (S.view === 'study') bits.splice(1, 1, 'random-quote', (S.studyPick || '').replace(':', '-'));
     if (S.view === 'alphabet') bits.push(S.set === 'custom' ? 'custom' : S.set === 'all' ? 'everything' : S.set === 'ext' ? 'extras' : SETS[S.set][0].replace(/–/g, '-'));
-    bits.push(S.pen.toFixed(1) + 'mm', P.fmt, S.orient);
+    bits.push(S.pen.toFixed(1) + 'mm', P.fmt, S.orient, 'v' + VERSION);
     return bits.join('-').replace(/[^A-Za-z0-9.-]+/g, '') + '.pdf';
   }
   /* svg2pdf clips <use> copies to a wrong box, so the PDF gets each glyph written out in full */
@@ -1407,7 +1450,7 @@
         await doc.svg(el, { x: 0, y: 0, width: P.w, height: P.h });
       }
     } finally { stage.remove(); }
-    doc.setProperties({ title: VIEW_NAMES[S.view] + ' · Chancery Cursive Practice Kit', creator: 'Chancery Cursive Practice Kit' });
+    doc.setProperties({ title: VIEW_NAMES[S.view] + ' · Chancery Cursive Practice Kit v' + VERSION, creator: 'Chancery Cursive Practice Kit v' + VERSION });
     return doc.output('blob');
   }
 
@@ -1455,6 +1498,9 @@
     if (!VIEWS.includes(S.view)) S.view = 'workbook';
     if (S.coll !== 'custom' && !collection()) S.coll = QUOTES.length ? QUOTES[0].id : 'custom';
     if (S.compText === COMP_OLD_DEFAULT) S.compText = COMP_DEFAULT;
+    /* the outline became an inline in v1.6.0: saved settings and old links that ask for 'outline' get the inline */
+    if (!['inline', 'split', 'shaded'].includes(S.trace)) S.trace = 'inline';
+    if (!['inline', 'split', 'solid'].includes(S.modelLook)) S.modelLook = 'inline';
   }
   function save() { try { localStorage.setItem('ccpk', JSON.stringify(S)); } catch (e) { /* ignore */ } }
 
@@ -1551,8 +1597,8 @@
     /* settings screen */
     document.querySelectorAll('[data-pen]').forEach(b => b.setAttribute('aria-pressed', String(parseFloat(b.dataset.pen) === S.pen)));
     $('#pen-custom').value = S.pen.toFixed(1);
-    $('#trace').value = ['shaded', 'split'].includes(S.trace) ? S.trace : 'outline';
-    $('#model-look').value = ['solid', 'split'].includes(S.modelLook) ? S.modelLook : 'outline';
+    $('#trace').value = S.trace;
+    $('#model-look').value = S.modelLook;
     $('#paper').value = S.paper; $('#orient').value = S.orient; $('#ink').value = S.ink; $('#slant').value = String(S.slant);
     $('#wb-set').value = SETS[S.wbSet] ? S.wbSet : 'all'; $('#wb-n').value = String(S.wbN);
     ['strokes', 'letters', 'order', 'quotes', 'compose', 'paper', 'alphabet'].forEach(k => { $('#wb-' + k).checked = S['wb' + k[0].toUpperCase() + k.slice(1)]; });

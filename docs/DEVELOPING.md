@@ -8,12 +8,13 @@ The kit is one HTML page and three scripts, with no build step. Open `index.html
 | --- | --- |
 | `js/letters.js` | The 14 strokes, every character's stroke recipe and pen paths, and sample words. Measured in nib widths. |
 | `js/quotes.js` | The quote and word lists. Add a list by copying one. |
-| `js/kit.js` | The renderer and the page layouts. A broad nib held at 45° is swept along each path. |
+| `js/kit.js` | The renderer and the page layouts. A broad nib held at 45°, 1 nib wide and 0.09 nib thick, is swept along each path. |
 | `index.html` | The dashboard, the settings screen and the styles. A Content Security Policy lets it load only this site's own files. |
-| `js/vendor/` | jsPDF 2.5.1 and svg2pdf.js 2.2.3 (MIT), for Save as PDF. |
+| `js/vendor/` | jsPDF 2.5.1 and svg2pdf.js 2.2.3 (MIT), for Save as PDF; Clipper 6.4.2 (Boost), which merges each letter's nib track into one outline and insets it for the inline. |
 | `assets/ui-fonts/` | EB Garamond and IBM Plex Sans (SIL OFL 1.1), the interface fonts. |
 | `tools/font/` | Builds every font file in `fonts/` from `js/letters.js`. |
 | `tools/make-pdfs.sh` | Regenerates the ready-made PDFs in `print/` with headless Chrome. |
+| `tools/check-nib-width.js` | Checks that letters come out exactly as wide as the nib. |
 
 After editing anything in `js/` or `assets/`, run `python3 tools/stamp-assets.py`. It tags the links in `index.html` with a hash of each file (`js/kit.js?v=…`), so visitors' browsers load the new version at once instead of a cached copy.
 
@@ -30,6 +31,16 @@ The numbered strokes image in the README comes from the same geometry:
 ```sh
 python3 tools/font/stroke_image.py /tmp/glyphs.json docs/images/strokes.svg
 ```
+
+## Check the nib width
+
+Every letter, solid or inline, must be exactly as wide as the nib: a broad stroke measures one nib from outer edge to outer edge, and the inline's line sits inside that edge. After changing the drawing code in `js/kit.js`, run:
+
+```sh
+node tools/check-nib-width.js
+```
+
+It sweeps the kit's own nib along test strokes for 1.5 to 4.0 mm pens and prints the widths; it exits with an error if a broad stroke is not the nib's width.
 
 ## Rebuild the PDFs
 

@@ -262,9 +262,9 @@
         <label class="field"><span class="label">Ink</span>
           <select id="ink"><option value="bw">Black &amp; white</option><option value="color">Color</option></select></label>
         <label class="field"><span class="label">Letters to trace</span>
-          <select id="trace"><option value="outline">Outline (wireframe)</option><option value="split">Split nib</option><option value="shaded">Shaded</option></select></label>
+          <select id="trace"><option value="inline">Inline, nib wide</option><option value="split">Split nib</option><option value="shaded">Shaded</option></select></label>
         <label class="field"><span class="label">Model letters</span>
-          <select id="model-look"><option value="outline">Outline (wireframe)</option><option value="split">Split nib</option><option value="solid">Solid black</option></select></label>
+          <select id="model-look"><option value="inline">Inline, nib wide</option><option value="split">Split nib</option><option value="solid">Solid black</option></select></label>
         <label class="field"><span class="label">Slant</span>
           <select id="slant"><option value="0">Upright</option><option value="5">5&deg;</option><option value="7">7&deg;</option><option value="10">10&deg;</option><option value="12">12&deg;</option></select></label>
       </div>
@@ -379,12 +379,13 @@
 <footer class="wrap ui foot">
   <p>Print at 100% (Actual size). &ldquo;Fit to page&rdquo; shrinks the sheets and the nib widths stop matching your pen. On an iPad, save the PDF and write over it in a drawing or notes app.</p>
   <p>The letters are not a font: each one is drawn from 14 numbered pen strokes, written as nib paths in <code>js/letters.js</code>; quotes live in <code>js/quotes.js</code>. Inspired by Ken Brown&rsquo;s Chancery Cursive video.</p>
-  <p>Chancery Cursive is also an installable font, upright and italic, solid, outline and split nib: <a href="https://github.com/vonglurt/chancerycursive/releases/tag/v1.5.1">OpenType, TrueType, web, classic Mac OS and PostScript Type 1</a>, with <a href="https://github.com/vonglurt/chancerycursive/blob/main/fonts/INSTALL.md">install steps</a> for every computer.</p>
-  <p class="license">Calligraphy for all. Free and open source: the kit under the <a href="https://github.com/vonglurt/chancerycursive/blob/main/LICENSE">MIT License</a>, the font under <a href="https://github.com/vonglurt/chancerycursive/blob/main/fonts/LICENSE.md">MIT or the SIL Open Font License</a>. Copyright &copy; 2026 vonglurt. Source on <a href="https://github.com/vonglurt/chancerycursive">GitHub</a>.</p>
+  <p>Chancery Cursive is also an installable font, upright and italic, solid, inline and split nib: <a href="https://github.com/vonglurt/chancerycursive/releases/tag/v1.6.0">OpenType, TrueType, web, classic Mac OS and PostScript Type 1</a>, with <a href="https://github.com/vonglurt/chancerycursive/blob/main/fonts/INSTALL.md">install steps</a> for every computer.</p>
+  <p class="license">Calligraphy for all. Free and open source: the kit under the <a href="https://github.com/vonglurt/chancerycursive/blob/main/LICENSE">MIT License</a>, the font under <a href="https://github.com/vonglurt/chancerycursive/blob/main/fonts/LICENSE.md">MIT or the SIL Open Font License</a>. Copyright &copy; 2026 vonglurt. Source on <a href="https://github.com/vonglurt/chancerycursive">GitHub</a>. Version 1.6.0.</p>
 </footer>
 
 <script src="js/letters.js?v=8f0ed98f7e"></script>
 <script src="js/quotes.js?v=20daed03f6"></script>
-<script src="js/kit.js?v=81a426de83"></script>
+<script src="js/vendor/clipper.js?v=a650c69466"></script>
+<script src="js/kit.js?v=f37f7c05aa"></script>
 </body>
 </html>

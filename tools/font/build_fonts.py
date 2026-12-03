@@ -33,21 +33,22 @@ from fontTools.fontBuilder import FontBuilder
 from fontTools import agl
 from fontTools.misc import eexec
 from fontTools.misc.psCharStrings import T1CharString
+from fontTools.pens.basePen import decomposeQuadraticSegment
 from fontTools.pens.recordingPen import RecordingPen
 from fontTools.pens.t2CharStringPen import T2CharStringPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 from fontTools.ttLib.tables._c_m_a_p import CmapSubtable
 
-VERSION = '1.500'
+VERSION = '1.600'
 # three families, each in two styles. look: how the nib's track is drawn
 FAMILIES = [('Chancery Cursive', 'ChanceryCursive', 'solid'),
-            ('Chancery Cursive Outline', 'ChanceryCursiveOutline', 'outline'),
+            ('Chancery Cursive Inline', 'ChanceryCursiveInline', 'inline'),
             ('Chancery Cursive Split Nib', 'ChanceryCursiveSplitNib', 'split')]
 STYLES = [('Regular', 0.0), ('Italic', 7.0)]      # upright, and the kit's 7 degree slant
 FAMILY, LOOK = 'Chancery Cursive', 'solid'          # the font being built; set by use_style()
 STYLE, PSNAME = 'Italic', 'ChanceryCursive-Italic'
-OUTLINE = 22               # font units: Outline's line, drawn just outside the letter's edge
+INLINE = 12                # font units: Inline's line, drawn just inside the letter's edge (0.16 nib)
 SPLIT = 2 / 3              # Split Nib's channel as a share of the nib: a 2 mm slit in a 3 mm nib
 COPYRIGHT = 'Copyright (c) 2026 vonglurt'
 LICENSE = ('Dual-licensed: you may use this Font Software under the MIT License or the SIL Open Font License, '
@@ -63,7 +64,7 @@ NIB = 75                   # font units per nib width; 1000 units per em
 UPM = 1000
 SLANT = 7.0                # degrees: the style being built (the kit's default slant until use_style() runs)
 NIB_ANGLE = 45.0           # degrees
-HAIR = 0.09                # nib thickness in nib widths, so hairlines never vanish (the kit's outline stroke)
+HAIR = 0.09                # nib thickness in nib widths, so hairlines never vanish (the kit's NIB_THICK)
 SPACE = 3.8                # word space in nibs, as in the kit
 X_HEIGHT, ASCENDER, DESCENDER, GAP = 5 * NIB, 9 * NIB, -4 * NIB, 1 * NIB
 
@@ -187,13 +188,12 @@ def simplify_closed(c, eps):
     return res
 
 
-def sweep(strokes, width, thick, grow=0.0):
+def sweep(strokes, width, thick):
     """The area a nib `width` wide and `thick` thick (nib units), held at NIB_ANGLE, covers along each stroke,
-    merged into one path (font units). grow widens it by that many font units all round."""
+    merged into one path (font units)."""
     a = math.radians(NIB_ANGLE)
     hx, hy = 0.5 * width * math.cos(a), 0.5 * width * math.sin(a)       # half the nib, along its edge
     nx, ny = -0.5 * thick * math.sin(a), 0.5 * thick * math.cos(a)      # half its thickness
-    ring = [(grow * math.cos(k * math.pi / 4), grow * math.sin(k * math.pi / 4)) for k in range(8)] if grow else [(0, 0)]
     path = pathops.Path()
     for P in strokes:
         for p, q in zip(P, P[1:]):
@@ -201,8 +201,7 @@ def sweep(strokes, width, thick, grow=0.0):
             for c in (p, q):
                 for sx in (1, -1):
                     for sy in (1, -1):
-                        x, y = (c[0] + sx * hx + sy * nx) * NIB, (c[1] + sx * hy + sy * ny) * NIB
-                        corners += [(x + dx, y + dy) for dx, dy in ring]
+                        corners.append(((c[0] + sx * hx + sy * nx) * NIB, (c[1] + sx * hy + sy * ny) * NIB))
             H = hull(corners)
             if len(H) < 3 or abs(area(H)) < 1e-6:
                 continue
@@ -215,10 +214,49 @@ def sweep(strokes, width, thick, grow=0.0):
     return path
 
 
+def polygonal(path, steps=6):
+    """The same path with every curve cut into short lines, so a later merge keeps round corners round."""
+    out, cur = pathops.Path(), None
+    for op, pts in path.segments:
+        if op == 'moveTo':
+            out.moveTo(*pts[0]); cur = pts[0]
+        elif op == 'lineTo':
+            out.lineTo(*pts[0]); cur = pts[0]
+        elif op == 'qCurveTo':
+            for c, b in decomposeQuadraticSegment(pts):
+                for k in range(1, steps + 1):
+                    t = k / steps; m = 1 - t
+                    out.lineTo(m * m * cur[0] + 2 * m * t * c[0] + t * t * b[0], m * m * cur[1] + 2 * m * t * c[1] + t * t * b[1])
+                cur = b
+        elif op == 'curveTo':
+            c1, c2, b = pts
+            for k in range(1, steps + 1):
+                t = k / steps; m = 1 - t
+                out.lineTo(m ** 3 * cur[0] + 3 * m * m * t * c1[0] + 3 * m * t * t * c2[0] + t ** 3 * b[0],
+                           m ** 3 * cur[1] + 3 * m * m * t * c1[1] + 3 * m * t * t * c2[1] + t ** 3 * b[1])
+            cur = b
+        elif op in ('closePath', 'endPath'):
+            out.close()
+    out.fillType = pathops.FillType.WINDING
+    return out
+
+
+def inline(solid, width):
+    """A line `width` font units wide just inside the edge of `solid`: the solid path, cut down to the band
+    within `width` of its edge. Its outer edge is the solid's own edge, so the letter keeps the nib's width;
+    where a stroke is narrower than two lines (a hairline) the line fills it."""
+    edge = pathops.Path()
+    solid.draw(edge.getPen())
+    edge.stroke(2 * width, pathops.LineCap.BUTT_CAP, pathops.LineJoin.ROUND_JOIN, 4)
+    edge.convertConicsToQuads()
+    return pathops.op(solid, polygonal(edge), pathops.PathOp.INTERSECTION)
+
+
 def glyph_contours(g):
     """Sweep the nib along every stroke of a glyph and merge the result into clean contours (font units, y up).
-    solid: the nib's track. outline: a line just outside that track's edge. split: a split nib, a channel
-    SPLIT of the nib wide cut down each stroke, so broad strokes become two prongs and hairlines stay single."""
+    solid: the nib's track. inline: a line just inside that track's edge, white within, so the letter is as wide
+    as the nib, line and all. split: a split nib, a channel SPLIT of the nib wide cut down each stroke, so broad
+    strokes become two prongs and hairlines stay single."""
     t = math.tan(math.radians(SLANT))
     strokes = [[(x + y * t, y) for x, y in flatten(parse(d))] for _, d in g['s']]
     if LOOK == 'split':
@@ -226,8 +264,8 @@ def glyph_contours(g):
         for P in strokes:
             prongs = pathops.op(sweep([P], 1.0, HAIR), sweep([P], SPLIT, 0.0), pathops.PathOp.DIFFERENCE)
             path = pathops.op(path, prongs, pathops.PathOp.UNION)
-    elif LOOK == 'outline':
-        path = pathops.op(sweep(strokes, 1.0, HAIR, grow=OUTLINE), sweep(strokes, 1.0, HAIR), pathops.PathOp.DIFFERENCE)
+    elif LOOK == 'inline':
+        path = inline(sweep(strokes, 1.0, HAIR), INLINE)
     else:
         path = sweep(strokes, 1.0, HAIR)
     rec = RecordingPen()

@@ -5,7 +5,7 @@ Chancery Cursive is a font built from 14 numbered pen strokes: every letter is a
 It comes in three families, each in two styles, **Regular** (upright) and **Italic** (a 7° slant):
 
 - **Chancery Cursive**: the solid pen letters.
-- **Chancery Cursive Outline**: the same letters as an outline, white inside.
+- **Chancery Cursive Inline**: the same letters, white inside, with a fine line just inside the edge. The line's outer edge is the letter's edge, so a broad stroke is exactly one nib wide, line and all: trace it with your pen and the ink fills it. Hairlines are a single line.
 - **Chancery Cursive Split Nib**: each broad stroke split into two fine lines, the way a split nib writes; hairlines stay single.
 
 Every font has 299 characters:
@@ -19,7 +19,7 @@ Practice them on the kit's **The alphabet** sheets, which show every character.
 
 Install the ones you want; apps switch between Regular and Italic with their italic button.
 
-Each font comes as `<Family>-Regular.*` and `<Family>-Italic.*`, where `<Family>` is `ChanceryCursive`, `ChanceryCursiveOutline` or `ChanceryCursiveSplitNib`:
+Each font comes as `<Family>-Regular.*` and `<Family>-Italic.*`, where `<Family>` is `ChanceryCursive`, `ChanceryCursiveInline` or `ChanceryCursiveSplitNib`:
 
 | File | What it is | Use it on |
 | --- | --- | --- |
@@ -55,7 +55,7 @@ System 7 and later read TrueType fonts directly; System 6.0.7 and 6.0.8 need App
 2. Drag it onto **StuffIt Expander** (or open it in BinHex 4.0). You get a font suitcase called **Chancery Cursive**.
 3. Quit every application.
 4. Drag the suitcase onto the closed **System Folder** icon. The Finder offers to put it where it belongs: the Fonts folder on System 7.1 and later, the System file on System 7.0. Click **OK**.
-5. Open an application; **Chancery Cursive**, **Chancery Cursive Outline** and **Chancery Cursive Split Nib** are in the Font menu at every size. Choose **Italic** from the Style menu for the slanted style.
+5. Open an application; **Chancery Cursive**, **Chancery Cursive Inline** and **Chancery Cursive Split Nib** are in the Font menu at every size. Choose **Italic** from the Style menu for the slanted style.
 
 Printing on a PostScript LaserWriter works as is: the LaserWriter driver sends the TrueType font to the printer for you.
 
@@ -90,7 +90,7 @@ Use the commands above. `fontconfig` comes with the desktop; on a bare system, `
 
 **Print a specimen, nothing installed:** send `ChanceryCursive-specimen.ps` to the printer. It carries the font and prints one page.
 
-**Keep the font in the printer** until it is switched off, so any PostScript job can use `/ChanceryCursive-Regular findfont`, `/ChanceryCursiveOutline-Italic findfont`, `/ChanceryCursiveSplitNib-Regular findfont` and the rest:
+**Keep the font in the printer** until it is switched off, so any PostScript job can use `/ChanceryCursive-Regular findfont`, `/ChanceryCursiveInline-Italic findfont`, `/ChanceryCursiveSplitNib-Regular findfont` and the rest:
 
 - **Classic Mac:** open **LaserWriter Utility** (or LaserWriter Font Utility), choose **Utilities > Download PostScript File**, and pick `ChanceryCursive-LaserWriter-download.ps`.
 - **macOS and Linux:** `lp -d <printer> -o raw ChanceryCursive-LaserWriter-download.ps`
@@ -117,7 +117,7 @@ To test on a computer, Ghostscript renders the specimen: `gs -sDEVICE=png16m -o 
 }
 ```
 
-The other families work the same way, with `ChanceryCursiveOutline-*` and `ChanceryCursiveSplitNib-*` files and their own family names.
+The other families work the same way, with `ChanceryCursiveInline-*` and `ChanceryCursiveSplitNib-*` files and their own family names.
 
 ## Setting it at your pen's size
 
