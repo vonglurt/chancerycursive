@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '1.6.1';   // printed on every sheet, so a page shows which release it came from
+  const VERSION = '1.6.2';   // printed on every sheet, so a page shows which release it came from
   const KIT = window.KIT;
   const QUOTES = window.KIT_QUOTES || [];
   const PAPER = {
@@ -58,7 +58,7 @@
     ink: 'bw', studyColl: 'everything', studyPick: '', strokesShow: 'each',
     wscale: 1, track: 0, wordsp: 3.8, arrange: 'group', combos: 'both',
     paperGuides: 'full', compText: COMP_DEFAULT, compAlign: 'center', compModel: 'ghost',
-    compGuides: 'edges', compEdge: 16, compCenter: false, compExtra: 0, compAppendix: false, compTitle: false, compSizing: false, compLabels: false,
+    compGuides: 'edges', compEdge: 16, compCenter: false, compExtra: 0, compAppendix: false, compTitle: false, compSizing: false, compLabels: false, compLadder: false,
     wbSet: 'all', defaultsV: 2, wbN: 3, wbPicks: '', wbStrokes: true, wbLetters: true, wbOrder: true, wbQuotes: true, wbCompose: true, wbPaper: true, wbAlphabet: true
   };
   const DEFAULTS = JSON.parse(JSON.stringify(S));
@@ -1037,17 +1037,17 @@
   }
   /* rule up to n rows from yTop: 'full' lines across the writing area, or 'edges' marks in the margins only.
      The nib ladder sits in the left margin of the first row, in place of that row's left marks. */
-  function compRows(sh, yTop, n, guides, withLadder) {
+  function compRows(sh, yTop, n, guides, withLadder, ladders = true) {
     const P = paper(), u = S.pen, g = compGeometry(u);
     const max = Math.max(0, Math.floor((P.h - M.b - yTop + ZONE.gap * u) / (PITCH * u))), count = Math.min(n, max), rows = [];
     for (let i = 0; i < count; i++) {
-      const top = yTop + i * PITCH * u, ladderHere = withLadder && i === 0;
+      const top = yTop + i * PITCH * u, ladderHere = ladders && withLadder && i === 0;
       if (guides === 'edges') sh.add(edgeRuling(ladderHere ? [g.right] : [g.left, g.right], top, u));
-      else sh.add(ruling(g.wa, g.wb, top, u, {}).svg + ladder(M.l, top, u));   // full lines: a ladder on every row
+      else sh.add(ruling(g.wa, g.wb, top, u, {}).svg + (ladders ? ladder(M.l, top, u) : ''));   // full lines: a ladder on every row
       if (S.compCenter) sh.add(centerTicks(g.center, top, u));
       rows.push({ top: top, base: top + 9 * u, x: g.x, end: g.end, right: g.wb, center: g.center, u: u });
     }
-    if (count && withLadder && guides === 'edges') sh.add(ladder(M.l, yTop, u));
+    if (count && ladders && withLadder && guides === 'edges') sh.add(ladder(M.l, yTop, u));
     return rows;
   }
   /* blank space at the foot of a page becomes freehand rows: marks on the outer border only, white in the
@@ -1081,6 +1081,49 @@
     if (right) sh.add(txt(P.w - M.r, y + 2.6, right, 2.1, C.faint, { anchor: 'end' }));
     return y + 4.2;
   }
+  /* "Practice each letter used": the letters of the text in the order they first appear, one to a line, or two
+     to a line when both fit with room to spare. Each is built stroke by stroke (earlier strokes grey, the new one
+     black, a numbered dot where it starts and an arrow for its direction), then its outline to trace, and the rest
+     of its line is ruled and empty, to write it. Lines left at the foot of the last page are ruled for practice. */
+  function practiceLetters(chars, start, label) {
+    const P = paper(), u = S.pen, t = tanS(), gapC = 3.2 * u, mid = 6;
+    const x0 = M.l + (S.compLadder ? LADDER_W(u) : 0), x1 = P.w - M.r, halfW = (x1 - x0 - mid) / 2;
+    const slot = (a, b) => ({ a: a, b: b, x: a + 1.2 + ZONE.desc * u * t, end: b - 1 - 9 * u * t });
+    const whole = slot(x0, x1), halves = [slot(x0, x0 + halfW), slot(x1 - halfW, x1)];
+    /* the steps, the outline and room to write it once more, in mm */
+    const need = c => { const g = KIT.glyphs[c]; return (g.s.length + 2) * (bounds(g).span * u + gapC) - gapC; };
+    const fitsHalf = c => need(c) <= halves[0].end - halves[0].x;
+    const lines = [];
+    for (let i = 0; i < chars.length;) {
+      if (i + 1 < chars.length && fitsHalf(chars[i]) && fitsHalf(chars[i + 1])) { lines.push([chars[i], chars[i + 1]]); i += 2; }
+      else lines.push([chars[i++]]);
+    }
+    const draw = (sh, sl, base, c) => {
+      const g = KIT.glyphs[c], b = bounds(g), n = g.s.length;
+      let x = sl.x - b.min * u;
+      for (let j = 0; j < n; j++) {
+        if (x + b.max * u > sl.end) return;
+        sh.add(strokesAt(g, x, base, u, g.s.map((_, i) => (i < j ? C.prev : i === j ? C.ink : '')), [j], g.s.map((_, i) => (i === j ? i + 1 : null))));
+        x += b.span * u + gapC;
+      }
+      if (x + b.max * u <= sl.end) sh.glyph(c, g, x, base, u, C.ghost);
+    };
+    const out = [], title = 'Letters in your text';
+    for (let k = 0, guard = 0; k < lines.length && guard < 60; guard++) {
+      const sh = Sheet(title);
+      const y = label(sh, start(sh, title), 'LETTERS IN YOUR TEXT', 'Stroke by stroke: the dot is where each stroke starts, the arrow which way it goes. Then trace the outline, then write it.');
+      const n = Math.max(1, Math.floor((P.h - M.b - y + ZONE.gap * u) / (PITCH * u)));
+      for (let r = 0; r < n; r++) {
+        const top = y + r * PITCH * u, L = k < lines.length ? lines[k++] : [], slots = L.length === 2 ? halves : [whole];
+        let base = 0;
+        slots.forEach(sl => { const rl = ruling(sl.a, sl.b, top, u, { num: L.some(c => kindOf(c) === 'num') }); base = rl.base; sh.add(rl.svg); });
+        if (S.compLadder) sh.add(ladder(M.l, top, u));
+        L.forEach((c, i) => draw(sh, slots[i], base, c));
+      }
+      out.push(sh.html());
+    }
+    return out;
+  }
   /* "Your own text" prints as clean paper by default: no title, labels, sizing line, page numbers or version, only
      the trial area with its nib ladders and the final area's border marks. Settings put each kind of words back:
      the title with the page number, the pen sizing line, the labels over each area. The workbook prints them all. */
@@ -1109,7 +1152,7 @@
         S.compModel === 'ink' ? 'Study the layout and copy it on the lines.' : 'Trace the light letters to feel the spacing and the line breaks.');
       let i = 0;
       while (i < lines.length) {
-        const rows = compRows(sh, y, lines.length - i, 'full', fresh);
+        const rows = compRows(sh, y, lines.length - i, 'full', fresh, S.compLadder);
         if (!rows.length) { nextPage(); continue; }
         fresh = false;
         rows.forEach(row => drawAligned(sh, row, lines[i++], S.compModel === 'ink' ? C.ink : C.ghost));
@@ -1125,7 +1168,7 @@
     if (availHere < 2 || (availHere < need && need <= perPage)) { freehandFill(sh, y, !S.compLabels); nextPage(); }   // never split the final copy if it fits on a page
     y = label(sh, y, 'FINAL COPY', howTo);
     for (let p = 0; p < 20; p++) {
-      const rows = compRows(sh, y, Infinity, S.compGuides, fresh);
+      const rows = compRows(sh, y, Infinity, S.compGuides, fresh, S.compLadder);
       fresh = false; need -= rows.length;
       if (need <= 0) break;
       nextPage();
@@ -1134,12 +1177,12 @@
     for (let k = 0; k < S.compExtra; k++) {
       const shx = Sheet('Final copy');
       const top = start(shx, 'Final copy', S.compLabels ? howTo : '');
-      compRows(shx, top > M.t ? top + 1 : top, Infinity, S.compGuides, true);
+      compRows(shx, top > M.t ? top + 1 : top, Infinity, S.compGuides, true, S.compLadder);
       out.push(shx.html());
     }
     if (S.compAppendix) {
       const seen = [...new Set([...normalize(String(S.compText || '').replace(/\r?\n/g, ' '))].filter(c => c !== ' ' && KIT.glyphs[c]))];
-      seen.forEach(c => out.push(sheetLetter(c)));
+      if (seen.length) practiceLetters(seen, start, label).forEach(pg => out.push(pg));
     }
     return out.join('');
   }
@@ -1291,7 +1334,7 @@
     if (S.wbCompose) sec.push({ title: 'Composition for publication', kata: 'write the piece once a session until a copy is good enough to keep.',
       about: S.compText === COMP_DEFAULT ? 'The finale: letter your own congratulations. Trace the centered example, then write it out clean for display.'
                                          : 'The finale: your own text from the dashboard. Trace the centered example, then write it out clean for display.',
-      html: withState({ compAppendix: false, compExtra: 0, compTitle: true, compSizing: true, compLabels: true }, sheetsComposition) });
+      html: withState({ compAppendix: false, compExtra: 0, compTitle: true, compSizing: true, compLabels: true, compLadder: true }, sheetsComposition) });
     return sec;
   }
   function withFooter(sheetHtml, text) { return sheetHtml.replace(PAGE_TOKEN, esc(text + ' · v' + VERSION)); }
@@ -1500,7 +1543,7 @@
     if (q.get('slant')) S.slant = parseFloat(q.get('slant'));
     ['paper', 'orient', 'trace', 'modelLook', 'set', 'custom', 'text', 'view', 'coll', 'quote', 'layout', 'ink', 'studyColl', 'strokesShow', 'arrange', 'combos', 'paperGuides', 'compText', 'compAlign', 'compModel', 'compGuides'].forEach(k => { if (q.get(k)) S[k] = q.get(k); });
     ['compEdge', 'compExtra'].forEach(k => { if (q.get(k) && !isNaN(parseFloat(q.get(k)))) S[k] = parseFloat(q.get(k)); });
-    ['compCenter', 'compAppendix', 'compTitle', 'compSizing', 'compLabels', 'wbStrokes', 'wbLetters', 'wbOrder', 'wbQuotes', 'wbCompose', 'wbPaper', 'wbAlphabet'].forEach(k => { if (q.get(k)) S[k] = q.get(k) === '1'; });
+    ['compCenter', 'compAppendix', 'compTitle', 'compSizing', 'compLabels', 'compLadder', 'wbStrokes', 'wbLetters', 'wbOrder', 'wbQuotes', 'wbCompose', 'wbPaper', 'wbAlphabet'].forEach(k => { if (q.get(k)) S[k] = q.get(k) === '1'; });
     if (q.get('wbSet')) S.wbSet = q.get('wbSet');
     if (q.get('wbN')) S.wbN = Math.min(10, Math.max(1, parseInt(q.get('wbN'), 10) || 3));
     if (q.get('wbPicks')) S.wbPicks = q.get('wbPicks');
@@ -1621,7 +1664,7 @@
     ['strokes', 'letters', 'order', 'quotes', 'compose', 'paper', 'alphabet'].forEach(k => { $('#wb-' + k).checked = S['wb' + k[0].toUpperCase() + k.slice(1)]; });
     $('#comp-edge').value = String(S.compEdge); $('#comp-edge-out').textContent = S.compEdge + ' mm';
     $('#comp-center').checked = S.compCenter;
-    ['title', 'sizing', 'labels'].forEach(k => { $('#comp-' + k).checked = S['comp' + k[0].toUpperCase() + k.slice(1)]; });
+    ['title', 'sizing', 'labels', 'ladder'].forEach(k => { $('#comp-' + k).checked = S['comp' + k[0].toUpperCase() + k.slice(1)]; });
     $('#comp-align').value = S.compAlign; $('#comp-model').value = S.compModel; $('#comp-guides').value = S.compGuides;
     $('#comp-extra').value = String(S.compExtra); $('#comp-appendix').checked = S.compAppendix;
     $('#arrange').value = S.arrange; $('#combos').value = S.combos;
@@ -1767,7 +1810,7 @@
     $('#comp-extra').addEventListener('change', e => { S.compExtra = parseInt(e.target.value, 10) || 0; render(); });
     $('#comp-appendix').addEventListener('change', e => { S.compAppendix = e.target.checked; render(); });
     $('#comp-center').addEventListener('change', e => { S.compCenter = e.target.checked; render(); });
-    ['title', 'sizing', 'labels'].forEach(k => $('#comp-' + k).addEventListener('change', e => { S['comp' + k[0].toUpperCase() + k.slice(1)] = e.target.checked; render(); }));
+    ['title', 'sizing', 'labels', 'ladder'].forEach(k => $('#comp-' + k).addEventListener('change', e => { S['comp' + k[0].toUpperCase() + k.slice(1)] = e.target.checked; render(); }));
     $('#comp-edge').addEventListener('input', e => { S.compEdge = parseInt(e.target.value, 10); $('#comp-edge-out').textContent = S.compEdge + ' mm'; soon(render); });
     $('#arrange').addEventListener('change', e => { S.arrange = e.target.value; render(); });
     $('#combos').addEventListener('change', e => { S.combos = e.target.value; render(); });
