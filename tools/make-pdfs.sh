@@ -48,6 +48,7 @@ J=(
  tournament-swiss-10-seats "view=tournament&tnFormat=swiss"
  tournament-pools-and-final-8-seats "view=tournament&tnFormat=pools"
  tournament-arena-7-seats "view=tournament&tnFormat=arena"
+ tournament-rules-explained "view=tnrules"
 )
 for name q in ${(kv)J}; do
   rm -rf "$TMP/prof"; mkdir -p "$TMP/prof"

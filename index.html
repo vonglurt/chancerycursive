@@ -60,6 +60,8 @@
   .words-controls, .spacing-controls { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--line); }
   .slider { min-width: 170px; }
   .comp-text { flex: 1 1 100%; }
+  .tn-checks { display: flex; flex-wrap: wrap; column-gap: 22px; margin-block: 2px 4px; }
+  .tn-checks .check { padding-block: 4px; }
   .checks { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 18px; flex: 1 1 100%; min-width: 0; }
   .checks legend { padding: 0; margin-bottom: 2px; }
   .linkish { background: none; border: 0; padding: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; }
@@ -227,7 +229,7 @@
 
   <article class="card card-wide" data-card="tournament">
     <h2>Chess tournament</h2>
-    <p>A blank tournament sheet to fill in on the night, in calligraphy: a plaque for each name, ruled for nine letters at a 1.5&nbsp;mm nib, the rules of play written around the border at 0.8&nbsp;mm, and big arrows to the champion&rsquo;s plaque. One landscape sheet, after a page showing the stroke directions of every capital and small letter.</p>
+    <p>A blank tournament sheet to fill in on the night, in calligraphy: a plaque for each name, ruled for nine letters at a 1.5&nbsp;mm nib, the rules of play written around the border at 0.8&nbsp;mm, and big arrows to the champion&rsquo;s plaque. One landscape sheet, after a page showing the stroke directions of every capital and small letter. <strong>All rules explained</strong> prints a page on the rules of play, then a page for each format: how it works, what to write where, and how to find the winner.</p>
     <div class="chips" role="group" aria-label="Tournament format">
       <button type="button" data-tn="rr">Round robin</button>
       <button type="button" data-tn="ko">Knockout</button>
@@ -237,6 +239,13 @@
       <button type="button" data-tn="arena">Arena</button>
     </div>
     <p class="card-meta" id="tn-meta"></p>
+    <label class="field comp-text"><span class="label">Players&rsquo; names, in seat order (commas or new lines)</span>
+      <textarea id="tn-names" rows="2" spellcheck="false"></textarea></label>
+    <div class="tn-checks">
+      <label class="check"><input type="checkbox" id="tn-fill"> Write the names in the plaques, as a gray outline to trace</label>
+      <label class="check"><input type="checkbox" id="tn-fill-black"> In solid black instead</label>
+      <label class="check"><input type="checkbox" id="tn-practice"> Add a page to practice each name: black, trace, then your own</label>
+    </div>
     <div class="card-actions">
       <label class="field" id="tn-seats-field"><span class="label">Seats</span>
         <select id="tn-seats"></select></label>
@@ -244,6 +253,12 @@
       <button type="button" class="act" data-print="tournament">Print&hellip;</button>
       <button type="button" class="act" data-pdf="tournament">Save as PDF</button>
       <span class="card-status" data-status="tournament" aria-live="polite"></span>
+    </div>
+    <div class="card-actions">
+      <button type="button" class="act" data-preview="tnrules">All rules explained</button>
+      <button type="button" class="act" data-print="tnrules">Print the rules&hellip;</button>
+      <button type="button" class="act" data-pdf="tnrules">Save the rules as PDF</button>
+      <span class="card-status" data-status="tnrules" aria-live="polite"></span>
     </div>
   </article>
 
@@ -417,12 +432,12 @@
   <p>Print at 100% (Actual size). &ldquo;Fit to page&rdquo; shrinks the sheets and the nib widths stop matching your pen. On an iPad, save the PDF and write over it in a drawing or notes app.</p>
   <p>The letters are not a font: each one is drawn from 14 numbered pen strokes, written as nib paths in <code>js/letters.js</code>; quotes live in <code>js/quotes.js</code>. Inspired by Ken Brown&rsquo;s Chancery Cursive video.</p>
   <p>Chancery Cursive is also an installable font, upright and italic, solid, inline and split nib: <a href="https://github.com/vonglurt/chancerycursive/releases/tag/v1.6.2">OpenType, TrueType, web, classic Mac OS and PostScript Type 1</a>, with <a href="https://github.com/vonglurt/chancerycursive/blob/main/fonts/INSTALL.md">install steps</a> for every computer.</p>
-  <p class="license">Calligraphy for all. Free and open source: the kit under the <a href="https://github.com/vonglurt/chancerycursive/blob/main/LICENSE">MIT License</a>, the font under <a href="https://github.com/vonglurt/chancerycursive/blob/main/fonts/LICENSE.md">MIT or the SIL Open Font License</a>. Copyright &copy; 2026 vonglurt. Source on <a href="https://github.com/vonglurt/chancerycursive">GitHub</a>. Version 1.7.0.</p>
+  <p class="license">Calligraphy for all. Free and open source: the kit under the <a href="https://github.com/vonglurt/chancerycursive/blob/main/LICENSE">MIT License</a>, the font under <a href="https://github.com/vonglurt/chancerycursive/blob/main/fonts/LICENSE.md">MIT or the SIL Open Font License</a>. Copyright &copy; 2026 vonglurt. Source on <a href="https://github.com/vonglurt/chancerycursive">GitHub</a>. Version 1.8.0.</p>
 </footer>
 
 <script src="js/letters.js?v=8f0ed98f7e"></script>
 <script src="js/quotes.js?v=20daed03f6"></script>
 <script src="js/vendor/clipper.js?v=a650c69466"></script>
-<script src="js/kit.js?v=0ee46e4b1f"></script>
+<script src="js/kit.js?v=4a9744a679"></script>
 </body>
 </html>

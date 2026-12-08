@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '1.7.0';   // printed on every sheet, so a page shows which release it came from
+  const VERSION = '1.8.0';   // printed on every sheet, so a page shows which release it came from
   const KIT = window.KIT;
   const QUOTES = window.KIT_QUOTES || [];
   const PAPER = {
@@ -48,8 +48,8 @@
     ext: ['Extras: accents, Greek, Cyrillic, symbols and ligatures', window.KIT.extras || ''],
     custom: ['Custom', '']
   };
-  const VIEWS = ['paper', 'strokes', 'letters', 'alphabet', 'order', 'words', 'study', 'compose', 'workbook', 'tournament'];
-  const VIEW_NAMES = { paper: 'Ruled paper', strokes: 'Basic strokes', letters: 'Review letters', alphabet: 'The alphabet', order: 'Stroke order and joins', words: 'Quotes', study: 'Random quote', compose: 'Your own text', workbook: 'Full workbook', tournament: 'Chess tournament' };
+  const VIEWS = ['paper', 'strokes', 'letters', 'alphabet', 'order', 'words', 'study', 'compose', 'workbook', 'tournament', 'tnrules'];
+  const VIEW_NAMES = { paper: 'Ruled paper', strokes: 'Basic strokes', letters: 'Review letters', alphabet: 'The alphabet', order: 'Stroke order and joins', words: 'Quotes', study: 'Random quote', compose: 'Your own text', workbook: 'Full workbook', tournament: 'Chess tournament', tnrules: 'All rules explained' };
   const COMP_DEFAULT = 'Congratulations!\nYou have completed\nChancery Cursive.';
   const COMP_OLD_DEFAULT = 'Anyone can learn calligraphy.\n\u2014 Ken Brown';
   const S = {
@@ -60,7 +60,8 @@
     paperGuides: 'full', compText: COMP_DEFAULT, compAlign: 'center', compModel: 'ghost',
     compGuides: 'edges', compEdge: 16, compCenter: false, compExtra: 0, compAppendix: false, compTitle: false, compSizing: false, compLabels: false, compLadder: false,
     wbSet: 'all', defaultsV: 2, wbN: 3, wbPicks: '', wbStrokes: true, wbLetters: true, wbOrder: true, wbQuotes: true, wbCompose: true, wbPaper: true, wbAlphabet: true,
-    tnFormat: 'rr', tnSeats: 6, tnGuide: true, tnGuidePen: 2
+    tnFormat: 'rr', tnSeats: 6, tnGuide: true, tnGuidePen: 2,
+    tnNames: 'Paul, Lisa, Lenard, Kevin, Carlos, Andy', tnFill: false, tnFillBlack: false, tnPractice: false
   };
   const DEFAULTS = JSON.parse(JSON.stringify(S));
 
@@ -72,7 +73,7 @@
   const tanS = () => Math.tan(S.slant * Math.PI / 180);
   /* the chess tournament always prints landscape: its sheet is one wide page */
   function paper() {
-    const p = PAPER[S.paper] || PAPER.letter, land = S.orient === 'landscape' || S.view === 'tournament';
+    const p = PAPER[S.paper] || PAPER.letter, land = S.orient === 'landscape' || S.view === 'tournament' || S.view === 'tnrules';
     return { w: land ? p.h : p.w, h: land ? p.w : p.h, name: p.name + (land ? ' landscape' : ' portrait'), fmt: p.fmt, land: land };
   }
   const kindOf = ch => (/\p{Ll}/u.test(ch) ? 'lc' : /\p{Lu}/u.test(ch) ? 'uc' : /[0-9]/.test(ch) ? 'num' : 'punct');
@@ -256,6 +257,8 @@
       },
       char(ch, ox, oy, u, color) { const g = KIT.glyphs[ch]; if (g) api.glyph(ch, g, ox, oy, u, color); return g ? advance(g) : SPACE; },
       text(str, ox, oy, u, color) { let x = ox; for (const ch of str) x += (ch === ' ' ? SPACE : api.char(ch, x, oy, u, color)) * u; return x - ox; },
+      /* the sheet's drawing without its page: for a small copy inside another sheet */
+      inner() { let d = ''; defs.forEach(v => { d += v.svg; }); return '<defs>' + d + '</defs>' + body; },
       html() {
         const P = paper(); let d = '';
         defs.forEach(v => { d += v.svg; });
@@ -1584,6 +1587,7 @@
     const segs = gap ? [['', a, cx - gap / 2 - 1.4], ['', cx + gap / 2 + 1.4, P.w - a]] : [['', a, P.w - a]];
     segs.push(['translate(' + r2(P.w) + ' 0) rotate(90)', a, P.h - a], ['translate(' + r2(P.w) + ' ' + r2(P.h) + ') rotate(180)', a, P.w - a], ['translate(0 ' + r2(P.h) + ') rotate(270)', a, P.h - a]);
     const toks = [];
+    tnMark('border', a + 34, (fr.tb0 + fr.tb1) / 2);
     /* the arena scores its own way, so its border says so */
     TN_RULES.map(r => (tnFormat() === 'arena' && /^Win 1/.test(r) ? 'Win 2, draw 1, loss 0' : r)).forEach(rule => { rule.split(' ').forEach(w => toks.push({ w: w, len: textWidth(w) * u })); toks.push({ star: true, len: STAR }); });
     /* fill each side to the same share of its length, the least share that takes every word, so the words spread evenly round the lap */
@@ -1642,9 +1646,11 @@
       const px = cx - pz.w / 2;
       sh.add(plaque(px, py, { double: true }));
       sh.add(chevrons(px - 7.6, py + pz.h / 2, 0, 3, 4.8) + chevrons(px + pz.w + 7.6, py + pz.h / 2, 180, 3, 4.8));
+      tnMark('champion', cx, py + pz.h / 2);
     }
     const cat = 10.6, dz = plaqueSize({ cells: 6 }), dx = x1 - cat - 2.6 - dz.w;
     sh.add(plaque(dx, py, { cells: 6 }) + upText(dx - 1.3, py + pz.h / 2, 'DATE', 1.9, C.label));
+    tnMark('date', dx + dz.w / 2, py + pz.h / 2);
     sh.add(catClock(x1 - cat, y0 + 0.2, TN.band - 0.4));
     /* chrome trim under the band, like a diner counter */
     const yb = y0 + TN.band;
@@ -1660,9 +1666,13 @@
     sh.add(caps(x + 1, y + 3.9, o.title || 'PLAYERS'));
     labels.forEach((l, j) => sh.add(lozenge(gx + (j + 0.5) * cw, y + 2.7, 2.1, l)));
     extra.forEach((e, j) => sh.add(caps(gx + (n + j + 0.5) * cw, y + 3.9, e, { anchor: 'middle' })));
+    tnMark('names', x + pz.w / 2, gy + h / 2);
+    if (n > 1) tnMark('grid', gx + 1.5 * cw, gy + h / 2); else if (extra.length) tnMark('grid', gx + 0.5 * cw, gy + h / 2);
+    ['PTS', 'PLACE'].forEach(k => { const j = extra.indexOf(k); if (j >= 0) tnMark(k.toLowerCase(), gx + (n + j + 0.5) * cw, gy + h / 2); });
     for (let i = 0; i < seats.length; i++) {
       const ry = gy + i * h;
       sh.add(plaque(x, ry, { seat: seats[i] }));
+      tnPlaqueName(sh, x, ry, { seat: seats[i] }, tnSeatName(seats[i]), S.tnFillBlack);
       for (let j = 0; j < n; j++) {
         const cxl = gx + j * cw;
         if (j === i) {   // the player's own square: a little checkerboard, like the diner floor
@@ -1709,6 +1719,7 @@
     const lh = 2.5 * 1.3, chars = Math.floor((lgW - 9) / (2.5 * 0.47)), itemsH = items.reduce((a, it) => a + wrap(it, chars).length * lh + lh * 0.3, 0);
     const boxH = Math.min(B.y1 - B.y0, 10.5 + itemsH + (board ? 0 : 6 + rounds.length * 3.2) + 2);
     const end = legendBox(sh, lx, B.y0, lgW, boxH, 'HOW IT WORKS', items);
+    tnMark('legend', lx + lgW / 2, B.y0 + 4);
     if (!board) {
       /* a 1.5 mm row's worth of room under the table becomes a freehand row: marks on its outer ends only */
       const top = tableBottom + 1, uu = TN.nib;
@@ -1724,6 +1735,7 @@
     } else {
       const bx = B.x0, bw = lx - 4 - B.x0, by = tableBottom + 4, bh = Math.min(B.y1 - by, 15 + games * 6.2 + 4), cwR = (bw - 6) / R.length;
       sh.add(tRect(bx, by, bw, bh, '#ffffff', C.ink, 0.3) + tRect(bx + 0.8, by + 0.8, bw - 1.6, bh - 1.6, 'none', C.ink, 0.1));
+      tnMark('board', bx + 24, by + 3.4);
       sh.add(caps(bx + 3, by + 4.6, 'ROUND BY ROUND', { color: C.ink, size: 2.2 }) + txt(bx + 33, by + 4.6, 'White first. Write each result in its box as it comes in: 1–0, ½–½ or 0–1.', 2.2, C.label, { font: F.disp, italic: true }));
       R.forEach((pairs, r) => {
         const cx0 = bx + 3 + r * cwR;
@@ -1752,6 +1764,7 @@
       'When time is called, games in progress finish. Most points is crowned; ties go to more games won.'
     ];
     const lx = B.x1 - lgW, end = legendBox(sh, lx, B.y0, lgW, 86, 'HOW IT WORKS', items);
+    tnMark('legend', lx + lgW / 2, B.y0 + 4);
     if (B.y1 - (B.y0 + 86) > 26) pieceFrieze(sh, lx, B.y0 + 89, lgW);
     return t.bottom > end ? t.bottom : end;
   }
@@ -1776,6 +1789,7 @@
     ];
     const ly = bottom + 3.5, lh = B.y1 - ly, tw = 62;
     legendBox(sh, B.x0, ly, B.x1 - B.x0 - tw - 4, lh, 'HOW IT WORKS', items, { cols: 2, fs: lh > 34 ? 2.6 : 2.4, compact: lh < 30 });
+    tnMark('legend', B.x0 + 30, ly + 3.4);
     if (lh > 26) {
       const tx = B.x1 - tw;
       sh.add(tRect(tx, ly, tw, lh, '#ffffff', C.ink, 0.3) + tRect(tx + 0.8, ly + 0.8, tw - 1.6, lh - 1.6, 'none', C.ink, 0.1));
@@ -1798,10 +1812,12 @@
       }
     });
     sh.add(txt(cx, fy + fz.h / 2 + 1.4, 'v', 4.2, C.ink, { font: F.disp, italic: true, anchor: 'middle' }));
+    tnMark('final', fxs[0] + fz.w / 2, fy + fz.h / 2);
     sh.add(caps(cx, fy - 4.4, 'THE FINAL', { anchor: 'middle', color: C.ink, size: 2.1 }));
     /* third place, to the left of the final */
     const tx0 = B.x0 + 4, ty = fy + 4.6;
     sh.add(caps(tx0, fy - 1.6, 'THIRD PLACE'));
+    tnMark('third', tx0 + 24.4, ty + 5.5);
     sh.add(medal(tx0 + 5, ty, 'A 2nd') + medal(tx0 + 5, ty + 11, 'B 2nd') + bracketH(tx0 + 5 + TN.r, ty, ty + 11, tx0 + 14, tx0 + 19.6, 1.1) + medal(tx0 + 24.4, ty + 5.5, '3rd'));
     /* the two pools, side by side; each pool's winner goes up to the final */
     const py = fy + fz.h + 8;
@@ -1820,6 +1836,7 @@
       'Fewer than 8? Empty seats are byes. Late? Join the smaller pool before its second round.'
     ];
     legendBox(sh, B.x0, bottom + 3, B.x1 - B.x0, B.y1 - bottom - 3, 'HOW IT WORKS', items, { cols: 2, fs: 2.4, compact: true });
+    tnMark('legend', B.x0 + 30, bottom + 6.4);
   }
 
   /* a two-sided bracket: half the seats down the left edge and half down the right; each pair of plaques is joined
@@ -1830,7 +1847,11 @@
     [1, -1].forEach((dir, k) => {
       const opt = dir > 0 ? {} : { side: 'right' }, pz = plaqueSize(Object.assign({ seat: 1 }, opt));
       const px = dir > 0 ? B.x0 + 2.5 : B.x1 - 2.5 - pz.w;
-      order[k].forEach((s, i) => sh.add(plaque(px, rowsY[i], Object.assign({ seat: s }, opt))));
+      order[k].forEach((s, i) => {
+        sh.add(plaque(px, rowsY[i], Object.assign({ seat: s }, opt)));
+        tnPlaqueName(sh, px, rowsY[i], Object.assign({ seat: s }, opt), tnSeatName(s), S.tnFillBlack);
+      });
+      tnMark('names', px + pz.w / 2, rowsY[0] + h / 2);
       let ys = rowsY.map(y => y + h / 2), ex = dir > 0 ? px + pz.w : px, lvl = 0, m = 0;
       const cols = [];
       while (ys.length > 1) {
@@ -1838,6 +1859,7 @@
         for (let i = 0; i < ys.length; i += 2, m++) {
           const ym = (ys[i] + ys[i + 1]) / 2, lab = labels && labels[k] && labels[k][lvl] ? labels[k][lvl][i / 2] : '';
           sh.add(bracketH(ex, ys[i], ys[i + 1], xj, cxN - dir * (r + 0.3), 1.3) + medal(cxN, ym));
+          tnMark('circle', cxN, ym);
           if (lab) sh.add(caps(xj + dir * 1, ym - 2.4, lab, { anchor: dir > 0 ? 'start' : 'end', color: C.ink, size: 1.8 }));
           next.push(ym);
         }
@@ -1855,6 +1877,7 @@
     /* the final: both finalists meet in the middle, and big arrows rise to the champion's plaque */
     sh.add(line(L.edge, yF, R.edge, yF, C.ink, 0.35) + line(cx, yF - 0.17, cx, yF + 0.17, C.ink, 0.35));
     sh.add(caps(cx, yF + 4.2, 'FINAL', { anchor: 'middle', color: C.ink, size: 2.1 }));
+    tnMark('final', cx, yF);
     /* three arrows close in on the champion: the final's own, and one from each finalist */
     if (champ) {
       const yb = champ.y + champ.h + 1.2, fl = L.cols[L.cols.length - 1], fr2 = R.cols[R.cols.length - 1];
@@ -1878,10 +1901,12 @@
       'The two semifinal losers play for third place.'
     ];
     legendBox(sh, B.x0, ly, B.x1 - B.x0 - tw - 4, lh, 'HOW IT WORKS', items, { cols: 2, fs: 2.75 });
+    tnMark('legend', B.x0 + 30, ly + 4.6);
     const tx = B.x1 - tw;
     sh.add(tRect(tx, ly, tw, lh, '#ffffff', C.ink, 0.3) + tRect(tx + 0.8, ly + 0.8, tw - 1.6, lh - 1.6, 'none', C.ink, 0.1));
     sh.add(caps(tx + 3, ly + 4.6, 'THIRD PLACE', { color: C.ink, size: 2.2 }));
     const my = ly + 10.5;
+    tnMark('third', tx + 39.5, my + 5.2);
     sh.add(medal(tx + 18, my, 'SF') + medal(tx + 18, my + 10.4, 'SF') + bracketH(tx + 18 + TN.r, my, my + 10.4, tx + 28, tx + 34.5, 1.2) + medal(tx + 39.5, my + 5.2, '3rd'));
     sh.add(caps(tx + 8.6, my + 6, 'LOSERS', { anchor: 'middle', size: 1.6 }));
     if (lh > 38) pieceFrieze(sh, tx + 1.5, my + 16, tw - 3);
@@ -1897,6 +1922,7 @@
     const yW = br.bottom + 8.5;
     sh.add(line(L.edge, yF, R.edge, yF, C.ink, 0.35) + caps(cx, yF - 2.2, 'W7', { anchor: 'middle', color: C.ink, size: 1.8 }));
     sh.add(bigArrow(cx, yF, cx, yW - r - 0.3, 1.6) + medal(cx, yW));
+    tnMark('winners', cx, yW);
     sh.add(caps(cx + r + 1.4, yW - 1.5, 'WINNERS’ CHAMPION'));
     /* the second-chance bracket, bottom left: circles marked W1... take the loser of that match */
     const rl = 4.2, Y0 = br.bottom + 11.8, p = Math.min(10.6, (B.y1 - rl - 0.4 - Y0) / 3.5), L0 = B.x0 + 7.5, step = 18.5;
@@ -1911,6 +1937,7 @@
       sh.add(medal(q[0], q[1], '', false, rl));
       return q;
     };
+    tnMark('second', at(0, 0)[0], at(0, 0)[1]);
     const e1 = node(0, 0, 'W1', true), e2 = node(0, 1, 'W2', true), e3 = node(0, 2, 'W3', true), e4 = node(0, 3, 'W4', true);
     const a1 = join(e1, e2, 1, 0.5, 'L1'), d6 = node(1, 1.5, 'W6', true), a2 = join(e3, e4, 1, 2.5, 'L2'), d5 = node(1, 3.5, 'W5', true);
     const b1 = join(a1, d6, 2, 1, 'L3'), b2 = join(a2, d5, 2, 3, 'L4');
@@ -1921,9 +1948,11 @@
     const pz = plaqueSize({}), px = B.x1 - pz.w - 1, xj = px - 22, yC = (yW + lb[1]) / 2;
     sh.add(line(cx + r, yW, xj, yW, C.ink, 0.35) + line(lb[0] + rl, lb[1], xj, lb[1], C.ink, 0.35) + line(xj, yW - 0.17, xj, lb[1] + 0.17, C.ink, 0.35));
     sh.add(multiArrow(xj, yC, px - 1.4, yC, 2.2, 3));
+    tnMark('grand', xj, yC);
     sh.add(caps(xj - 1.2, yC - 1.4, 'GRAND', { anchor: 'end', color: C.ink, size: 2 }) + caps(xj - 1.2, yC + 1.6, 'FINAL', { anchor: 'end', color: C.ink, size: 2 }));
     const pyC = yC - pz.h / 2;
     sh.add(plaque(px, pyC, { double: true }));
+    tnMark('champion', px + pz.w / 2, pyC + pz.h / 2);
     sh.add(crown(px + pz.w / 2, pyC - 3.4, 9) + caps(px + pz.w / 2, pyC - 1.4, 'CHAMPION', { anchor: 'middle', color: C.ink, size: 1.9 }));
     sh.add(txt(px + pz.w / 2, pyC + pz.h + 4.2, 'If the second-chance champion wins the grand final, play one more game.', 2.1, C.label, { font: F.disp, italic: true, anchor: 'middle' }));
     return fr;
@@ -1937,12 +1966,17 @@
       'Grand final: the winners’ champion against the second-chance champion.'
     ];
     legendBox(sh, x0, fr.y0 + 0.4, x1 - x0, TN.band - 0.8, 'HOW IT WORKS', items, { cols: 2, fs: 2.15, compact: true });
+    tnMark('legend', x0 + 30, fr.y0 + 3.6);
     return ttl;
   }
 
   function sheetTournament() {
-    const fmt = tnFormat(), N = tnSeats(), def = TN_FORMATS[fmt], champTop = fmt !== 'de';
-    const sh = Sheet('Tournament: ' + def.name + ', ' + N + ' seats'), fr = tnFrame();
+    const sh = Sheet('Tournament: ' + TN_FORMATS[tnFormat()].name + ', ' + tnSeats() + ' seats');
+    drawTournament(sh);
+    return sh.html();
+  }
+  function drawTournament(sh) {
+    const fmt = tnFormat(), N = tnSeats(), champTop = fmt !== 'de', fr = tnFrame();
     tnFrameArt(sh, fr);
     tnBorder(sh, fr, TN.crownGap);
     tnCrown(sh, fr, champTop ? 'CHAMPION' : '');
@@ -1953,7 +1987,6 @@
     else if (fmt === 'swiss') tnSwiss(sh, B, N);
     else if (fmt === 'pools') tnPools(sh, B, B.champ);
     else tnArena(sh, B, N);
-    return sh.html();
   }
 
   /* the stroke-direction page: every capital, then every small letter, in black at the guide's nib, a numbered dot
@@ -2039,9 +2072,434 @@
     }
     return pages.join('');
   }
+  /* the stroke directions, the names to practice, then the sheet. The pages before the sheet carry the version but
+     no page numbers, since the sheet itself has none. */
   function sheetsTournament() {
-    return (S.tnGuide ? sheetsStrokeGuide() : '') + sheetTournament();
+    const lead = (S.tnGuide ? sheetsStrokeGuide() : '') + (S.tnPractice ? sheetsNamePractice() : '');
+    return lead.replace(/@@PAGE@@/g, esc('Chancery Cursive · v' + VERSION)) + sheetTournament();
   }
+
+  /* ---------------- the players' names: written into the plaques, and a page to practice them ---------------- */
+  const tnNameList = () => String(S.tnNames || '').split(/[,\n;]+/).map(s => normalize(s)).filter(Boolean);
+  /* the name for a seat: seats 1 to 8 in order; the pools snake, A1 1st, B1 2nd, B2 3rd, A2 4th, A3 5th, B3 6th, B4 7th, A4 8th */
+  function tnSeatName(seat) {
+    if (!S.tnFill) return '';
+    const list = tnNameList(), m = /^([AB])(\d)$/.exec(String(seat));
+    const i = m ? (m[1] === 'A' ? [1, 4, 5, 8] : [2, 3, 6, 7])[+m[2] - 1] - 1 : +seat - 1;
+    return list[i] || '';
+  }
+  /* a name on a plaque's lines at the plaque's nib: a gray inline to trace, or solid black. A name too long for the
+     nine letters is drawn a little smaller, on the same baseline. */
+  function tnPlaqueName(sh, x, y, o, name, black) {
+    name = normalize(name); if (!name) return;
+    const z = plaqueSize(o), pt = plaqueText(x, y, o), room = x + z.w - z.padR - pt.x - 0.8, w = textWidth(name) * TN.nib;
+    const u = w > room ? TN.nib * room / w : TN.nib;
+    if (black) inkWords(sh, name, pt.x, pt.base, u); else sh.text(name, pt.x, pt.base, u, C.ghost);
+  }
+  /* each name three times across the page: in black to copy, as a gray inline to trace, then on your own */
+  function sheetsNamePractice() {
+    const names = tnNameList(); if (!names.length) return '';
+    const P = paper(), x0 = M.l, x1 = P.w - M.r, pz = plaqueSize({}), gx = (x1 - x0 - 3 * pz.w) / 2, pages = [];
+    let i = 0;
+    for (let guard = 0; guard < 20 && i < names.length; guard++) {
+      const sh = Sheet('Names to practice');
+      let y = header(sh, 'Names to practice', 'Each name at the plaque size, a ' + TN.nib.toFixed(1) + ' mm nib: in black to copy, as a gray inline to trace, then on your own.') + 2;
+      ['IN BLACK', 'TRACE IT', 'ON YOUR OWN'].forEach((t, k) => sh.add(caps(x0 + k * (pz.w + gx) + 1, y + 2.6, t, { color: k ? C.label : C.ink })));
+      y += 4.6;
+      while (i < names.length && y + pz.h <= P.h - M.b) {
+        for (let k = 0; k < 3; k++) {
+          const px = x0 + k * (pz.w + gx);
+          sh.add(plaque(px, y, {}));
+          if (k < 2) tnPlaqueName(sh, px, y, {}, names[i], !k);
+        }
+        y += pz.h + 2.6; i++;
+      }
+      /* the last page fills its foot with blank plaques: room for a late arrival, or another try */
+      if (i >= names.length) {
+        if (y + pz.h <= P.h - M.b) sh.add(caps(x0 + 1, y + 1.2, 'SPARE PLAQUES', { size: 1.7 })), y += 2.4;
+        while (y + pz.h <= P.h - M.b) { for (let k = 0; k < 3; k++) sh.add(plaque(x0 + k * (pz.w + gx), y, {})); y += pz.h + 2.6; }
+      }
+      pages.push(sh.html());
+    }
+    return pages.join('');
+  }
+
+  /* ---------------- all rules explained: the rules of play, then a landscape page for each format ---------------- */
+  /* where the parts of a tournament sheet are, for the numbered keys on the rules pages: the sheet's builders call
+     tnMark while TN_MARKS is set, and the first position given for a part is kept */
+  let TN_MARKS = null;
+  function tnMark(key, x, y) { if (TN_MARKS && !TN_MARKS[key]) TN_MARKS[key] = [x, y]; }
+
+  /* typeset text, measured in the browser's own copy of the font when it can, otherwise estimated */
+  let MCTX = null;
+  function proseW(s, fs, bold) {
+    if (MCTX === null) { try { MCTX = document.createElement('canvas').getContext('2d') || false; } catch (e) { MCTX = false; } }
+    if (!MCTX) return s.length * fs * (bold ? 0.5 : 0.46);
+    MCTX.font = (bold ? 'bold' : 400) + ' 100px ' + F.disp;
+    return MCTX.measureText(s).width * fs / 100;
+  }
+  /* a paragraph with **bold** runs, broken into lines no wider than w */
+  function proseLines(str, w, fs) {
+    /* each word remembers whether a space came before it, so a comma after a bold run stays put */
+    const words = [];
+    let lead = true;
+    String(str).split(/(\*\*[^*]+\*\*)/).forEach(part => {
+      if (!part) return;
+      const b = /^\*\*/.test(part), t = b ? part.slice(2, -2) : part;
+      t.split(/(\s+)/).forEach(bit => {
+        if (!bit) return;
+        if (/^\s+$/.test(bit)) { lead = true; return; }
+        if (!lead && words.length) { words[words.length - 1].tail = (words[words.length - 1].tail || []).concat({ t: bit, b: b }); }
+        else words.push({ t: bit, b: b });
+        lead = false;
+      });
+    });
+    /* a word with its attached punctuation is one unit for breaking */
+    const unitW = wd => proseW(wd.t, fs, wd.b) + (wd.tail || []).reduce((a, x) => a + proseW(x.t, fs, x.b), 0);
+    const sp = proseW(' ', fs), lines = [];
+    let cur = [], cw = 0;
+    words.forEach(wd => {
+      const ww = unitW(wd);
+      if (cur.length && cw + sp + ww > w) { lines.push(cur); cur = []; cw = 0; }
+      cw += (cur.length ? sp : 0) + ww; cur.push(wd);
+    });
+    if (cur.length) lines.push(cur);
+    return lines;
+  }
+  /* one line as one <text>, bold runs as <tspan>s, so each renderer spaces the words with its own font */
+  function proseLine(x, y, units, fs) {
+    const toks = [];
+    units.forEach((u, k) => { toks.push({ t: u.t, b: u.b, sp: k > 0 }); (u.tail || []).forEach(t => toks.push({ t: t.t, b: t.b, sp: false })); });
+    let s = '<text x="' + r2(x) + '" y="' + r2(y) + '" font-size="' + r2(fs) + '" fill="' + C.ink + '" font-family="' + F.disp + '">', i = 0;
+    while (i < toks.length) {
+      const b = toks[i].b; let str = '';
+      while (i < toks.length && toks[i].b === b) { str += (toks[i].sp ? ' ' : '') + toks[i].t; i++; }
+      s += b ? '<tspan font-weight="bold">' + esc(str) + '</tspan>' : esc(str);
+    }
+    return s + '</text>';
+  }
+  /* the largest of the nibs at which the words fit the width */
+  const fitNib = (str, w, nibs) => nibs.find(u => textWidth(str) * u <= w) || nibs[nibs.length - 1] * w / (textWidth(str) * nibs[nibs.length - 1]);
+  const hasDesc = str => /[fgjpqy]/.test(str);
+  const keyDot = (x, y, n) => tCircle(x, y, 1.9, C.ink, '#ffffff', 0.25) + txt(x, y + 0.85, String(n), 2.3, '#ffffff', { anchor: 'middle', weight: 600 });
+
+  /* the page's frame: the checker ring of the tournament sheet, then a double rule; returns the box inside */
+  function rulesFrame(sh, P) {
+    const a = M.l, nx = Math.max(2, Math.round((P.w - 2 * a) / TN.chk)), ny = Math.max(2, Math.round((P.h - 2 * a) / TN.chk));
+    const sx = (P.w - 2 * a) / nx, sy = (P.h - 2 * a) / ny;
+    let d = '';
+    const sq = (i, j) => { if ((i + j) % 2) return; const x = a + i * sx, y = a + j * sy; d += 'M' + r2(x) + ' ' + r2(y) + 'H' + r2(x + sx) + 'V' + r2(y + sy) + 'H' + r2(x) + 'Z'; };
+    for (let i = 0; i < nx; i++) { sq(i, 0); sq(i, ny - 1); }
+    for (let j = 1; j < ny - 1; j++) { sq(0, j); sq(nx - 1, j); }
+    sh.add('<path d="' + d + '" fill="' + C.ink + '"/>' + tRect(a, a, P.w - 2 * a, P.h - 2 * a, 'none', C.ink, 0.25) + tRect(a + sx, a + sy, P.w - 2 * a - 2 * sx, P.h - 2 * a - 2 * sy, 'none', C.ink, 0.15));
+    const f1 = a + Math.max(sx, sy) + 1.4, f2 = f1 + 0.7;
+    sh.add(tRect(f1, f1, P.w - 2 * f1, P.h - 2 * f1, 'none', C.ink, 0.3) + tRect(f2, f2, P.w - 2 * f2, P.h - 2 * f2, 'none', C.ink, 0.1));
+    [[f1, f1], [P.w - f1, f1], [P.w - f1, P.h - f1], [f1, P.h - f1]].forEach(p => sh.add(star8(p[0], p[1], 1.8, C.ink) + tCircle(p[0], p[1], 0.55, '#ffffff')));
+    const i0 = f2 + 3.4;
+    return { x0: i0, y0: i0, x1: P.w - i0, y1: P.h - i0 };
+  }
+
+  /* a small copy of a format's sheet, blank, with the positions of its parts */
+  function tnThumb(fmt) {
+    const seats = fmt === 'rr' ? 5 : TN_FORMATS[fmt].def;
+    return withState({ tnFormat: fmt, tnSeats: seats, tnFill: false }, () => {
+      TN_MARKS = {};
+      try {
+        const sh = Sheet('');
+        drawTournament(sh);
+        return { svg: sh.inner(), marks: TN_MARKS };
+      } finally { TN_MARKS = null; }
+    });
+  }
+
+  /* lay the blocks into the columns at type size fs; with emit off it only measures. Returns whether all of it fit. */
+  function rulesFlow(sh, blocks, cols, fs, keys, thumb, emit) {
+    const lh = fs * 1.32, pg = fs * 0.55, P = paper();
+    let c = 0, y = cols[0].y0, ok = true;
+    const col = () => cols[c], atTop = () => y <= col().y0 + 0.01;
+    const next = () => { if (c + 1 >= cols.length) { ok = false; return; } c++; y = cols[c].y0; };
+    const room = h => y + h <= col().y1 + 0.01;
+    const lines = (str, w) => proseLines(str, w - 1.6, fs);   // a little spare: the PDF export sets the type in Times, a touch wider
+    for (let bi = 0; bi < blocks.length; bi++) {
+      const b = blocks[bi];
+      if (!ok) break;
+      const kind = b[0];
+      if (kind === 'brk') { next(); continue; }
+      if (kind === 'h') {
+        const u = fitNib(b[1], col().w, [1.5, 1]), hh = 9 * u + 2.8;
+        const after = blocks[bi + 1] && blocks[bi + 1][0] === 'thumb' && thumb ? P.h * col().w / P.w : 2 * lh;
+        if (!atTop() && !room(fs * 0.9 + hh + after)) next();
+        if (!ok) break;
+        if (!atTop()) y += fs * 0.9;
+        if (emit) {
+          inkWords(sh, b[1], col().x + 0.4, y + 9 * u, u);
+          sh.add(line(col().x, y + 9 * u + 1.3, col().x + col().w, y + 9 * u + 1.3, C.ink, 0.15) + star8(col().x + col().w - 1.2, y + 9 * u + 1.3, 0.9, C.ink));
+        }
+        y += hh;
+      } else if (kind === 'p') {
+        const L = lines(b[1], col().w);
+        for (const ln of L) {
+          if (!room(lh)) next();
+          if (!ok) break;
+          if (emit) sh.add(proseLine(col().x, y + fs * 0.78, ln, fs));
+          y += lh;
+        }
+        y += pg;
+      } else if (kind === 'thumb' && thumb) {
+        const k = col().w / P.w, h = P.h * k;
+        if (!atTop() && !room(h)) next();
+        if (!ok) break;
+        if (emit) {
+          sh.add('<g transform="translate(' + r2(col().x) + ' ' + r2(y) + ') scale(' + scale(k) + ')">' + thumb.svg + '</g>');
+          keys.forEach((it, n) => { const m = thumb.marks[it[0]]; sh.add(keyDot(col().x + m[0] * k, y + m[1] * k, n + 1)); });
+        }
+        y += h + pg * 1.6;
+      } else if (kind === 'keys') {
+        keys.forEach((it, n) => {
+          const L = lines('**' + it[1] + '.** ' + it[2], col().w - 5.6), h = L.length * lh;
+          if (!room(h)) next();
+          if (!ok) return;
+          if (emit) {
+            sh.add(keyDot(col().x + 1.9, y + fs * 0.45, n + 1));
+            L.forEach((ln, j) => sh.add(proseLine(col().x + 5.6, y + fs * 0.78 + j * lh, ln, fs)));
+          }
+          y += h + pg * 0.7;
+        });
+      }
+    }
+    return { ok: ok, y: y };
+  }
+
+  function sheetRules(pg) {
+    const P = paper(), sh = Sheet('All rules explained: ' + pg.title), fr = rulesFrame(sh, P);
+    const W = fr.x1 - fr.x0, gap = 7, colW = (W - 2 * gap) / 3, colX = i => fr.x0 + i * (colW + gap);
+    /* the title band: the kicker, the title in the kit's own letters, and the facts at a glance on the right */
+    sh.add(caps(fr.x0, fr.y0 + 2.4, 'CHESS TOURNAMENT · ALL RULES EXPLAINED', { size: 1.9, color: C.label }));
+    const tu = fitNib(pg.title, 2 * colW + gap - 4, [3, 2, 1.5]), tH = 9 * tu + (hasDesc(pg.title) ? 4 * tu : 0);
+    const fx = colX(2), fw = colW, fs = 2.45, rows = pg.facts.map(f => wrap(f[1], Math.floor((fw - 27) / (fs * 0.46))));
+    const fh = 7.4 + rows.reduce((a, r) => a + r.length * fs * 1.25 + 1.2, 0) + 1.2, band = Math.max(4 + tH + 1.5, fh);
+    inkWords(sh, pg.title, fr.x0 + 0.6, fr.y0 + 4 + (band - 4 - tH) / 2 + 9 * tu, tu);
+    sh.add(tRect(fx, fr.y0, fw, band, '#ffffff', C.ink, 0.3) + tRect(fx + 0.8, fr.y0 + 0.8, fw - 1.6, band - 1.6, 'none', C.ink, 0.1));
+    [[fx, fr.y0], [fx + fw, fr.y0], [fx + fw, fr.y0 + band], [fx, fr.y0 + band]].forEach(p => sh.add(star8(p[0], p[1], 1.6, C.ink) + tCircle(p[0], p[1], 0.5, '#ffffff')));
+    sh.add(caps(fx + 3, fr.y0 + 4.6, 'AT A GLANCE', { size: 2.1, color: C.ink }));
+    let ry = fr.y0 + 8.6;
+    pg.facts.forEach((f, i) => {
+      sh.add(caps(fx + 3, ry, f[0], { size: 1.7 }));
+      rows[i].forEach((l, j) => sh.add(txt(fx + 25, ry + j * fs * 1.25, l, fs, C.ink, { font: F.disp })));
+      ry += rows[i].length * fs * 1.25 + 1.2;
+    });
+    /* the line under the title, at a 1 mm nib */
+    const bu = fitNib(pg.line, W, [1, 0.8]), bBase = fr.y0 + band + 2.2 + 9 * bu;
+    inkWords(sh, pg.line, fr.x0 + 0.6, bBase, bu);
+    const yc = bBase + 4 * bu + 1.2;
+    sh.add(line(fr.x0, yc, fr.x1, yc, C.ink, 0.25) + line(fr.x0, yc + 0.45, fr.x1, yc + 0.45, C.light, 0.25) + line(fr.x0, yc + 0.9, fr.x1, yc + 0.9, C.ink, 0.12));
+    /* three columns of text, sized to fill the page */
+    const top = yc + 4.2, bot = fr.y1 - 3.4, cols = [0, 1, 2].map(i => ({ x: colX(i), w: colW, y0: top, y1: bot }));
+    for (let i = 1; i < 3; i++) sh.add(line(colX(i) - gap / 2, top, colX(i) - gap / 2, bot, C.light, 0.15));
+    const thumb = pg.fmt ? tnThumb(pg.fmt) : null, keys = thumb ? pg.keys.filter(k => thumb.marks[k[0]]) : [];
+    /* the sheet and its key go at the top of the third column; the text fills the rest, under the key as well */
+    const cut = pg.blocks.findIndex(b => b[0] === 'h' && b[1] === 'The sheet');
+    const textBlocks = cut >= 0 ? pg.blocks.slice(0, cut) : pg.blocks, sheetBlocks = cut >= 0 ? pg.blocks.slice(cut) : [];
+    /* the key is set like a caption, at its own size: the largest that fits the column under the picture */
+    let kfs = 2.2, tc = cols;
+    if (sheetBlocks.length) {
+      for (let f = 3.1; f >= 2.0; f -= 0.05) if (rulesFlow(null, sheetBlocks, [cols[2]], f, keys, thumb, false).ok) { kfs = f; break; }
+      const r = rulesFlow(sh, sheetBlocks, [cols[2]], kfs, keys, thumb, true), y0 = r.y + kfs * 1.6;
+      tc = y0 < cols[2].y1 - 14 ? [cols[0], cols[1], Object.assign({}, cols[2], { y0: y0 })] : cols.slice(0, 2);
+      if (tc.length === 3) sh.add(star8(cols[2].x + cols[2].w / 2, y0 - kfs * 0.8, 0.9, C.ink));
+    }
+    let size = 2.2;
+    for (let f = 3.6; f >= 2.2; f -= 0.05) if (rulesFlow(null, textBlocks, tc, f, keys, thumb, false).ok) { size = f; break; }
+    if (!rulesFlow(sh, textBlocks, tc, size, keys, thumb, true).ok && window.console) console.warn('rules page ' + pg.title + ': the text did not fit');
+    sh.add(caps(fr.x0, fr.y1 - 0.4, 'NIBS: TITLE ' + mm(tu).toUpperCase() + ' · HEADINGS 1.5 MM · THE LINE UNDER THE TITLE ' + mm(bu).toUpperCase() + ' · NAMES 1.5 MM · BORDER 0.8 MM', { size: 1.6, color: C.faint }) + txt(fr.x1, fr.y1 - 0.4, PAGE_TOKEN, 1.9, C.label, { anchor: 'end' }));
+    return sh.html();
+  }
+
+  const RULES_PAGES = [
+    { title: 'The rules', line: 'What every format shares, and how to use the sheets.',
+      facts: [['PRINT', '100% (Actual size), landscape'], ['NAMES', 'A 1.5 mm nib, up to nine letters'], ['BORDER', 'The rules of play, at 0.8 mm'],
+        ['RESULTS', 'Win 1, draw ½, loss 0'], ['CLOCK', '10 minutes each suits a club night']],
+      blocks: [
+        ['h', 'Moves'],
+        ['p', '**Touch move.** Touch one of your own pieces on purpose and you must move it; touch an opponent’s piece and you must take it, if you can. A move is made when you let go. To straighten a piece, say “I adjust” first.'],
+        ['p', '**White moves first.** Set the board with a light square in each player’s right-hand corner and each queen on her own color.'],
+        ['p', '**Castling.** Move the king two squares toward the rook first, then lift the rook over to the king’s other side, all with one hand. Touch the rook first and it counts as a rook move. No castling out of check, through check or into check, or after the king or that rook has moved.'],
+        ['p', '**Promotion.** A pawn that reaches the last rank becomes a queen, rook, bishop or knight, your choice, in the same move.'],
+        ['p', '**Checkmate wins.** Shah mat is Persian for “the king is helpless”; the word checkmate comes from it.'],
+        ['p', '**Draws.** A game is drawn by **stalemate**, when the player to move has no legal move and is not in check; by **agreement**; when the **same position** comes up a third time with the same player to move; after **50 moves** each with no capture and no pawn move; or when **neither side can mate**, such as king against king, or king and bishop or knight against king.'],
+        ['h', 'The clock'],
+        ['p', 'Agree on the time before the first game: 10 minutes each for a club night, 3 or 5 for the arena. Black chooses which side the clock goes, and you press it with the hand that moved. If your time runs out you lose, unless your opponent cannot possibly checkmate: then it is a draw.'],
+        ['p', '**Illegal move?** Take it back and make a legal move, with the same piece if it has one. A second illegal move in the same game loses it.'],
+        ['h', 'Manners'],
+        ['p', 'Shake hands before and after every game, win or lose. Speak only to offer a draw, to say “I adjust,” or to resign. Phones away and voices low near the boards. When a game ends, the winner writes the result on the sheet and the loser checks it; for a draw, either writes ½ for both.'],
+        ['h', 'On the sheets'],
+        ['p', '**Print** at 100% (Actual size), landscape, on Letter or A4. The first page shows how every letter is made: a numbered dot where each stroke starts and an arrow for its direction. Warm up on the plaques at its foot.'],
+        ['p', '**Names** go between a plaque’s lines with a 1.5 mm nib: nine letters fit, a capital and eight small letters. A long name can drop to a first name or initials. The diamond by a plaque is the seat number, your number all night.'],
+        ['p', '**Fill in** the date first and the champion’s plaque last; names in ink, results in pencil until the round is checked. To print the names ready to trace, type them on the kit’s tournament card and tick the box.'],
+        ['h', 'Which one?'],
+        ['p', '**Round robin**, 4 to 7 players: everyone meets everyone, 3 to 7 rounds, a full evening. The fairest result.'],
+        ['p', '**Knockout**, up to 8: three rounds, quick and dramatic; half the players are out after one game.'],
+        ['p', '**Double elimination**, up to 8: nobody is out until they lose twice; about twice the games of a knockout.'],
+        ['p', '**Swiss**, up to 10: four rounds paired by score, easy to join late. Best for a bigger night.'],
+        ['p', '**Pools and final**, up to 8: two small round robins side by side, then a final. Good with two tables.'],
+        ['p', '**Arena**, up to 7: an hour of fast games and no rounds; come and go as you like.'],
+        ['h', 'Terms'],
+        ['p', '**Seat.** Your number for the night, in the diamond by your plaque; it sets your pairings.'],
+        ['p', '**Round.** One game for each player, every board at once.'],
+        ['p', '**Bye.** A round with no game, because the numbers are odd or a seat is empty.'],
+        ['p', '**Seed.** A seat given by strength, so the strongest meet last.'],
+        ['p', '**Crosstable.** A grid of every player against every other.'],
+        ['p', '**Bracket.** The tree of matches a knockout follows.'],
+        ['p', '**Tiebreak.** The rule that separates equal scores.']
+      ] },
+    { fmt: 'rr', title: 'Round robin', line: 'Everyone plays everyone once; most points wins.',
+      facts: [['PLAYERS', '4 to 7'], ['ROUNDS', '3 for 4 players, 5 for 5 or 6, 7 for 7'], ['GAMES', 'One fewer than the players'],
+        ['LATE', 'Take an empty seat'], ['BOARDS', 'Every board, every round']],
+      blocks: [
+        ['h', 'The idea'],
+        ['p', 'Every player meets every other player once. The pairings are set in advance so the colors come out even: over the evening each player has White about as often as Black.'],
+        ['p', '**An odd number?** One player rests each round, the one who would face the empty seat. Everyone rests exactly once, so nobody gains by it.'],
+        ['h', 'To start'],
+        ['p', 'Pick the table size on the kit, 4 to 7 seats. Draw lots for seats, or seat the strongest at 1. Write the date, then each name in a plaque with a 1.5 mm nib. With 8 or more players, play pools and final or Swiss.'],
+        ['h', 'Each round'],
+        ['p', 'Play all of a round’s games at once, and start the next round when every game is done. The sheet lists each round’s games: **2–5** means seat 2 has White against seat 5.'],
+        ['p', 'The crosstable shows the same, row against column: the box in row 1, column 5 says when seats 1 and 5 meet (**R2**, round 2) and seat 1’s color: a white circle for White, a black circle for Black.'],
+        ['p', 'When a game ends, write the result in **both** players’ rows: 1 for the winner, 0 for the loser, ½ each for a draw. With 4 or 5 players, also write 1–0, ½–½ or 0–1 in the round’s box.'],
+        ['p', '**Late?** Take an empty seat and play its games from the current round on; the games already missed are played at the end.'],
+        ['h', 'The winner'],
+        ['p', 'Add each row and write the total in **PTS**. The most points wins.'],
+        ['p', '**Ties:** first the game between the tied players; if it was drawn, the most wins; then a blitz game, 5 minutes each, colors by lot.'],
+        ['p', '**Example**, five players: Ana 3½, Ben 2½, Cyrus 2½, Dee 1, Eli ½. Ben beat Cyrus, so Ben is second and Cyrus third. Write 1st, 2nd, 3rd in **PLACE**, and Ana’s name in the champion’s plaque.'],
+        ['h', 'The sheet'], ['thumb'], ['keys']
+      ],
+      keys: [['champion', 'Champion', 'The winner’s name, written last.'], ['date', 'Date', 'The day, written first.'],
+        ['names', 'Name plaques', 'One player each, nine letters at 1.5 mm; the diamond is the seat.'],
+        ['grid', 'Result boxes', 'When you meet and your color; write 1, ½ or 0 in your own row.'],
+        ['pts', 'PTS', 'Your total.'], ['place', 'PLACE', '1st, 2nd, 3rd and on.'],
+        ['legend', 'How it works', 'The rules in short; with 6 or 7 players, the rounds too.'],
+        ['board', 'Round by round', 'With 4 or 5 players: each game, White first, and a box for its result.'],
+        ['border', 'Border', 'The rules of play, the same on every sheet.']] },
+    { fmt: 'ko', title: 'Knockout', line: 'Win and move on; lose and you are out.',
+      facts: [['PLAYERS', 'Up to 8'], ['ROUNDS', '3: quarterfinals, semifinals, final'], ['GAMES', '1 to 3 each, and third place'],
+        ['LATE', 'An empty seat, before its game'], ['BOARDS', 'A whole round at once']],
+      blocks: [
+        ['h', 'The idea'],
+        ['p', 'Eight seats on a two-sided bracket, four down each edge. Neighbors meet first; winners move toward the middle, and the two semifinal winners meet in the final at the center. One game a match: win and you go on, lose and you are out.'],
+        ['p', '**Seeding:** 1 plays 8, 4 plays 5, 3 plays 6 and 2 plays 7, so the two strongest can meet only in the final. If you don’t know who is strongest, draw lots.'],
+        ['h', 'To start'],
+        ['p', 'Write the date and the names, filling the seats from 1 up. An empty seat is a **bye**: its opponent goes straight on. With 5 players, seats 6, 7 and 8 are empty, so 1, 2 and 3 go on and only 4 and 5 play a quarterfinal; with 6 players, 1 and 2 go on.'],
+        ['h', 'Each round'],
+        ['p', 'Play every match of a round at once. Toss for colors, or the lower seat number takes White. When a game ends, the winner writes their seat number in the circle the arrow points to.'],
+        ['p', '**A draw?** A match can’t end level: play a 5-minute game with colors swapped, and again until someone wins.'],
+        ['p', '**Late?** Take an empty seat whose game hasn’t started. Once the quarterfinals are done the bracket is closed; join the knocked-out players for friendly games.'],
+        ['h', 'The winner'],
+        ['p', 'The final’s winner is the champion: write the name in the plaque at the top. The two semifinal losers play one game for **third place**, in the box at the foot, a draw replayed as above. Second place is the final’s loser.'],
+        ['h', 'The sheet'], ['thumb'], ['keys']
+      ],
+      keys: [['champion', 'Champion', 'The winner’s name, written last.'], ['date', 'Date', 'The day, written first.'],
+        ['names', 'Name plaques', 'Seats 1 to 8, four down each side; the diamond is the seat.'],
+        ['circle', 'Circles', 'The winner’s seat number, round by round toward the middle.'],
+        ['final', 'Final', 'The two semifinal winners meet in the center.'],
+        ['third', 'Third place', 'The semifinal losers’ seats, then the winner’s.'],
+        ['legend', 'How it works', 'The rules in short.'], ['border', 'Border', 'The rules of play.']] },
+    { fmt: 'de', title: 'Double elimination', line: 'Lose once and fight on; lose twice and you are out.',
+      facts: [['PLAYERS', 'Up to 8'], ['MATCHES', '14, or 15 if the grand final is replayed'], ['GAMES', 'At least 2 each'],
+        ['LATE', 'An empty seat, before round one'], ['BOARDS', 'Both brackets side by side']],
+      blocks: [
+        ['h', 'The idea'],
+        ['p', 'Everyone starts in the **winners’ bracket** at the top. Lose there and you drop to the **second-chance bracket** at the foot; lose again and you are out. The winners’ champion meets the second-chance champion in the **grand final**.'],
+        ['p', 'Matches **W1 to W7** are in the winners’ bracket and **L1 to L6** in the second-chance bracket. A dashed circle takes the loser of the match it names: whoever loses W1 goes to the circle marked W1.'],
+        ['h', 'To start'],
+        ['p', 'Seat the players as for a knockout: 1 plays 8, 4 plays 5, 3 plays 6, 2 plays 7. Fill from seat 1 up; an empty seat is a bye, and a dashed circle left empty by a bye is a bye in the second-chance bracket too. Write the date and the names.'],
+        ['h', 'Each round'],
+        ['p', 'When a game ends, write the winner’s seat number in the next circle and the loser’s in the dashed circle that names the match. One game each; a draw is replayed at 5 minutes a side with colors swapped, until someone wins.'],
+        ['p', 'Play any match whose two players are ready, in either bracket: the second-chance games keep the first losers playing while the leaders go on.'],
+        ['h', 'The winner'],
+        ['p', 'If the winners’ champion wins the grand final, they are the champion. If the second-chance champion wins, each has now lost once, so they play **one more game** to decide it.'],
+        ['p', 'Write the champion in the plaque at the foot, on the right. Second is the grand final’s loser; third is the loser of L6.'],
+        ['h', 'The sheet'], ['thumb'], ['keys']
+      ],
+      keys: [['legend', 'How it works', 'In the title band: the rules in short.'], ['date', 'Date', 'The day, written first.'],
+        ['names', 'Name plaques', 'Seats 1 to 8; the diamond is the seat.'],
+        ['circle', 'Winners’ bracket', 'W1 to W7: the winner’s seat number in each circle.'],
+        ['winners', 'Winners’ champion', 'The winner of W7, on to the grand final.'],
+        ['second', 'Second chance', 'Dashed circles take the losers of W1 to W7; L1 to L6 play down to one.'],
+        ['grand', 'Grand final', 'The two champions meet; play again if the second chance wins.'],
+        ['champion', 'Champion', 'The winner’s name, written last.'], ['border', 'Border', 'The rules of play.']] },
+    { fmt: 'swiss', title: 'Swiss', line: 'Four rounds, paired by score; late entry welcome.',
+      facts: [['PLAYERS', 'Up to 10'], ['ROUNDS', '4'], ['GAMES', '4 each, or 3 and a bye'],
+        ['LATE', 'Before any round, with ½ point a missed round'], ['BOARDS', 'Every board, every round']],
+      blocks: [
+        ['h', 'The idea'],
+        ['p', 'Nobody is knocked out and nobody has to play everyone. Each round you meet a player on your score, or close to it, whom you haven’t played yet. Winners meet winners, so after four rounds the leaders have met each other.'],
+        ['h', 'To start'],
+        ['p', 'Write the names in seats 1 to 10, the strongest first if you know, otherwise by lot. In round 1 the top half plays the bottom half in order: with 8 players, 1 v 5, 2 v 6, 3 v 7, 4 v 8. Seat 1 takes White, then colors alternate down the boards.'],
+        ['h', 'Next rounds'],
+        ['p', '**1.** List the players by points, most first; on equal points, keep seat order.'],
+        ['p', '**2.** Pair from the top: each player meets the next one on the list they haven’t played. Anyone who can’t be paired on their score drops to the next score down.'],
+        ['p', '**3.** Colors: each player gets the color they have had less; if even, the opposite of their last game.'],
+        ['p', '**4.** An odd number? The lowest-ranked player who hasn’t had a bye sits out and scores 1.'],
+        ['h', 'Each round'],
+        ['p', 'In the round’s box, write your opponent’s seat number above the line and your points below it: 1, ½ or 0. After round four, add them into **PTS**.'],
+        ['p', '**Late?** Take the next empty seat before any round. You start with ½ point for each round missed, at most two, and are paired by score from then on.'],
+        ['h', 'The winner'],
+        ['p', 'Most points after four rounds wins. **Ties:** first the game between the tied players, if they met; then the **sum of opponents’ points**, the Buchholz score: add up the final scores of everyone each player met, since the bigger sum faced the stronger field; then a blitz game.'],
+        ['p', '**Example:** Ana and Ben both finish on 3 and didn’t meet. Ana’s opponents scored 2 + 1½ + 2½ + 2 = 8; Ben’s 1 + 2 + 1½ + 2 = 6½. Ana wins.'],
+        ['h', 'The sheet'], ['thumb'], ['keys']
+      ],
+      keys: [['champion', 'Champion', 'The winner’s name, written last.'], ['date', 'Date', 'The day, written first.'],
+        ['names', 'Name plaques', 'Seats 1 to 10 in two tables; the diamond is the seat.'],
+        ['grid', 'Round boxes', 'R1 to R4: the opponent’s seat above the line, your points below.'],
+        ['pts', 'PTS', 'Your total after four rounds.'],
+        ['legend', 'How it works', 'The pairing rules in short.'], ['border', 'Border', 'The rules of play.']] },
+    { fmt: 'pools', title: 'Pools and final', line: 'Two pools play side by side; their winners meet.',
+      facts: [['PLAYERS', 'Up to 8, in two pools of 4'], ['ROUNDS', '3 in each pool, then the final'], ['GAMES', '3 each, more for the medals'],
+        ['LATE', 'The smaller pool, before its round 2'], ['BOARDS', 'Both pools at once']],
+      blocks: [
+        ['h', 'The idea'],
+        ['p', 'Two pools of up to four play at the same time, each a small round robin: everyone in a pool plays everyone else in it once, three rounds. The winner of each pool goes up to the final; the two runners-up play for third.'],
+        ['h', 'To start'],
+        ['p', 'Split the players fairly: the two strongest in different pools, then snake down the list: 1 to A, 2 and 3 to B, 4 and 5 to A, 6 and 7 to B, 8 to A. Write the names in A1 to A4 and B1 to B4, in that order.'],
+        ['p', 'With 5 to 7 players, a pool has an empty seat: whoever is due to meet it rests that round.'],
+        ['h', 'Each round'],
+        ['p', 'Each pool’s table works like a round robin: a box shows the round you meet that player and your color, a white circle for White, a black circle for Black. Play the round on every board in both pools; write 1, ½ or 0 in your row and the total in **PTS**.'],
+        ['p', '**Late?** Join the smaller pool before its second round; the game you missed is played at the end of the pool.'],
+        ['h', 'The winner'],
+        ['p', 'The top score in each pool goes to the final; a tie in a pool goes to the game between them, then a blitz game. The final is **two games**, one with each color; at 1–1, play 5-minute games until someone wins. The winner is crowned.'],
+        ['p', '**Third place:** the two runners-up play one game; a draw is replayed at 5 minutes a side.'],
+        ['h', 'The sheet'], ['thumb'], ['keys']
+      ],
+      keys: [['champion', 'Champion', 'The winner of the final, written last.'], ['date', 'Date', 'The day, written first.'],
+        ['final', 'The final', 'Each pool’s winner, written in when the pools are done.'],
+        ['third', 'Third place', 'The runners-up’s seats, then the winner’s.'],
+        ['names', 'Pool plaques', 'A1 to A4 and B1 to B4; the diamond is the seat.'],
+        ['grid', 'Result boxes', 'When you meet and your color; write 1, ½ or 0.'],
+        ['pts', 'PTS', 'Your total in the pool.'], ['legend', 'How it works', 'The rules in short.'], ['border', 'Border', 'The rules of play.']] },
+    { fmt: 'arena', title: 'Arena', line: 'Play as many games as you can before time is called.',
+      facts: [['PLAYERS', 'Up to 7'], ['LENGTH', 'An hour or so'], ['GAMES', 'As many as you can'],
+        ['LATE', 'Join any time'], ['BOARDS', 'All of them, all the time']],
+      blocks: [
+        ['h', 'The idea'],
+        ['p', 'No rounds. Set a timer for the whole arena, about an hour, and agree on a fast game, 3 or 5 minutes each. When your game ends, write your score and find any free player, just not the one you have just played. Quick players play more games, so play fast, but play well.'],
+        ['h', 'Scores'],
+        ['p', 'Win **2**, draw **1**, loss **0**. Two wins in a row start a **streak**: each win after that scores **4** until you draw or lose. Circle a streak score so it’s easy to check.'],
+        ['p', '**Example:** win, win, win, draw, win scores 2 + 2 + 4 + 1 + 2 = 11.'],
+        ['h', 'To start'],
+        ['p', 'Write the date, and each name in a plaque as players arrive. Start the timer and pair up at random; anyone without an opponent waits for the next free player.'],
+        ['h', 'Each match'],
+        ['p', 'Each player fills their own row from box 1 on, one box a game: 0, 1, 2 or 4. Ten boxes is plenty for an hour of 3-minute games.'],
+        ['p', '**Late?** Write your name in an empty plaque and take the next free player.'],
+        ['h', 'The winner'],
+        ['p', 'When time is called, games already started are played out and no new games begin. Add each row into **PTS**. Most points wins; **ties** go to more games won, then to a blitz game. Write the places in **PLACE**.'],
+        ['h', 'The sheet'], ['thumb'], ['keys']
+      ],
+      keys: [['champion', 'Champion', 'The winner’s name, written last.'], ['date', 'Date', 'The day, written first.'],
+        ['names', 'Name plaques', 'One player each, as they arrive; the diamond is the seat.'],
+        ['grid', 'Game boxes', '1 to 10: your score in each game, in order; circle a streak.'],
+        ['pts', 'PTS', 'Your total.'], ['place', 'PLACE', '1st, 2nd, 3rd and on.'],
+        ['legend', 'How it works', 'The rules in short.'], ['border', 'Border', 'The rules of play.']] }
+  ];
+  function sheetsRules() { return RULES_PAGES.map(sheetRules).join(''); }
 
   /* ---------------- full workbook: every lesson in order, a contents page, page numbers ---------------- */
   /* run a sheet builder with some settings swapped in, then put them back */
@@ -2186,6 +2644,7 @@
     if (S.view === 'compose') return sheetsComposition();
     if (S.view === 'workbook') return sheetsWorkbook();
     if (S.view === 'tournament') return sheetsTournament();
+    if (S.view === 'tnrules') return sheetsRules();
     return [...chars].map(sheetLetter).join('') + reviewSheets(chars);
   }
 
@@ -2208,6 +2667,7 @@
   }
   function pdfName() {
     const P = paper(), bits = ['chancery', S.view];
+    if (S.view === 'tnrules') return ['chancery-tournament-rules-explained', P.fmt, 'landscape', 'v' + VERSION].join('-') + '.pdf';
     if (S.view === 'tournament') return ['chancery-tournament', tnFormat(), tnSeats() + '-seats', P.fmt, 'landscape', 'v' + VERSION].join('-') + '.pdf';
     if (S.view === 'letters' || S.view === 'order') bits.push(S.set === 'custom' ? 'custom' : S.set === 'all' ? 'everything' : S.set === 'ext' ? 'extras' : SETS[S.set][0].replace(/–/g, '-'));
     if (S.view === 'order') bits.push(S.arrange === 'group' ? 'grouped' : 'a-z-order');
@@ -2232,8 +2692,7 @@
       src.childNodes.forEach(n => g.appendChild(n.cloneNode(true)));
       u.replaceWith(g);
     });
-    const defs = clone.querySelector('defs');
-    if (defs) defs.remove();
+    clone.querySelectorAll('defs').forEach(d => d.remove());
     return clone;
   }
   async function buildPdf(progress) {
@@ -2303,6 +2762,8 @@
     if (q.get('tnSeats')) S.tnSeats = parseInt(q.get('tnSeats'), 10) || S.tnSeats;
     if (q.get('tnGuide')) S.tnGuide = q.get('tnGuide') === '1';
     if (q.get('tnGuidePen')) S.tnGuidePen = parseFloat(q.get('tnGuidePen')) || S.tnGuidePen;
+    if (q.get('tnNames') != null) S.tnNames = q.get('tnNames');
+    ['tnFill', 'tnFillBlack', 'tnPractice'].forEach(k => { if (q.get(k)) S[k] = q.get(k) === '1'; });
     if (!TN_FORMATS[S.tnFormat]) S.tnFormat = 'rr';
     S.tnSeats = tnSeats(); S.tnGuidePen = [1.5, 2, 3].reduce((a, b) => (Math.abs(b - S.tnGuidePen) < Math.abs(a - S.tnGuidePen) ? b : a));
     if (!PALETTES[S.ink]) S.ink = 'bw';
@@ -2402,6 +2863,9 @@
     $('#tn-seats-field').hidden = def.seats.length < 2;
     $('#tn-meta').textContent = def.about;
     $('#tn-guide').checked = S.tnGuide;
+    if (document.activeElement !== $('#tn-names')) $('#tn-names').value = S.tnNames;
+    $('#tn-fill').checked = S.tnFill; $('#tn-fill-black').checked = S.tnFillBlack; $('#tn-practice').checked = S.tnPractice;
+    $('#tn-fill-black').disabled = !S.tnFill;
     $('#tn-guide-pen').value = String(S.tnGuidePen);
   }
   const settingsOpen = () => { const d = $('#settings'); return !!(d && d.open); };
@@ -2588,6 +3052,10 @@
     $('#tn-format').addEventListener('change', e => { S.tnFormat = e.target.value; S.tnSeats = TN_FORMATS[tnFormat()].def; render(); });
     $('#tn-seats').addEventListener('change', e => { S.tnSeats = parseInt(e.target.value, 10); show('tournament'); render(); });
     $('#tn-guide').addEventListener('change', e => { S.tnGuide = e.target.checked; render(); });
+    /* the players' names: typed on the card, then written in the plaques and on a practice page if ticked */
+    $('#tn-names').addEventListener('input', e => { S.tnNames = e.target.value; later(() => { if (S.tnFill || S.tnPractice) show('tournament'); render(); }); });
+    [['#tn-fill', 'tnFill'], ['#tn-fill-black', 'tnFillBlack'], ['#tn-practice', 'tnPractice']].forEach(c =>
+      $(c[0]).addEventListener('change', e => { S[c[1]] = e.target.checked; show('tournament'); render(); }));
     $('#tn-guide-pen').addEventListener('change', e => { S.tnGuidePen = parseFloat(e.target.value); render(); });
     $('#combos').addEventListener('change', e => { S.combos = e.target.value; render(); });
     $('#reset-all').addEventListener('click', () => {
