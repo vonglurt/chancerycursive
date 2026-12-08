@@ -61,7 +61,7 @@
     compGuides: 'edges', compEdge: 16, compCenter: false, compExtra: 0, compAppendix: false, compTitle: false, compSizing: false, compLabels: false, compLadder: false,
     wbSet: 'all', defaultsV: 2, wbN: 3, wbPicks: '', wbStrokes: true, wbLetters: true, wbOrder: true, wbQuotes: true, wbCompose: true, wbPaper: true, wbAlphabet: true,
     tnFormat: 'rr', tnSeats: 6, tnGuide: true, tnGuidePen: 2,
-    tnNames: 'Paul, Lisa, Lenard, Kevin, Carlos, Andy', tnFill: false, tnFillBlack: false, tnPractice: false
+    tnNames: 'Franklin, Adams, Jefferson, Madison, Hamilton, Jay', tnFill: false, tnFillBlack: false, tnPractice: false
   };
   const DEFAULTS = JSON.parse(JSON.stringify(S));
 
