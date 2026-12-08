@@ -11,6 +11,7 @@ The kit makes printable handwriting sheets for Chancery Cursive, sized to your p
 | **Print the full workbook** | Every lesson in one printout: the alphabet, a contents page that doubles as a kata plan, then strokes, letters, stroke order, quotes and a final composition. |
 | **Review letters** | Letter sheets for the characters you pick: everything, a–z, A–Z, 0–9, symbols, **Extras** (accented Latin letters, Greek, Cyrillic, more symbols and ligatures), a–f or your own. |
 | **Write your own text** | A trial area to trace, then a clean final area with marks only on the outer border. It prints as clean paper: no title, page numbers or labels, only your text and the guides. |
+| **Chess tournament** | A blank tournament sheet to fill in on the night, in calligraphy, on one landscape page, after a page of stroke directions. Pick the format: round robin, knockout, double elimination, Swiss, pools and final, or arena. |
 
 Letters are drawn as an **inline** by default: white inside, so your pen has clean room, with a line just inside the edge, black on the model letters and faint gray on the letters to trace. The line's outer edge is the edge of the nib's track, so each letter is exactly as wide as your nib, line and all: trace it and your ink covers the letter and goes no further. Hairlines print as a single line. Settings switches each to split nib (two fine lines, like a split pen) or back to solid. **More sheets** has the alphabet, basic strokes, stroke order, quotes, a random quote and ruled paper. **Settings** holds the pen, paper, spacing and workbook options. Your choices and what you've printed stay in your browser.
 
@@ -26,6 +27,18 @@ Letters are drawn as an **inline** by default: white inside, so your pen has cle
 | Random quote | One quote, every letter broken down stroke by stroke, then the whole quote to trace and copy. |
 | Your own text | Your text wrapped and centered: a trial area, then the final copy. Clean paper by default; checkboxes add the title and page numbers, the pen sizing line, a label over each area, center marks and the nib ladder. **Practice each letter used** adds the letters of your text in the order they first appear, two to a line when they fit: each built stroke by stroke (a numbered dot where each stroke starts, an arrow for its direction), then its outline to trace, then room to write it. The workbook's composition lesson always has its title, labels and nib ladders. |
 | Ruled paper | Full lines, or marks on the outer border only. |
+| Chess tournament | Two pages, always landscape. **Stroke directions:** every capital and small letter at a 2.0 mm nib, a numbered dot where each stroke starts and an arrow just outside the stroke for which way to pull, then name plaques at the tournament size to warm up on. **The tournament:** a checkered black-and-white frame with the rules of play written round it in calligraphy at a 0.8 mm nib; the title, the format's name, the champion's plaque and the date at the top; then a name plaque for each player, ruled for nine letters at a 1.5 mm nib, with big arrows toward the champion. Each format says how it works in its own legend, including late arrivals. Settings picks the format, turns the stroke-directions page off, or sets its pen to 1.5 or 3.0 mm. |
+
+## Chess tournament formats
+
+| Format | Players | How it runs | Late arrivals | Boards at once |
+| --- | --- | --- | --- | --- |
+| Round robin | 4 to 7 | Everyone plays everyone; a crosstable shows the round and color of every game. | Take an empty seat; missed games are played at the end. | Every board, every round |
+| Knockout | Up to 8 | A two-sided bracket: win and move on; the semifinal losers play for third. | Take an empty seat before its game. | Every match in a round |
+| Double elimination | Up to 8 | A first loss drops you to the second-chance bracket; a second loss and you are out. | Empty seats are byes. | Every match in a round |
+| Swiss | Up to 10 | Four rounds, each paired by score; a box per round for the opponent and the points. | Join before any round, with ½ point for each round missed, at most two. | Every board, every round |
+| Pools and final | Up to 8 | Two pools of four play side by side; their winners meet in the final. | Join the smaller pool before its second round. | Both pools at once |
+| Arena | Up to 7 | An hour of play: finish a game, take the next free opponent; streaks score double. | Join any time. | All the time |
 
 ## Quote lists
 

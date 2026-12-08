@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '1.6.2';   // printed on every sheet, so a page shows which release it came from
+  const VERSION = '1.7.0';   // printed on every sheet, so a page shows which release it came from
   const KIT = window.KIT;
   const QUOTES = window.KIT_QUOTES || [];
   const PAPER = {
@@ -48,8 +48,8 @@
     ext: ['Extras: accents, Greek, Cyrillic, symbols and ligatures', window.KIT.extras || ''],
     custom: ['Custom', '']
   };
-  const VIEWS = ['paper', 'strokes', 'letters', 'alphabet', 'order', 'words', 'study', 'compose', 'workbook'];
-  const VIEW_NAMES = { paper: 'Ruled paper', strokes: 'Basic strokes', letters: 'Review letters', alphabet: 'The alphabet', order: 'Stroke order and joins', words: 'Quotes', study: 'Random quote', compose: 'Your own text', workbook: 'Full workbook' };
+  const VIEWS = ['paper', 'strokes', 'letters', 'alphabet', 'order', 'words', 'study', 'compose', 'workbook', 'tournament'];
+  const VIEW_NAMES = { paper: 'Ruled paper', strokes: 'Basic strokes', letters: 'Review letters', alphabet: 'The alphabet', order: 'Stroke order and joins', words: 'Quotes', study: 'Random quote', compose: 'Your own text', workbook: 'Full workbook', tournament: 'Chess tournament' };
   const COMP_DEFAULT = 'Congratulations!\nYou have completed\nChancery Cursive.';
   const COMP_OLD_DEFAULT = 'Anyone can learn calligraphy.\n\u2014 Ken Brown';
   const S = {
@@ -59,7 +59,8 @@
     wscale: 1, track: 0, wordsp: 3.8, arrange: 'group', combos: 'both',
     paperGuides: 'full', compText: COMP_DEFAULT, compAlign: 'center', compModel: 'ghost',
     compGuides: 'edges', compEdge: 16, compCenter: false, compExtra: 0, compAppendix: false, compTitle: false, compSizing: false, compLabels: false, compLadder: false,
-    wbSet: 'all', defaultsV: 2, wbN: 3, wbPicks: '', wbStrokes: true, wbLetters: true, wbOrder: true, wbQuotes: true, wbCompose: true, wbPaper: true, wbAlphabet: true
+    wbSet: 'all', defaultsV: 2, wbN: 3, wbPicks: '', wbStrokes: true, wbLetters: true, wbOrder: true, wbQuotes: true, wbCompose: true, wbPaper: true, wbAlphabet: true,
+    tnFormat: 'rr', tnSeats: 6, tnGuide: true, tnGuidePen: 2
   };
   const DEFAULTS = JSON.parse(JSON.stringify(S));
 
@@ -69,8 +70,9 @@
   const mm = n => (Math.round(n * 10) / 10).toString() + ' mm';
   const clip = (s, n) => (s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s);
   const tanS = () => Math.tan(S.slant * Math.PI / 180);
+  /* the chess tournament always prints landscape: its sheet is one wide page */
   function paper() {
-    const p = PAPER[S.paper] || PAPER.letter, land = S.orient === 'landscape';
+    const p = PAPER[S.paper] || PAPER.letter, land = S.orient === 'landscape' || S.view === 'tournament';
     return { w: land ? p.h : p.w, h: land ? p.w : p.h, name: p.name + (land ? ' landscape' : ' portrait'), fmt: p.fmt, land: land };
   }
   const kindOf = ch => (/\p{Ll}/u.test(ch) ? 'lc' : /\p{Lu}/u.test(ch) ? 'uc' : /[0-9]/.test(ch) ? 'num' : 'punct');
@@ -353,7 +355,16 @@
       txt(x + w / 2, y + h * 0.74, s, h * 0.7, '#ffffff', { anchor: 'middle', weight: 600 });
   }
   const chipW = (n, h) => h * (String(n).length > 1 ? 1.5 : 1.08);
-  function arrow(P, u, centre) {
+  /* squared distance from q to the segment a-b */
+  function segDist2(q, a, b) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy;
+    const t = L ? Math.max(0, Math.min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / L)) : 0;
+    const x = a[0] + t * dx - q[0], y = a[1] + t * dy - q[1];
+    return x * x + y * y;
+  }
+  /* the arrow runs beside the stroke, on the side away from the letter's centre. Given `avoid` (the letter's
+     strokes, page mm), it takes the side that crosses less of the letter's ink, so it stays just outside. */
+  function arrow(P, u, centre, avoid) {
     const n = P.length; if (n < 2) return '';
     const L = [0];
     for (let i = 1; i < n; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
@@ -372,8 +383,16 @@
     const off = 0.5 * u + 0.85, mid = K >> 1;
     const side = s => [pts[mid][0] - s * off * tang[mid][1], pts[mid][1] + s * off * tang[mid][0]];
     const dA = Math.hypot(side(1)[0] - centre[0], side(1)[1] - centre[1]), dB = Math.hypot(side(-1)[0] - centre[0], side(-1)[1] - centre[1]);
-    const sd = dA >= dB ? 1 : -1;
-    const O = pts.map((p, k) => [p[0] - sd * off * tang[k][1], p[1] + sd * off * tang[k][0]]);
+    const offset = s => pts.map((p, k) => [p[0] - s * off * tang[k][1], p[1] + s * off * tang[k][0]]);
+    let sd = dA >= dB ? 1 : -1;
+    if (avoid && avoid.length) {
+      /* stay outside unless the outside runs across a good stretch of the letter's other ink */
+      const lim = Math.pow(0.5 * u + 0.35, 2);
+      const hits = O => O.filter(q => avoid.some(A => A.some((a, i) => i > 0 && segDist2(q, A[i - 1], a) < lim))).length;
+      const hOut = hits(offset(sd)), hIn = hits(offset(-sd));
+      if (hOut >= 5 && hOut >= hIn + 4) sd = -sd;
+    }
+    const O = offset(sd);
     const T = tang[K], E = O[K], ah = 0.45 * u + 0.75, N = [-T[1], T[0]];
     const tip = [E[0] + T[0] * ah * 0.55, E[1] + T[1] * ah * 0.55];
     const bl = [E[0] - T[0] * ah * 0.45 + N[0] * ah * 0.42, E[1] - T[1] * ah * 0.45 + N[1] * ah * 0.42];
@@ -1297,6 +1316,733 @@
     return out.join('');
   }
 
+  /* ---------------- chess tournament: a page of stroke directions, then one landscape tournament sheet ----------------
+     A blank sheet to fill in on the night, in calligraphy. The stroke-direction page shows every capital and small
+     letter in black, with a numbered dot where each stroke starts and an arrow just outside the stroke for its
+     direction, then warm-up plaques at the name size. The tournament sheet is one landscape page in black and white:
+     a checkered frame like a diner floor, the rules of play written round the border with a 0.8 mm nib, Persian stars
+     at the corners and a crown at the head, a title with the date and a cat clock on the wall, a plaque for each name
+     ruled for nine letters at a 1.5 mm nib (guidelines across, slant lines between the letters), and big arrows
+     toward the champion's plaque. */
+  const TN = { nib: 1.5, cells: 9, cell: 42 / 9, rules: 0.8, title: 1.2, band: 21.4, chk: 3.2, crownGap: 26, r: 4.6 };
+  const TN_FORMATS = {
+    rr: { name: 'Round robin', tag: 'Everyone plays everyone; every board at once', seats: [4, 5, 6, 7], def: 6,
+      about: 'Everyone plays everyone, every board at once each round: 4 to 7 seats. An empty seat is a bye, and a late arrival takes it.' },
+    ko: { name: 'Knockout', tag: 'Win and move on; the last one standing is crowned', seats: [8], def: 8,
+      about: 'Single elimination, a two-sided bracket: win and move on. With fewer than 8, the top seeds get byes, and a late arrival can take a bye seat.' },
+    de: { name: 'Double elimination', tag: 'Lose once and fight on; lose twice and bow out', seats: [8], def: 8,
+      about: 'Lose once and drop to the second-chance bracket; lose twice and you are out. Up to 8 players, and the second chance can still win it all.' },
+    swiss: { name: 'Swiss', tag: 'Four rounds paired by score; late entry welcome', seats: [10], def: 10,
+      about: 'For bigger nights: up to 10 players, four rounds paired by score, every board at once. A late arrival joins with half a point for each round missed.' },
+    pools: { name: 'Pools and final', tag: 'Two pools play side by side; their winners meet', seats: [8], def: 8,
+      about: 'Two pools of up to four play side by side, each a small round robin, and the pool winners meet in the final. A late arrival joins the smaller pool.' },
+    arena: { name: 'Arena', tag: 'As many games as you can; join any time', seats: [7], def: 7,
+      about: 'An hour of play: finish a game, take the next free opponent. Win 2, draw 1, and a streak scores double. Join any time; up to 7 players.' }
+  };
+  /* one lap of the border holds about 225 letters at 0.8 mm; the format's own rules go in its legend */
+  const TN_RULES = ['Touch move: touch it, move it', 'White moves first', 'Win 1, draw 1/2, loss 0', 'Castle: move the king first',
+    'Pawns promote on the last rank', 'Checkmate wins; stalemate draws', 'Shake hands, win or lose', 'Shah mat: the king is helpless'];
+  const tnFormat = () => (TN_FORMATS[S.tnFormat] ? S.tnFormat : 'rr');
+  const tnSeats = () => { const f = TN_FORMATS[tnFormat()]; return f.seats.includes(S.tnSeats) ? S.tnSeats : f.def; };
+
+  /* small drawing helpers, page mm */
+  const tPoly = (pts, fill) => '<path d="M' + pts.map(p => r2(p[0]) + ' ' + r2(p[1])).join('L') + 'Z" fill="' + fill + '"/>';
+  const tRect = (x, y, w, h, fill, stroke, sw) => '<rect x="' + r2(x) + '" y="' + r2(y) + '" width="' + r2(w) + '" height="' + r2(h) + '" fill="' + (fill || 'none') + '"' +
+    (stroke ? ' stroke="' + stroke + '" stroke-width="' + sw + '"' : '') + '/>';
+  const tCircle = (cx, cy, r, fill, stroke, sw, dash) => '<circle cx="' + r2(cx) + '" cy="' + r2(cy) + '" r="' + r2(r) + '" fill="' + (fill || 'none') + '"' +
+    (stroke ? ' stroke="' + stroke + '" stroke-width="' + sw + '"' : '') + (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>';
+  const scale = k => Math.round(k * 10000) / 10000;
+  /* text turned a quarter turn, reading upward */
+  const upText = (x, y, s, size, color, o) => '<text transform="translate(' + r2(x) + ' ' + r2(y) + ') rotate(-90)" x="0" y="0" font-size="' + size + '" fill="' + color +
+    '" font-family="' + F.ui + '" font-weight="' + ((o && o.weight) || 600) + '" text-anchor="middle" letter-spacing="' + ((o && o.ls) || 0.3) + '">' + esc(s) + '</text>';
+  const caps = (x, y, s, o) => txt(x, y, s, (o && o.size) || 1.9, (o && o.color) || C.label, { weight: 600, ls: 0.3, anchor: (o && o.anchor) || 'start' });
+
+  /* an eight-pointed star, two squares crossed: the Persian khatam */
+  function star8(cx, cy, R, fill) {
+    const pts = [];
+    for (let k = 0; k < 16; k++) { const a = (k * 22.5 - 90) * Math.PI / 180, rr = k % 2 ? R * 0.765 : R; pts.push([cx + rr * Math.cos(a), cy + rr * Math.sin(a)]); }
+    return tPoly(pts, fill);
+  }
+  const rosette = (cx, cy, R) => star8(cx, cy, R, C.ink) + star8(cx, cy, R * 0.62, '#ffffff') + tCircle(cx, cy, R * 0.27, C.ink);
+  /* a black lozenge holding a seat number in white */
+  function lozenge(cx, cy, h, label) {
+    const t = String(label == null ? '' : label);
+    return tPoly([[cx - h, cy], [cx, cy - h], [cx + h, cy], [cx, cy + h]], C.ink) +
+      (t ? txt(cx, cy + h * 0.32, t, h * (t.length > 1 ? 0.72 : 0.9), '#ffffff', { anchor: 'middle', weight: 600 }) : '');
+  }
+  /* a rectangle with its corners cut in quarter circles, like an engraved plate */
+  function scallop(x, y, w, h, r, fill, stroke, sw) {
+    const A = ' ' + r + ' ' + r + ' 0 0 0 ';
+    return '<path d="M' + r2(x + r) + ' ' + r2(y) + 'L' + r2(x + w - r) + ' ' + r2(y) + 'A' + A + r2(x + w) + ' ' + r2(y + r) +
+      'L' + r2(x + w) + ' ' + r2(y + h - r) + 'A' + A + r2(x + w - r) + ' ' + r2(y + h) + 'L' + r2(x + r) + ' ' + r2(y + h) +
+      'A' + A + r2(x) + ' ' + r2(y + h - r) + 'L' + r2(x) + ' ' + r2(y + r) + 'A' + A + r2(x + r) + ' ' + r2(y) + 'Z" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + sw + '"/>';
+  }
+
+  /* a name plaque: nine letters at a 1.5 mm nib. Inside, the guidelines (ascender dashed, waist, baseline, descender
+     dotted) and slant lines that share the width among the nine letters. A seat number sits in a lozenge on one end. */
+  function plaqueSize(o) {
+    o = o || {};
+    const u = TN.nib, cells = o.cells || TN.cells, seat = o.seat != null && o.seat !== '';
+    const padL = seat && o.side !== 'right' ? 2.5 : 1.1, padR = seat && o.side === 'right' ? 2.5 : 1.1;
+    return { w: padL + padR + 13 * u * tanS() + cells * TN.cell * u, h: 13 * u + 0.6, padL: padL, padR: padR, cells: cells };
+  }
+  function plaque(x, y, o) {
+    o = o || {};
+    const u = TN.nib, t = tanS(), z = plaqueSize(o), w = z.w, h = z.h, top = y + 0.3, x0 = x + z.padL, x1 = x + w - z.padR;
+    const lo = ZONE.desc * u * t, hi = 9 * u * t;
+    let s = o.double ? scallop(x - 0.75, y - 0.75, w + 1.5, h + 1.5, 2.2, 'none', C.ink, 0.12) : '';
+    s += scallop(x, y, w, h, 1.5, '#ffffff', C.ink, 0.3);
+    s += tRect(x0, top + ZONE.asc * u, x1 - x0, ZONE.x * u, C.band);
+    for (let k = 0; k <= z.cells; k++) { const bx = x0 + lo + k * TN.cell * u; s += line(bx - lo, top + 13 * u, bx + hi, top, C.light, LW, '1.6 0.7'); }
+    s += guideLines(x0, x1, top, u, false);
+    if (o.seat != null && o.seat !== '') s += lozenge(o.side === 'right' ? x + w : x, y + h / 2, 2.4, o.seat);
+    return s;
+  }
+  /* where a plaque's first letter starts on the baseline, and the baseline */
+  const plaqueText = (x, y, o) => { const z = plaqueSize(o); return { x: x + z.padL + ZONE.desc * TN.nib * tanS() + 0.35 * TN.nib, base: y + 0.3 + 9 * TN.nib }; };
+
+  /* a circle to write a seat number in; a dashed ring marks a place filled from another bracket */
+  function medal(cx, cy, label, dashed, rr) {
+    const r = rr || TN.r;
+    return tCircle(cx, cy, r, '#ffffff', C.ink, 0.35, dashed ? '0.9 0.6' : '') + tCircle(cx, cy, r - 0.7, 'none', C.ink, 0.1) +
+      (label ? txt(cx, cy - r * 0.45, label, 1.5, C.faint, { anchor: 'middle', weight: 600 }) : '');
+  }
+  /* a big filled arrow from (x1, y1) to its tip at (x2, y2), sw wide */
+  function bigArrow(x1, y1, x2, y2, sw, fill) {
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 0.5) return '';
+    const T = [(x2 - x1) / L, (y2 - y1) / L], N = [-T[1], T[0]], hl = Math.min(L * 0.75, 2.5 * sw), hw = 1.5 * sw, h = sw / 2;
+    const b = [x2 - T[0] * hl, y2 - T[1] * hl];
+    return tPoly([[x1 + N[0] * h, y1 + N[1] * h], [b[0] + N[0] * h, b[1] + N[1] * h], [b[0] + N[0] * hw, b[1] + N[1] * hw], [x2, y2],
+      [b[0] - N[0] * hw, b[1] - N[1] * hw], [b[0] - N[0] * h, b[1] - N[1] * h], [x1 - N[0] * h, y1 - N[1] * h]], fill || C.ink);
+  }
+  /* two places meet: a line from each to the junction, a bar between them, then a big arrow on to the next place */
+  function bracketH(xa, ya, yb, xj, xt, sw) {
+    const ym = (ya + yb) / 2, k = 0.35;
+    return line(xa, ya, xj, ya, C.ink, k) + line(xa, yb, xj, yb, C.ink, k) + line(xj, ya - k / 2, xj, yb + k / 2, C.ink, k) + bigArrow(xj, ym, xt, ym, sw || 1.3);
+  }
+  /* the winner's arrow: one big arrow with heads stacked behind its tip */
+  function multiArrow(x1, y1, x2, y2, sw, n) {
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 1) return '';
+    const T = [(x2 - x1) / L, (y2 - y1) / L], hl = 2.5 * sw;
+    let s = bigArrow(x1, y1, x2, y2, sw);
+    for (let k = 1; k < n; k++) { const tx = x2 - T[0] * hl * 0.9 * k, ty = y2 - T[1] * hl * 0.9 * k; s += bigArrow(tx - T[0] * hl * 1.05, ty - T[1] * hl * 1.05, tx, ty, sw); }
+    return s;
+  }
+  /* several arrows for the winner: chevrons pointing along ang (degrees), from light gray to black */
+  function chevrons(cx, cy, ang, n, s) {
+    const tones = [C.light, C.faint, C.ink].slice(3 - Math.min(3, n));
+    let out = '';
+    for (let i = 0; i < n; i++) {
+      const d = (i - (n - 1) / 2) * s * 0.62;
+      out += '<g transform="translate(' + r2(cx) + ' ' + r2(cy) + ') rotate(' + ang + ') translate(' + r2(d) + ' 0)">' +
+        tPoly([[-0.3 * s, -0.5 * s], [-0.02 * s, -0.5 * s], [0.3 * s, 0], [-0.02 * s, 0.5 * s], [-0.3 * s, 0.5 * s], [0.02 * s, 0]], tones[i] || C.ink) + '</g>';
+    }
+    return out;
+  }
+  /* a shah's crown: a jeweled band and three points with pearls, w wide, standing on (cx, by) */
+  function crown(cx, by, w) {
+    const k = w / 2, P = [[-1, 0], [1, 0], [1, -0.36], [1.04, -1.1], [0.52, -0.62], [0, -1.4], [-0.52, -0.62], [-1.04, -1.1], [-1, -0.36]];
+    let s = tPoly(P.map(p => [cx + p[0] * k, by + p[1] * k]), C.ink);
+    [[-1.04, -1.1], [0, -1.4], [1.04, -1.1]].forEach(p => { s += tCircle(cx + p[0] * k, by + p[1] * k - 0.17 * k, 0.16 * k, C.ink); });
+    s += line(cx - 0.9 * k, by - 0.44 * k, cx + 0.9 * k, by - 0.44 * k, '#ffffff', r2(0.07 * k));
+    [-0.55, 0, 0.55].forEach(f => { s += tCircle(cx + f * k, by - 0.21 * k, 0.1 * k, '#ffffff'); });
+    return s;
+  }
+  /* chess pieces drawn in a 10 x 12 box: king, queen, rook, bishop, knight, pawn */
+  const PIECE = {
+    king: 'M1.3 12L8.7 12L8.7 10.8L7.8 10.1L6.9 6.1L8 5.6L8 4.8L2 4.8L2 5.6L3.1 6.1L2.2 10.1L1.3 10.8Z' +
+      'M2.5 4.4C2.5 3 3.7 2.4 5 2.4C6.3 2.4 7.5 3 7.5 4.4Z' +
+      'M4.55 0L5.45 0L5.45 0.75L6.25 0.75L6.25 1.55L5.45 1.55L5.45 2.5L4.55 2.5L4.55 1.55L3.75 1.55L3.75 0.75L4.55 0.75Z',
+    queen: 'M1.3 12L8.7 12L8.7 10.8L7.8 10.1L6.9 6.1L8 5.6L8 4.8L2 4.8L2 5.6L3.1 6.1L2.2 10.1L1.3 10.8Z' +
+      'M2.1 4.4L1.2 1.7L2.4 3.3L3.1 1.2L4.1 3.2L5 0.9L5.9 3.2L6.9 1.2L7.6 3.3L8.8 1.7L7.9 4.4Z',
+    rook: 'M1.4 12L8.6 12L8.6 10.8L7.7 10.2L7.2 4.9L8.2 4.4L8.2 1.2L6.7 1.2L6.7 2.4L5.75 2.4L5.75 1.2L4.25 1.2L4.25 2.4L3.3 2.4L3.3 1.2L1.8 1.2L1.8 4.4L2.8 4.9L2.3 10.2L1.4 10.8Z',
+    bishop: 'M1.4 12L8.6 12L8.6 10.8L7.6 10.2L6.5 7.4L7.5 7L7.5 6.2L2.5 6.2L2.5 7L3.5 7.4L2.4 10.2L1.4 10.8Z' +
+      'M5 1.7C6.9 2.7 7.6 4.5 6.9 5.8L3.1 5.8C2.4 4.5 3.1 2.7 5 1.7Z',
+    knight: 'M2.4 12L8.8 12L8.8 10.8L8 10.2C8.5 7.4 8.3 4.9 7.2 3.2C6.4 1.9 5.2 1.3 4.2 1.4L3.8 0.3L3.1 1.8C2.2 2.5 1.5 3.7 1.1 5.1' +
+      'C0.9 5.9 1.4 6.6 2.2 6.3C3 6 3.6 5.6 4.5 5.7C4 7 3.2 8.5 3 10.1L2.4 10.8Z',
+    pawn: 'M1.6 12L8.4 12L8.4 10.9C7.6 10.3 6.9 9.8 6.6 8.9L6.1 6.6L7.3 6.6L7.3 5.7L6.3 5.7C7.3 5.1 7.7 4.2 7.6 3.4C7.5 2 6.3 1 5 1' +
+      'C3.7 1 2.5 2 2.4 3.4C2.3 4.2 2.7 5.1 3.7 5.7L2.7 5.7L2.7 6.6L3.9 6.6L3.4 8.9C3.1 9.8 2.4 10.3 1.6 10.9Z'
+  };
+  function piece(kind, x, y, h) {   // its base centered on (x, y), h tall
+    const k = h / 12;
+    let s = '<g transform="translate(' + r2(x - 5 * k) + ' ' + r2(y - 12 * k) + ') scale(' + scale(k) + ')"><path d="' + PIECE[kind] + '" fill="' + C.ink + '"/>';
+    if (kind === 'queen') [[1.2, 1.3], [3.1, 0.8], [5, 0.5], [6.9, 0.8], [8.8, 1.3]].forEach(p => { s += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="0.5" fill="' + C.ink + '"/>'; });
+    if (kind === 'bishop') s += '<circle cx="5" cy="1.05" r="0.62" fill="' + C.ink + '"/><path d="M5.7 2.9L4.5 4.6" stroke="#ffffff" stroke-width="0.45"/>';
+    if (kind === 'knight') s += '<circle cx="4.1" cy="3.3" r="0.42" fill="#ffffff"/>';
+    return s + '</g>';
+  }
+  /* the pieces by their Persian names, as shatranj had them */
+  const PERSIAN = [['king', 'Shah', 'king'], ['queen', 'Farzin', 'queen'], ['bishop', 'Pil', 'bishop'], ['knight', 'Asb', 'knight'], ['rook', 'Rukh', 'rook'], ['pawn', 'Baidaq', 'pawn']];
+  function pieceFrieze(sh, x, y, w) {
+    const step = w / 6, h = Math.min(7.5, step * 0.62);
+    sh.add(caps(x + w / 2, y + 2, 'THE PIECES IN PERSIAN', { anchor: 'middle' }));
+    PERSIAN.forEach((p, i) => {
+      const cx = x + (i + 0.5) * step;
+      sh.add(piece(p[0], cx, y + 4 + h, h));
+      sh.add(txt(cx, y + 7.4 + h, p[1], 2.5, C.ink, { font: F.disp, italic: true, anchor: 'middle' }));
+      sh.add(txt(cx, y + 9.9 + h, p[2], 1.7, C.faint, { anchor: 'middle' }));
+    });
+    return y + 10.6 + h;
+  }
+  /* the cat clock on the diner wall: eyes to one side, a quiff, a bow tie, a clock for a belly, a pendulum tail.
+     Drawn in a 20 x 40 box, h tall, with its top left at (x, y) */
+  function catClock(x, y, h) {
+    const k = h / 40, I = C.ink, W = '#ffffff';
+    const L = (a, b, c, d, w, col) => '<line x1="' + a + '" y1="' + b + '" x2="' + c + '" y2="' + d + '" stroke="' + (col || I) + '" stroke-width="' + w + '" stroke-linecap="round"/>';
+    let s = '<g transform="translate(' + r2(x) + ' ' + r2(y) + ') scale(' + scale(k) + ')">';
+    s += '<path d="M10 29 C10 33.5 14.6 34.6 13.9 39" fill="none" stroke="' + I + '" stroke-width="2.3" stroke-linecap="round"/>';
+    s += '<rect x="3.4" y="14.4" width="13.2" height="16.2" rx="5.6" fill="' + I + '"/>';
+    s += '<path d="M3.5 6.8L3 0.6L8.4 3.3Z" fill="' + I + '"/><path d="M16.5 6.8L17 0.6L11.6 3.3Z" fill="' + I + '"/>';
+    s += '<path d="M4.3 5.4L4.1 2.2L6.9 3.6Z" fill="' + W + '"/><path d="M15.7 5.4L15.9 2.2L13.1 3.6Z" fill="' + W + '"/>';
+    s += '<ellipse cx="10" cy="8.7" rx="7.1" ry="6.1" fill="' + I + '"/>';
+    s += '<path d="M7.2 3.3C6.4 -0.5 12.8 -1.2 15.4 1.3C12.9 0.8 11.3 1.8 12.3 3.3Z" fill="' + I + '"/>';
+    s += '<ellipse cx="7.1" cy="8" rx="2.2" ry="2.7" fill="' + W + '"/><ellipse cx="12.9" cy="8" rx="2.2" ry="2.7" fill="' + W + '"/>';
+    s += '<ellipse cx="7.9" cy="8.3" rx="1" ry="1.7" fill="' + I + '"/><ellipse cx="13.7" cy="8.3" rx="1" ry="1.7" fill="' + I + '"/>';
+    s += '<path d="M9.2 10.9L10.8 10.9L10 11.8Z" fill="' + W + '"/><path d="M6.8 12.3Q10 15.2 13.2 12.3Q10 13.9 6.8 12.3Z" fill="' + W + '"/>';
+    s += L(4.6, 11, -0.9, 9.9, 0.32) + L(4.6, 11.8, -1.1, 12, 0.32) + L(4.7, 12.6, -0.7, 14.1, 0.32);
+    s += L(15.4, 11, 20.9, 9.9, 0.32) + L(15.4, 11.8, 21.1, 12, 0.32) + L(15.3, 12.6, 20.7, 14.1, 0.32);
+    s += '<path d="M10 15.4L6.9 13.9L6.9 16.9Z" fill="' + W + '"/><path d="M10 15.4L13.1 13.9L13.1 16.9Z" fill="' + W + '"/><circle cx="10" cy="15.4" r="0.85" fill="' + W + '" stroke="' + I + '" stroke-width="0.3"/>';
+    s += '<circle cx="10" cy="22.6" r="5" fill="' + W + '"/>';
+    for (let t = 0; t < 12; t++) {
+      const a = t * Math.PI / 6, q = t % 3 === 0, r0 = q ? 3.5 : 4, r1 = 4.6;
+      s += L(r2(10 + r0 * Math.sin(a)), r2(22.6 - r0 * Math.cos(a)), r2(10 + r1 * Math.sin(a)), r2(22.6 - r1 * Math.cos(a)), q ? 0.55 : 0.3);
+    }
+    const hand = (deg, len, w) => { const a = deg * Math.PI / 180; return L(10, 22.6, r2(10 + len * Math.sin(a)), r2(22.6 - len * Math.cos(a)), w); };
+    s += hand(305, 2.5, 0.6) + hand(60, 3.7, 0.42) + '<circle cx="10" cy="22.6" r="0.45" fill="' + I + '"/>';
+    s += '<ellipse cx="4.3" cy="24.2" rx="1.5" ry="1.1" fill="' + W + '" stroke="' + I + '" stroke-width="0.3"/><ellipse cx="15.7" cy="24.2" rx="1.5" ry="1.1" fill="' + W + '" stroke="' + I + '" stroke-width="0.3"/>';
+    return s + '</g>';
+  }
+
+  /* words in the kit's own letters, solid black, at nib u: the title and the rules round the border */
+  function inkWords(sh, str, x, base, u) {
+    return withState({ modelLook: 'solid' }, () => {
+      let cx = x;
+      for (const ch of str) {
+        const g = KIT.glyphs[ch];
+        if (ch === ' ' || !g) { cx += SPACE * u; continue; }
+        sh.glyph('solid' + ch, g, cx, base, u, C.ink);
+        cx += advance(g) * u;
+      }
+      return cx - x;
+    });
+  }
+  /* a framed legend: a title, then short rules, each after a small diamond; in one or more columns */
+  function legendBox(sh, x, y, w, h, title, items, o) {
+    o = o || {};
+    const fs = o.fs || 2.5, lh = fs * 1.3, cols = o.cols || 1, gap = 6, cw = (w - 6 - gap * (cols - 1)) / cols;
+    const chars = Math.max(12, Math.floor((cw - 3) / (fs * 0.47)));
+    sh.add(tRect(x, y, w, h, '#ffffff', C.ink, 0.3) + tRect(x + 0.8, y + 0.8, w - 1.6, h - 1.6, 'none', C.ink, 0.1));
+    [[x, y], [x + w, y], [x + w, y + h], [x, y + h]].forEach(p => sh.add(star8(p[0], p[1], 1.6, C.ink) + tCircle(p[0], p[1], 0.5, '#ffffff')));
+    const t0 = o.compact ? 3.5 : 4.6, i0 = o.compact ? 6.7 : 8.6;
+    sh.add(caps(x + 3, y + t0, title, { size: o.compact ? 2 : 2.2, color: C.ink }));
+    const blocks = items.map(it => wrap(it, chars)), total = blocks.reduce((a, b) => a + b.length, 0), per = Math.ceil(total / cols);
+    let col = 0, used = 0, ty = y + i0, end = ty;
+    blocks.forEach(b => {
+      if (cols > 1 && used && used + b.length > per + 1 && col < cols - 1) { col++; used = 0; ty = y + i0; }
+      const lx = x + 3 + col * (cw + gap);
+      sh.add(tPoly([[lx + 0.2, ty - fs * 0.32], [lx + 0.85, ty - fs * 0.32 - 0.65], [lx + 1.5, ty - fs * 0.32], [lx + 0.85, ty - fs * 0.32 + 0.65]], C.ink));
+      b.forEach(l => { sh.add(txt(lx + 2.6, ty, l, fs, C.ink, { font: F.disp })); ty += lh; });
+      ty += lh * 0.3; used += b.length; end = Math.max(end, ty);
+    });
+    return end;
+  }
+
+  /* FIDE's Berger tables for n seats (n even): each round's pairs, White first */
+  function berger(n) {
+    const m = n - 1, wr = x => ((x - 1) % m + m) % m + 1, out = [];
+    for (let r = 1; r <= m; r++) {
+      const p = ((r - 1) * n / 2) % m + 1, pairs = [r % 2 ? [p, n] : [n, p]];
+      for (let k = 1; k < n / 2; k++) pairs.push([wr(p + k), wr(p - k)]);
+      out.push(pairs);
+    }
+    return out;
+  }
+
+  /* ---- the frame: margins, a checkered band, the rules round the border, the corners, the title ---- */
+  function tnFrame() {
+    const P = paper(), tb0 = M.l + TN.chk + 0.6, tb1 = tb0 + 13 * TN.rules, inner = tb1 + 2.6;
+    return { P: P, tb0: tb0, tb1: tb1, x0: inner, y0: inner, x1: P.w - inner, y1: P.h - inner };
+  }
+  function tnFrameArt(sh, fr) {
+    const P = fr.P, a = M.l, nx = Math.max(2, Math.round((P.w - 2 * a) / TN.chk)), ny = Math.max(2, Math.round((P.h - 2 * a) / TN.chk));
+    const sx = (P.w - 2 * a) / nx, sy = (P.h - 2 * a) / ny;
+    let d = '';
+    const sq = (i, j) => { if ((i + j) % 2) return; const x = a + i * sx, y = a + j * sy; d += 'M' + r2(x) + ' ' + r2(y) + 'H' + r2(x + sx) + 'V' + r2(y + sy) + 'H' + r2(x) + 'Z'; };
+    for (let i = 0; i < nx; i++) { sq(i, 0); sq(i, ny - 1); }
+    for (let j = 1; j < ny - 1; j++) { sq(0, j); sq(nx - 1, j); }
+    sh.add('<path d="' + d + '" fill="' + C.ink + '"/>');
+    sh.add(tRect(a, a, P.w - 2 * a, P.h - 2 * a, 'none', C.ink, 0.25) + tRect(a + sx, a + sy, P.w - 2 * a - 2 * sx, P.h - 2 * a - 2 * sy, 'none', C.ink, 0.15));
+    const f1 = fr.tb1 + 0.6, f2 = fr.tb1 + 1.3;
+    sh.add(tRect(f1, f1, P.w - 2 * f1, P.h - 2 * f1, 'none', C.ink, 0.3) + tRect(f2, f2, P.w - 2 * f2, P.h - 2 * f2, 'none', C.ink, 0.1));
+    const c = (fr.tb0 + fr.tb1) / 2;
+    [[c, c], [P.w - c, c], [P.w - c, P.h - c], [c, P.h - c]].forEach(p => sh.add(rosette(p[0], p[1], 4.8)));
+  }
+  /* the rules of play, written round the border with a 0.8 mm nib, clockwise with the tops of the letters to the
+     outside, a star between rules. Each side is spread to fill it; a side left short after the last rule gets stars. */
+  function tnBorder(sh, fr, gap) {
+    const u = TN.rules, P = fr.P, a = fr.tb1 + 1.4, base = fr.tb0 + 9 * u, cx = P.w / 2, STAR = 2.8 * u, sp = WORD_GAP * u * 0.85;
+    const segs = gap ? [['', a, cx - gap / 2 - 1.4], ['', cx + gap / 2 + 1.4, P.w - a]] : [['', a, P.w - a]];
+    segs.push(['translate(' + r2(P.w) + ' 0) rotate(90)', a, P.h - a], ['translate(' + r2(P.w) + ' ' + r2(P.h) + ') rotate(180)', a, P.w - a], ['translate(0 ' + r2(P.h) + ') rotate(270)', a, P.h - a]);
+    const toks = [];
+    /* the arena scores its own way, so its border says so */
+    TN_RULES.map(r => (tnFormat() === 'arena' && /^Win 1/.test(r) ? 'Win 2, draw 1, loss 0' : r)).forEach(rule => { rule.split(' ').forEach(w => toks.push({ w: w, len: textWidth(w) * u })); toks.push({ star: true, len: STAR }); });
+    /* fill each side to the same share of its length, the least share that takes every word, so the words spread evenly round the lap */
+    const lay = k => {
+      let i = 0;
+      const rows = segs.map(sg => {
+        const cap = (sg[2] - sg[1]) * k, row = []; let used = 0;
+        while (i < toks.length && used + (row.length ? sp : 0) + toks[i].len <= cap) { used += (row.length ? sp : 0) + toks[i].len; row.push(toks[i++]); }
+        return { row, used };
+      });
+      return { rows, i };
+    };
+    let lo = 0.4, hi = 1;
+    for (let it = 0; it < 24; it++) { const k = (lo + hi) / 2; if (lay(k).i >= toks.length) hi = k; else lo = k; }
+    const L = lay(hi), i = L.i;
+    segs.forEach((sg, n) => {
+      const len = sg[2] - sg[1], row = L.rows[n].row, used = L.rows[n].used;
+      const extra = row.length > 1 ? (len - used) / (row.length - 1) : 0;
+      sh.add('<g' + (sg[0] ? ' transform="' + sg[0] + '"' : '') + '>');
+      let x = sg[1];
+      row.forEach(t => {
+        if (t.star) sh.add(star8(x + t.len / 2, base - 2.5 * u, 1.05, C.ink));
+        else inkWords(sh, t.w, x, base, u);
+        x += t.len + sp + extra;
+      });
+      sh.add('</g>');
+    });
+    if (i < toks.length && window.console) console.warn('tournament border: ' + (toks.length - i) + ' words of the rules did not fit');
+    return i >= toks.length;
+  }
+  /* a pointed cartouche in the middle of the top border, holding the crown */
+  function tnCrown(sh, fr, caption) {
+    const cx = fr.P.w / 2, w = TN.crownGap - 1, y0 = fr.tb0 - 0.3, y1 = fr.tb1 + 0.3;
+    const oval = (L, R, t, b) => {
+      const cy = (t + b) / 2, ww = R - L, q = v => r2(v);
+      return 'M' + q(L) + ' ' + q(cy) + 'C' + q(L + 0.1 * ww) + ' ' + q(t) + ' ' + q(cx - 0.22 * ww) + ' ' + q(t) + ' ' + q(cx) + ' ' + q(t) +
+        'C' + q(cx + 0.22 * ww) + ' ' + q(t) + ' ' + q(R - 0.1 * ww) + ' ' + q(t) + ' ' + q(R) + ' ' + q(cy) +
+        'C' + q(R - 0.1 * ww) + ' ' + q(b) + ' ' + q(cx + 0.22 * ww) + ' ' + q(b) + ' ' + q(cx) + ' ' + q(b) +
+        'C' + q(cx - 0.22 * ww) + ' ' + q(b) + ' ' + q(L + 0.1 * ww) + ' ' + q(b) + ' ' + q(L) + ' ' + q(cy) + 'Z';
+    };
+    sh.add('<path d="' + oval(cx - w / 2, cx + w / 2, y0, y1) + '" fill="#ffffff" stroke="' + C.ink + '" stroke-width="0.3"/>');
+    sh.add('<path d="' + oval(cx - w / 2 + 1.5, cx + w / 2 - 1.5, y0 + 0.8, y1 - 0.8) + '" fill="none" stroke="' + C.ink + '" stroke-width="0.1"/>');
+    const cy = (y0 + y1) / 2;
+    sh.add(crown(cx, caption ? cy + 1.5 : cy + 2.5, caption ? 7 : 8));
+    if (caption) sh.add(txt(cx, y1 - 1.25, caption, 1.55, C.ink, { anchor: 'middle', weight: 600, ls: 0.3 }));
+  }
+  /* the title band: "Tournament" in the kit's letters with the format under it, the champion's plaque in the middle
+     with arrows closing in from both sides, the date, and the cat clock on the wall */
+  function tnTitle(sh, fr, fmt, N, champion) {
+    const def = TN_FORMATS[fmt], x0 = fr.x0, x1 = fr.x1, y0 = fr.y0, cx = fr.P.w / 2, u = TN.title;
+    inkWords(sh, 'Tournament', x0 + 1.4, y0 + 0.6 + 9 * u, u);
+    sh.add(txt(x0 + 1.4, y0 + 15.8, def.name.toUpperCase(), 3.8, C.ink, { font: F.disp, weight: 600, ls: 0.5 }));
+    sh.add(txt(x0 + 1.4, y0 + 20, def.tag + ' · ' + N + ' seats', 2.05, C.label, { font: F.disp, italic: true }));
+    const pz = plaqueSize({}), py = y0 + (TN.band - pz.h) / 2;
+    if (champion) {
+      const px = cx - pz.w / 2;
+      sh.add(plaque(px, py, { double: true }));
+      sh.add(chevrons(px - 7.6, py + pz.h / 2, 0, 3, 4.8) + chevrons(px + pz.w + 7.6, py + pz.h / 2, 180, 3, 4.8));
+    }
+    const cat = 10.6, dz = plaqueSize({ cells: 6 }), dx = x1 - cat - 2.6 - dz.w;
+    sh.add(plaque(dx, py, { cells: 6 }) + upText(dx - 1.3, py + pz.h / 2, 'DATE', 1.9, C.label));
+    sh.add(catClock(x1 - cat, y0 + 0.2, TN.band - 0.4));
+    /* chrome trim under the band, like a diner counter */
+    const yb = y0 + TN.band;
+    sh.add(line(x0, yb + 0.25, x1, yb + 0.25, C.ink, 0.25) + line(x0, yb + 0.7, x1, yb + 0.7, C.light, 0.25) + line(x0, yb + 1.15, x1, yb + 1.15, C.ink, 0.12));
+    return { x0: x0, x1: x1, y0: yb + 1.6, y1: fr.y1, champ: champion ? { x: cx - pz.w / 2, y: py, w: pz.w, h: pz.h } : null };
+  }
+
+  /* a crosstable: plaques down the left, a column per opponent (the player's own square checkered, each box showing
+     the round and the color of that game), then the extra columns. Returns the table's right edge and bottom. */
+  function crossTable(sh, x, y, seats, labels, cw, extra, meet, o) {
+    o = o || {};
+    const pz = plaqueSize({ seat: 1 }), h = pz.h, hdr = 5.6, gx = x + pz.w, n = labels.length, cols = n + extra.length, gy = y + hdr;
+    sh.add(caps(x + 1, y + 3.9, o.title || 'PLAYERS'));
+    labels.forEach((l, j) => sh.add(lozenge(gx + (j + 0.5) * cw, y + 2.7, 2.1, l)));
+    extra.forEach((e, j) => sh.add(caps(gx + (n + j + 0.5) * cw, y + 3.9, e, { anchor: 'middle' })));
+    for (let i = 0; i < seats.length; i++) {
+      const ry = gy + i * h;
+      sh.add(plaque(x, ry, { seat: seats[i] }));
+      for (let j = 0; j < n; j++) {
+        const cxl = gx + j * cw;
+        if (j === i) {   // the player's own square: a little checkerboard, like the diner floor
+          const kx = Math.max(2, Math.round(cw / 2.4)), ky = Math.max(2, Math.round(h / 2.4)), sx = cw / kx, sy = h / ky;
+          let d = '';
+          for (let a = 0; a < kx; a++) for (let b = 0; b < ky; b++) if ((a + b) % 2 === 0) d += 'M' + r2(cxl + a * sx) + ' ' + r2(ry + b * sy) + 'H' + r2(cxl + (a + 1) * sx) + 'V' + r2(ry + (b + 1) * sy) + 'H' + r2(cxl + a * sx) + 'Z';
+          sh.add('<path d="' + d + '" fill="#d6d6d6"/>');
+        } else if (meet) {
+          const m = meet[(i + 1) + '-' + (j + 1)];
+          if (m) sh.add(txt(cxl + 1, ry + 2.5, 'R' + m[0], 1.7, C.faint, { weight: 600 }) +
+            tCircle(cxl + 1 + (String(m[0]).length + 1) * 1.15 + 0.9, ry + 1.95, 0.75, m[1] ? '#ffffff' : C.ink, C.ink, 0.15));
+        }
+      }
+      if (o.split) for (let j = 0; j < o.split; j++) sh.add(line(gx + j * cw + 0.8, ry + h / 2, gx + (j + 1) * cw - 0.8, ry + h / 2, C.hair, LW));
+    }
+    const bottom = gy + seats.length * h, right = gx + cols * cw;
+    for (let i = 1; i < seats.length; i++) sh.add(line(gx, gy + i * h, right, gy + i * h, C.ruleDark, 0.15));
+    for (let j = 1; j < cols; j++) sh.add(line(gx + j * cw, gy, gx + j * cw, bottom, j === n ? C.ink : C.ruleDark, j === n ? 0.3 : 0.15));
+    sh.add(tRect(gx, gy, cols * cw, bottom - gy, 'none', C.ink, 0.35));
+    return { right: right, bottom: bottom, gx: gx };
+  }
+  const ROUND_KEY = 'In each box: the round you meet, and your color (white circle: White; black circle: Black).';
+
+  /* ---- the formats ---- */
+  function tnRoundRobin(sh, B, N) {
+    const n = N % 2 ? N + 1 : N, R = berger(n), pz = plaqueSize({ seat: 1 }), x = B.x0 + 2.5, lgW = 52;
+    const cw = Math.min(15, (B.x1 - lgW - 4 - x - pz.w) / (N + 2)), meet = {};
+    R.forEach((pairs, r) => pairs.forEach(p => { if (p[0] <= N && p[1] <= N) { meet[p[0] + '-' + p[1]] = [r + 1, true]; meet[p[1] + '-' + p[0]] = [r + 1, false]; } }));
+    crossTable(sh, x, B.y0, upTo(N).map(i => i + 1), upTo(N).map(i => i + 1), cw, ['PTS', 'PLACE'], meet);
+    const lx = B.x1 - lgW, rounds = R.map((pairs, r) => {
+      const games = pairs.filter(p => p[0] <= N && p[1] <= N).map(p => p[0] + '–' + p[1]).join('  ');
+      const rest = pairs.filter(p => p[0] > N || p[1] > N).map(p => (p[0] > N ? p[1] : p[0]));
+      return [r + 1, games + (rest.length ? '  · seat ' + rest.join(', ') + ' rests' : '')];
+    });
+    /* with room under the table, the rounds become a board to write each result on as it comes in */
+    const tableBottom = B.y0 + 5.6 + N * pz.h, games = Math.floor(N / 2), board = B.y1 - tableBottom >= 17 + games * 6.2;
+    const items = [
+      'Everyone plays everyone once. In each round every board plays at once; the rounds are listed ' + (board ? 'under the table' : 'below') + ', White first.',
+      ROUND_KEY,
+      'Mark each result in both players’ rows: 1 for a win, ½ for a draw, 0 for a loss.',
+      'An empty seat is a bye: that player rests. A late arrival takes an empty seat and plays from that round on; games missed are played at the end.',
+      'Ties: the game between them, then most wins, then a blitz game. The top score is crowned.'
+    ];
+    const lh = 2.5 * 1.3, chars = Math.floor((lgW - 9) / (2.5 * 0.47)), itemsH = items.reduce((a, it) => a + wrap(it, chars).length * lh + lh * 0.3, 0);
+    const boxH = Math.min(B.y1 - B.y0, 10.5 + itemsH + (board ? 0 : 6 + rounds.length * 3.2) + 2);
+    const end = legendBox(sh, lx, B.y0, lgW, boxH, 'HOW IT WORKS', items);
+    if (!board) {
+      /* a 1.5 mm row's worth of room under the table becomes a freehand row: marks on its outer ends only */
+      const top = tableBottom + 1, uu = TN.nib;
+      if (B.y1 - top >= 13 * uu + 0.5) {
+        const xa = B.x0, xb = lx - 4;
+        sh.add(edgeRuling([[xa, xa + 12], [xb - 12, xb]], top, uu));
+        sh.add(caps(xa + 14, top + 3.2, 'FREEHAND', { size: 1.6, color: C.faint }));
+      }
+      let ry = end + 2.2;
+      sh.add(caps(lx + 3, ry, 'THE ROUNDS', { color: C.ink }));
+      ry += 3.6;
+      rounds.forEach(rd => { sh.add(txt(lx + 3.2, ry, String(rd[0]), 2.2, C.ink, { weight: 600 }) + txt(lx + 7.5, ry, rd[1], 2.1, C.ink)); ry += 3.2; });
+    } else {
+      const bx = B.x0, bw = lx - 4 - B.x0, by = tableBottom + 4, bh = Math.min(B.y1 - by, 15 + games * 6.2 + 4), cwR = (bw - 6) / R.length;
+      sh.add(tRect(bx, by, bw, bh, '#ffffff', C.ink, 0.3) + tRect(bx + 0.8, by + 0.8, bw - 1.6, bh - 1.6, 'none', C.ink, 0.1));
+      sh.add(caps(bx + 3, by + 4.6, 'ROUND BY ROUND', { color: C.ink, size: 2.2 }) + txt(bx + 33, by + 4.6, 'White first. Write each result in its box as it comes in: 1–0, ½–½ or 0–1.', 2.2, C.label, { font: F.disp, italic: true }));
+      R.forEach((pairs, r) => {
+        const cx0 = bx + 3 + r * cwR;
+        sh.add(caps(cx0, by + 9.6, 'ROUND ' + (r + 1), { size: 1.8, color: C.ink }));
+        let gy = by + 15;
+        pairs.filter(p => p[0] <= N && p[1] <= N).forEach(p => {
+          sh.add(txt(cx0, gy, p[0] + ' – ' + p[1], 2.4, C.ink, { weight: 600 }) + tRect(cx0 + 10.5, gy - 3.6, Math.min(14, cwR - 14), 5, 'none', C.ruleDark, 0.2));
+          gy += 6.2;
+        });
+        const rest = pairs.filter(p => p[0] > N || p[1] > N).map(p => (p[0] > N ? p[1] : p[0]));
+        if (rest.length) sh.add(txt(cx0, gy - 1.2, 'Seat ' + rest.join(', ') + ' rests', 2.2, C.label, { font: F.disp, italic: true }));
+      });
+    }
+    if (B.y1 - (B.y0 + boxH) > 26) pieceFrieze(sh, lx, B.y0 + boxH + 3, lgW);
+  }
+
+  function tnArena(sh, B, N) {
+    const pz = plaqueSize({ seat: 1 }), x = B.x0 + 2.5, lgW = 52, games = 10;
+    const cw = Math.min(12, (B.x1 - lgW - 4 - x - pz.w) / (games + 2));
+    const t = crossTable(sh, x, B.y0, upTo(N).map(i => i + 1), [], cw, upTo(games).map(i => String(i + 1)).concat(['PTS', 'PLACE']), null, { title: 'PLAYERS · GAME BY GAME' });
+    const items = [
+      'Set a clock for the arena, an hour or so, and agree on the game: 3 or 5 minutes a side.',
+      'Finish a game, write your points in your next box, and take the next free player, not the one you just played.',
+      'Win 2, draw 1, loss 0. Two wins in a row light a streak: each win then scores 4 until a game is not won. Circle streak scores.',
+      'Every board plays at once, all the time. Late? Write your name in an empty plaque and start.',
+      'When time is called, games in progress finish. Most points is crowned; ties go to more games won.'
+    ];
+    const lx = B.x1 - lgW, end = legendBox(sh, lx, B.y0, lgW, 86, 'HOW IT WORKS', items);
+    if (B.y1 - (B.y0 + 86) > 26) pieceFrieze(sh, lx, B.y0 + 89, lgW);
+    return t.bottom > end ? t.bottom : end;
+  }
+
+  function tnSwiss(sh, B, N) {
+    const half = N / 2, pz = plaqueSize({ seat: 1 }), rounds = 4, gap = 7, x = B.x0 + 2.5;
+    const colW = (B.x1 - x - gap) / 2, cw = Math.min(11, (colW - pz.w - 2.5) / (rounds + 1.2));
+    const heads = upTo(rounds).map(i => 'R' + (i + 1)).concat(['PTS']);
+    let bottom = B.y0;
+    [0, 1].forEach(k => {
+      const seats = upTo(half).map(i => k * half + i + 1);
+      const t = crossTable(sh, x + k * (colW + gap), B.y0, seats, [], cw, heads, null, { title: k ? 'PLAYERS ' + (half + 1) + '–' + N : 'PLAYERS 1–' + half, split: rounds });
+      bottom = Math.max(bottom, t.bottom);
+    });
+    const items = [
+      'Seats 1 to ' + N + ', strongest first if you know. Four rounds; every board plays at once. In each round’s box: the opponent’s seat above the line, your points below it.',
+      'Round 1: the top half plays the bottom half in order: 1 v ' + (half + 1) + ', 2 v ' + (half + 2) + ', 3 v ' + (half + 3) + ', and so on.',
+      'After that, rank by points and pair neighbors on the same score who have not met; give each player the color they have had less.',
+      'An odd number? The lowest-ranked player who has not had a bye sits out and scores 1.',
+      'Late? Take the next empty seat before any round, with ½ point for each round missed, at most two.',
+      'Win 1, draw ½, loss 0. Ties: the game between them, then the sum of your opponents’ points. The top score is crowned.'
+    ];
+    const ly = bottom + 3.5, lh = B.y1 - ly, tw = 62;
+    legendBox(sh, B.x0, ly, B.x1 - B.x0 - tw - 4, lh, 'HOW IT WORKS', items, { cols: 2, fs: lh > 34 ? 2.6 : 2.4, compact: lh < 30 });
+    if (lh > 26) {
+      const tx = B.x1 - tw;
+      sh.add(tRect(tx, ly, tw, lh, '#ffffff', C.ink, 0.3) + tRect(tx + 0.8, ly + 0.8, tw - 1.6, lh - 1.6, 'none', C.ink, 0.1));
+      pieceFrieze(sh, tx + 1.5, ly + (lh - 22) / 2, tw - 3);
+    }
+  }
+
+  function tnPools(sh, B, champ) {
+    const pz = plaqueSize({ seat: 1 }), gap = 9, x = B.x0 + 2.5, colW = (B.x1 - x - gap) / 2, cw = Math.min(10, (colW - pz.w - 2.5) / 5);
+    const meet = {};
+    berger(4).forEach((pairs, r) => pairs.forEach(p => { meet[p[0] + '-' + p[1]] = [r + 1, true]; meet[p[1] + '-' + p[0]] = [r + 1, false]; }));
+    /* the final at the top: each pool's winner, the arrows on up to the champion */
+    const fy = B.y0 + 8.5, cx = (B.x0 + B.x1) / 2, fz = plaqueSize({}), fxs = [cx - 6 - fz.w, cx + 6];
+    fxs.forEach((fx, k) => {
+      sh.add(plaque(fx, fy, {}));
+      sh.add(caps(k ? fx + fz.w : fx, fy - 1.6, k ? 'WINNER OF POOL B' : 'WINNER OF POOL A', { anchor: k ? 'end' : 'start' }));
+      if (champ) {
+        const sx = k ? fx + 14 : fx + fz.w - 14, tx = k ? champ.x + champ.w - 16 : champ.x + 16;
+        sh.add(bigArrow(sx, fy - 0.3, tx, champ.y + champ.h + 1.1, 1.8));
+      }
+    });
+    sh.add(txt(cx, fy + fz.h / 2 + 1.4, 'v', 4.2, C.ink, { font: F.disp, italic: true, anchor: 'middle' }));
+    sh.add(caps(cx, fy - 4.4, 'THE FINAL', { anchor: 'middle', color: C.ink, size: 2.1 }));
+    /* third place, to the left of the final */
+    const tx0 = B.x0 + 4, ty = fy + 4.6;
+    sh.add(caps(tx0, fy - 1.6, 'THIRD PLACE'));
+    sh.add(medal(tx0 + 5, ty, 'A 2nd') + medal(tx0 + 5, ty + 11, 'B 2nd') + bracketH(tx0 + 5 + TN.r, ty, ty + 11, tx0 + 14, tx0 + 19.6, 1.1) + medal(tx0 + 24.4, ty + 5.5, '3rd'));
+    /* the two pools, side by side; each pool's winner goes up to the final */
+    const py = fy + fz.h + 8;
+    let bottom = py;
+    ['A', 'B'].forEach((p, k) => {
+      const tx = x + k * (colW + gap), labels = [1, 2, 3, 4].map(i => p + i);
+      const t = crossTable(sh, tx, py, labels, labels, cw, ['PTS'], meet, { title: 'POOL ' + p });
+      bottom = Math.max(bottom, t.bottom);
+      const ax = fxs[k] + fz.w / 2;
+      sh.add(chevrons(ax, py - 4.2, -90, 3, 3.6));
+    });
+    const items = [
+      'Two pools of four play at the same time, each a small round robin. Each box shows the round you meet and your color (white or black circle).',
+      'Win 1, draw ½, loss 0. The top score in each pool goes to the final; ties: the game between them, then a blitz game.',
+      'The final: two games with colors swapped, then a blitz game if level. The runners-up play for third place.',
+      'Fewer than 8? Empty seats are byes. Late? Join the smaller pool before its second round.'
+    ];
+    legendBox(sh, B.x0, bottom + 3, B.x1 - B.x0, B.y1 - bottom - 3, 'HOW IT WORKS', items, { cols: 2, fs: 2.4, compact: true });
+  }
+
+  /* a two-sided bracket: half the seats down the left edge and half down the right; each pair of plaques is joined
+     and sent by a big arrow to a circle for the winner's seat number, round by round toward the middle */
+  function twoSided(sh, B, order, labels, matchGap) {
+    const r = TN.r, link = 9, top = B.y0 + 5.5, n = order[0].length, pzL = plaqueSize({ seat: 1 }), h = pzL.h, out = [];
+    const rowsY = upTo(n).map(i => top + i * h + (i % 2) * 1.2 + Math.floor(i / 2) * (1.2 + (matchGap || 9)));
+    [1, -1].forEach((dir, k) => {
+      const opt = dir > 0 ? {} : { side: 'right' }, pz = plaqueSize(Object.assign({ seat: 1 }, opt));
+      const px = dir > 0 ? B.x0 + 2.5 : B.x1 - 2.5 - pz.w;
+      order[k].forEach((s, i) => sh.add(plaque(px, rowsY[i], Object.assign({ seat: s }, opt))));
+      let ys = rowsY.map(y => y + h / 2), ex = dir > 0 ? px + pz.w : px, lvl = 0, m = 0;
+      const cols = [];
+      while (ys.length > 1) {
+        const next = [], cxN = ex + dir * (link + r), xj = ex + dir * link * 0.42;
+        for (let i = 0; i < ys.length; i += 2, m++) {
+          const ym = (ys[i] + ys[i + 1]) / 2, lab = labels && labels[k] && labels[k][lvl] ? labels[k][lvl][i / 2] : '';
+          sh.add(bracketH(ex, ys[i], ys[i + 1], xj, cxN - dir * (r + 0.3), 1.3) + medal(cxN, ym));
+          if (lab) sh.add(caps(xj + dir * 1, ym - 2.4, lab, { anchor: dir > 0 ? 'start' : 'end', color: C.ink, size: 1.8 }));
+          next.push(ym);
+        }
+        cols.push(cxN);
+        ys = next; ex = cxN + dir * r; lvl++;
+      }
+      out.push({ edge: ex, y: ys[0], cols: cols, px: px, pw: pz.w });
+    });
+    return { sides: out, top: top, bottom: rowsY[n - 1] + h, h: h };
+  }
+
+  function tnKnockout(sh, B, N, champ) {
+    const order = N === 8 ? [[1, 8, 4, 5], [3, 6, 2, 7]] : [[1, 4], [2, 3]], cx = (B.x0 + B.x1) / 2;
+    const br = twoSided(sh, B, order), L = br.sides[0], R = br.sides[1], yF = L.y;
+    /* the final: both finalists meet in the middle, and big arrows rise to the champion's plaque */
+    sh.add(line(L.edge, yF, R.edge, yF, C.ink, 0.35) + line(cx, yF - 0.17, cx, yF + 0.17, C.ink, 0.35));
+    sh.add(caps(cx, yF + 4.2, 'FINAL', { anchor: 'middle', color: C.ink, size: 2.1 }));
+    /* three arrows close in on the champion: the final's own, and one from each finalist */
+    if (champ) {
+      const yb = champ.y + champ.h + 1.2, fl = L.cols[L.cols.length - 1], fr2 = R.cols[R.cols.length - 1];
+      sh.add(bigArrow(cx, yF - 0.2, cx, yb, 2.6));
+      sh.add(bigArrow(fl, yF - TN.r - 0.6, cx - 15, yb + 0.4, 1.5) + bigArrow(fr2, yF - TN.r - 0.6, cx + 15, yb + 0.4, 1.5));
+    }
+    const names = N === 8 ? ['QUARTERFINAL', 'SEMIFINAL'] : ['SEMIFINAL'];
+    [L, R].forEach((sd, k) => {
+      const dir = k ? -1 : 1;
+      sh.add(caps(dir > 0 ? sd.px + 2.5 : sd.px + sd.pw - 2.5, B.y0 + 3.4, names[0] + 'S', { anchor: dir > 0 ? 'start' : 'end', color: C.ink }));
+      sd.cols.slice(0, -1).forEach((c, i) => sh.add(caps(c, B.y0 + 3.4, names[i + 1], { anchor: 'middle' })));
+    });
+    /* third place and the legend below */
+    const ly = br.bottom + 6, lh = B.y1 - ly, tw = 62;
+    const items = [
+      'Seats 1 to ' + N + ', strongest first or by draw. Each match is one game, and every board in a round plays at once.',
+      'Follow the arrows: the winner writes their seat number in the next circle. The final’s winner is crowned.',
+      'A draw? Play a 5-minute game with colors swapped, and again until someone wins.',
+      N === 8 ? 'Fewer than 8? Fill the seats from 1 up; an empty seat is a bye and its opponent moves on. A late arrival may take an empty seat before its game.'
+              : 'Only 3? Leave seat 4 empty: seat 1 moves on by bye. A late arrival may take it before the game starts.',
+      'The two semifinal losers play for third place.'
+    ];
+    legendBox(sh, B.x0, ly, B.x1 - B.x0 - tw - 4, lh, 'HOW IT WORKS', items, { cols: 2, fs: 2.75 });
+    const tx = B.x1 - tw;
+    sh.add(tRect(tx, ly, tw, lh, '#ffffff', C.ink, 0.3) + tRect(tx + 0.8, ly + 0.8, tw - 1.6, lh - 1.6, 'none', C.ink, 0.1));
+    sh.add(caps(tx + 3, ly + 4.6, 'THIRD PLACE', { color: C.ink, size: 2.2 }));
+    const my = ly + 10.5;
+    sh.add(medal(tx + 18, my, 'SF') + medal(tx + 18, my + 10.4, 'SF') + bracketH(tx + 18 + TN.r, my, my + 10.4, tx + 28, tx + 34.5, 1.2) + medal(tx + 39.5, my + 5.2, '3rd'));
+    sh.add(caps(tx + 8.6, my + 6, 'LOSERS', { anchor: 'middle', size: 1.6 }));
+    if (lh > 38) pieceFrieze(sh, tx + 1.5, my + 16, tw - 3);
+  }
+
+  function tnDouble(sh, B, fr) {
+    const cx = (B.x0 + B.x1) / 2, r = TN.r;
+    const br = twoSided(sh, B, [[1, 8, 4, 5], [3, 6, 2, 7]], [[['W1', 'W2'], ['W5']], [['W3', 'W4'], ['W6']]], 8);
+    const L = br.sides[0], R = br.sides[1], yF = L.y;
+    sh.add(caps(L.px + 2.5, B.y0 + 3.4, 'WINNERS’ BRACKET', { color: C.ink }));
+    sh.add(caps(R.px + R.pw - 2.5, B.y0 + 3.4, 'FIRST LOSS DROPS BELOW', { anchor: 'end' }));
+    /* the winners' final in the middle; its winner goes down to the grand final */
+    const yW = br.bottom + 8.5;
+    sh.add(line(L.edge, yF, R.edge, yF, C.ink, 0.35) + caps(cx, yF - 2.2, 'W7', { anchor: 'middle', color: C.ink, size: 1.8 }));
+    sh.add(bigArrow(cx, yF, cx, yW - r - 0.3, 1.6) + medal(cx, yW));
+    sh.add(caps(cx + r + 1.4, yW - 1.5, 'WINNERS’ CHAMPION'));
+    /* the second-chance bracket, bottom left: circles marked W1... take the loser of that match */
+    const rl = 4.2, Y0 = br.bottom + 11.8, p = Math.min(10.6, (B.y1 - rl - 0.4 - Y0) / 3.5), L0 = B.x0 + 7.5, step = 18.5;
+    const at = (c, row) => [L0 + c * step, Y0 + row * p];
+    sh.add(caps(B.x0 + 2.5, Y0 - 6.2, 'SECOND-CHANCE BRACKET', { color: C.ink }));
+    sh.add(txt(B.x0 + 41, Y0 - 6.2, 'A dashed circle takes the loser of the match it names.', 2.1, C.label, { font: F.disp, italic: true }));
+    const node = (c, row, lab, dashed) => { const q = at(c, row); sh.add(medal(q[0], q[1], lab, dashed, rl)); return q; };
+    const join = (a, b, c, row, lab) => {
+      const q = at(c, row), xj = a[0] + rl + (q[0] - rl - a[0] - rl) * 0.42;
+      sh.add(bracketH(a[0] + rl, a[1], b[1], xj, q[0] - rl - 0.3, 1.1));
+      if (lab) sh.add(caps(xj + 1, (a[1] + b[1]) / 2 - 2.2, lab, { color: C.ink, size: 1.7 }));
+      sh.add(medal(q[0], q[1], '', false, rl));
+      return q;
+    };
+    const e1 = node(0, 0, 'W1', true), e2 = node(0, 1, 'W2', true), e3 = node(0, 2, 'W3', true), e4 = node(0, 3, 'W4', true);
+    const a1 = join(e1, e2, 1, 0.5, 'L1'), d6 = node(1, 1.5, 'W6', true), a2 = join(e3, e4, 1, 2.5, 'L2'), d5 = node(1, 3.5, 'W5', true);
+    const b1 = join(a1, d6, 2, 1, 'L3'), b2 = join(a2, d5, 2, 3, 'L4');
+    const c1 = join(b1, b2, 3, 2, 'L5'), d7 = node(3, 3.2, 'W7', true);
+    const lb = join(c1, d7, 4, 2.6, 'L6');
+    sh.add(caps(lb[0] + rl + 1.4, lb[1] + 3.4, 'SECOND-CHANCE CHAMPION'));
+    /* the grand final, then the champion's plaque on the right */
+    const pz = plaqueSize({}), px = B.x1 - pz.w - 1, xj = px - 22, yC = (yW + lb[1]) / 2;
+    sh.add(line(cx + r, yW, xj, yW, C.ink, 0.35) + line(lb[0] + rl, lb[1], xj, lb[1], C.ink, 0.35) + line(xj, yW - 0.17, xj, lb[1] + 0.17, C.ink, 0.35));
+    sh.add(multiArrow(xj, yC, px - 1.4, yC, 2.2, 3));
+    sh.add(caps(xj - 1.2, yC - 1.4, 'GRAND', { anchor: 'end', color: C.ink, size: 2 }) + caps(xj - 1.2, yC + 1.6, 'FINAL', { anchor: 'end', color: C.ink, size: 2 }));
+    const pyC = yC - pz.h / 2;
+    sh.add(plaque(px, pyC, { double: true }));
+    sh.add(crown(px + pz.w / 2, pyC - 3.4, 9) + caps(px + pz.w / 2, pyC - 1.4, 'CHAMPION', { anchor: 'middle', color: C.ink, size: 1.9 }));
+    sh.add(txt(px + pz.w / 2, pyC + pz.h + 4.2, 'If the second-chance champion wins the grand final, play one more game.', 2.1, C.label, { font: F.disp, italic: true, anchor: 'middle' }));
+    return fr;
+  }
+  /* the double elimination has its champion at the foot, so the title band's middle carries the rules */
+  function tnDoubleLegend(sh, fr, ttl) {
+    const x0 = fr.x0 + 66, x1 = fr.x1 - 64, items = [
+      'Lose once and drop to the second-chance bracket below; lose twice and you are out.',
+      'Write the winner’s seat number in the next circle. Matches W1–W7 above, L1–L6 below.',
+      'One game a match; replay a draw at 5 minutes a side. Empty seats are byes.',
+      'Grand final: the winners’ champion against the second-chance champion.'
+    ];
+    legendBox(sh, x0, fr.y0 + 0.4, x1 - x0, TN.band - 0.8, 'HOW IT WORKS', items, { cols: 2, fs: 2.15, compact: true });
+    return ttl;
+  }
+
+  function sheetTournament() {
+    const fmt = tnFormat(), N = tnSeats(), def = TN_FORMATS[fmt], champTop = fmt !== 'de';
+    const sh = Sheet('Tournament: ' + def.name + ', ' + N + ' seats'), fr = tnFrame();
+    tnFrameArt(sh, fr);
+    tnBorder(sh, fr, TN.crownGap);
+    tnCrown(sh, fr, champTop ? 'CHAMPION' : '');
+    const B = tnTitle(sh, fr, fmt, N, champTop);
+    if (fmt === 'rr') tnRoundRobin(sh, B, N);
+    else if (fmt === 'ko') tnKnockout(sh, B, N, B.champ);
+    else if (fmt === 'de') { tnDoubleLegend(sh, fr); tnDouble(sh, B, fr); }
+    else if (fmt === 'swiss') tnSwiss(sh, B, N);
+    else if (fmt === 'pools') tnPools(sh, B, B.champ);
+    else tnArena(sh, B, N);
+    return sh.html();
+  }
+
+  /* the stroke-direction page: every capital, then every small letter, in black at the guide's nib, a numbered dot
+     where each stroke starts and an arrow just outside the stroke for its direction; then plaques at the name size */
+  function sheetsStrokeGuide() {
+    const u = S.tnGuidePen, P = paper(), x0 = M.l, x1 = P.w - M.r, lw = LADDER_W(u), xs = x0 + lw + 1.2;
+    const out = 0.5 * u + 1.7, gap = 0.5 * u, room = x1 - xs, rowH = 13 * u + 2.6;
+    const cell = c => bounds(KIT.glyphs[c]).span * u + 2 * out + gap;
+    const rows = [];
+    [['CAPITALS', SETS.uc[1]], ['SMALL LETTERS', SETS.lc[1]]].forEach(gr => {
+      const list = [...gr[1]].filter(c => KIT.glyphs[c]), total = list.reduce((a, c) => a + cell(c), 0);
+      let parts = [];
+      for (let k = Math.max(1, Math.ceil(total / room)); k < 30; k++) {
+        const per = Math.ceil(list.length / k); parts = [];
+        for (let i = 0; i < list.length; i += per) parts.push(list.slice(i, i + per));
+        if (parts.every(pt => pt.reduce((a, c) => a + cell(c), 0) <= room)) break;
+      }
+      parts.forEach((pt, i) => rows.push({ label: i === 0 ? gr[0] : '', chars: pt }));
+    });
+    const pages = [], sub = 'Every capital and small letter at a ' + u.toFixed(1) + ' mm nib. Numbered dot: where each stroke starts, in order. Arrow, just outside the stroke: which way to pull.';
+    let r = 0;
+    for (let guard = 0; guard < 10 && r < rows.length; guard++) {
+      const sh = Sheet('Stroke directions');
+      let y = header(sh, 'Stroke directions', sub) + 0.5;
+      while (r < rows.length) {
+        const row = rows[r], need = (row.label ? 4.2 : 0) + rowH + 1.8;
+        if (y + need > P.h - M.b && y > M.t + HEAD_H + 2) break;
+        if (row.label) y = sectionLabel(sh, y, row.label, row.label === 'CAPITALS' ? 'Capitals stand 9 nibs tall, from the baseline to the ascender line.' : 'Small letters stand 5 nibs tall; ascenders rise 4 more, descenders drop 4.');
+        const top = y + 1.8, rl = ruling(x0 + lw, x1, top, u, { slant: false });
+        sh.add(rl.svg + ladder(x0, top, u));
+        const widths = row.chars.map(cell), spare = (room - widths.reduce((a, b) => a + b, 0)) / row.chars.length;
+        let x = xs + Math.min(spare, 3 * u) / 2;
+        row.chars.forEach((c, i) => {
+          const g = KIT.glyphs[c], b = bounds(g), ox = x + out - b.min * u;
+          sh.glyph(c, g, ox, rl.base, u, C.ink);
+          const Ps = g.s.map(st => place(st[1], ox, rl.base, u)), ctr = centreOf(Ps);
+          /* a curved stroke takes its arrow on the outside of its own curve; a straight one, away from the letter's middle */
+          const own = pts => {
+            const c = [0, 0]; pts.forEach(p => { c[0] += p[0] / pts.length; c[1] += p[1] / pts.length; });
+            let acc = 0; const L = pts.map((p, i) => (acc += i ? Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) : 0));
+            const mid = pts[L.findIndex(l => l >= acc / 2)] || pts[0];
+            return Math.hypot(c[0] - mid[0], c[1] - mid[1]) > 0.9 * u ? c : ctr;
+          };
+          Ps.forEach(pts => sh.add(arrow(pts, u, own(pts), Ps)));
+          /* two strokes that start at one point: the later number steps along its own stroke, so both show */
+          const marks = [], d = 2 * (0.28 * u + 0.6) + 0.15;
+          Ps.forEach((pts, k) => {
+            let q = pts[0], j = 1;
+            const clash = p => marks.some(m => Math.hypot(m[0] - p[0], m[1] - p[1]) < d);
+            if (clash(q)) {
+              const L = []; let acc = 0, found = false;
+              for (let i = 1; i < pts.length; i++) { acc += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); L.push([acc, pts[i]]); }
+              for (const [len, pt] of L) { if (len >= d * j && !clash(pt)) { q = pt; found = true; break; } if (len >= d * j) j++; }
+              /* too short to step along: push the dot straight away from the one it sits on */
+              if (!found) {
+                const m = marks.find(mm => Math.hypot(mm[0] - q[0], mm[1] - q[1]) < d), dx = q[0] - m[0], dy = q[1] - m[1], l = Math.hypot(dx, dy);
+                const v = l > 0.05 ? [dx / l, dy / l] : [-1, 0];
+                q = [m[0] + v[0] * d, m[1] + v[1] * d];
+              }
+            }
+            marks.push(q);
+            sh.add(startMark(q, k + 1, u));
+          });
+          x += widths[i] + Math.min(spare, 3 * u);
+        });
+        y = top + rowH;
+        r++;
+      }
+      /* the last page closes with plaques at the name size, to warm up on */
+      if (r >= rows.length) {
+        const pz = plaqueSize({}), per = Math.max(1, Math.floor((x1 - x0 + 6) / (pz.w + 6))), gx = (x1 - x0 - per * pz.w) / Math.max(1, per - 1);
+        const free = Math.floor((P.h - M.b - (y + 4.2)) / (pz.h + 3));
+        if (free >= 1) {
+          y = sectionLabel(sh, y + 0.5, 'NAMES AT THE PLAQUE SIZE', TN.nib.toFixed(1) + ' mm nib, nine letters: the same lines as the name plaques on the tournament sheet.');
+          for (let k = 0; k < free; k++) for (let j = 0; j < per; j++) {
+            const px = x0 + j * (pz.w + gx), py = y + 0.6 + k * (pz.h + 3);
+            sh.add(plaque(px, py, {}));
+            if (!k && !j) { const pt = plaqueText(px, py, {}); sh.text('Champion', pt.x, pt.base, TN.nib, C.ghost); }
+          }
+        }
+      }
+      pages.push(sh.html());
+    }
+    return pages.join('');
+  }
+  function sheetsTournament() {
+    return (S.tnGuide ? sheetsStrokeGuide() : '') + sheetTournament();
+  }
+
   /* ---------------- full workbook: every lesson in order, a contents page, page numbers ---------------- */
   /* run a sheet builder with some settings swapped in, then put them back */
   function withState(over, fn) {
@@ -1439,6 +2185,7 @@
     if (S.view === 'study') return sheetsStudy();
     if (S.view === 'compose') return sheetsComposition();
     if (S.view === 'workbook') return sheetsWorkbook();
+    if (S.view === 'tournament') return sheetsTournament();
     return [...chars].map(sheetLetter).join('') + reviewSheets(chars);
   }
 
@@ -1461,6 +2208,7 @@
   }
   function pdfName() {
     const P = paper(), bits = ['chancery', S.view];
+    if (S.view === 'tournament') return ['chancery-tournament', tnFormat(), tnSeats() + '-seats', P.fmt, 'landscape', 'v' + VERSION].join('-') + '.pdf';
     if (S.view === 'letters' || S.view === 'order') bits.push(S.set === 'custom' ? 'custom' : S.set === 'all' ? 'everything' : S.set === 'ext' ? 'extras' : SETS[S.set][0].replace(/–/g, '-'));
     if (S.view === 'order') bits.push(S.arrange === 'group' ? 'grouped' : 'a-z-order');
     if (S.view === 'compose') bits.splice(1, 1, 'composition');
@@ -1551,6 +2299,12 @@
     ['wscale', 'track', 'wordsp'].forEach(k => { if (q.get(k) && !isNaN(parseFloat(q.get(k)))) S[k] = parseFloat(q.get(k)); });
     S.wscale = Math.min(1.15, Math.max(0.75, S.wscale)); S.track = Math.min(2, Math.max(-1.5, S.track)); S.wordsp = Math.min(7, Math.max(1.5, S.wordsp));
     if (q.get('pick')) S.studyPick = q.get('pick');
+    if (q.get('tnFormat')) S.tnFormat = q.get('tnFormat');
+    if (q.get('tnSeats')) S.tnSeats = parseInt(q.get('tnSeats'), 10) || S.tnSeats;
+    if (q.get('tnGuide')) S.tnGuide = q.get('tnGuide') === '1';
+    if (q.get('tnGuidePen')) S.tnGuidePen = parseFloat(q.get('tnGuidePen')) || S.tnGuidePen;
+    if (!TN_FORMATS[S.tnFormat]) S.tnFormat = 'rr';
+    S.tnSeats = tnSeats(); S.tnGuidePen = [1.5, 2, 3].reduce((a, b) => (Math.abs(b - S.tnGuidePen) < Math.abs(a - S.tnGuidePen) ? b : a));
     if (!PALETTES[S.ink]) S.ink = 'bw';
     const h = location.hash.slice(1) === 'extended' ? 'alphabet' : location.hash.slice(1);
     if (S.view === 'extended') S.view = 'alphabet';
@@ -1636,6 +2390,20 @@
     return [what, S.pen.toFixed(1) + ' mm pen', paper().name, S.ink === 'bw' ? 'black & white' : 'color']
       .concat(count ? [count + ' pages'] : []).join(' · ');
   }
+  function fillTournamentControls() {
+    const f = tnFormat(), def = TN_FORMATS[f], seats = tnSeats();
+    document.querySelectorAll('[data-tn]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tn === f)));
+    const fs = $('#tn-format');
+    if (!fs.options.length) fs.innerHTML = Object.keys(TN_FORMATS).map(k => '<option value="' + k + '">' + esc(TN_FORMATS[k].name) + '</option>').join('');
+    fs.value = f;
+    const ss = $('#tn-seats');
+    ss.innerHTML = def.seats.map(n => '<option value="' + n + '">' + n + ' seats</option>').join('');
+    ss.value = String(seats);
+    $('#tn-seats-field').hidden = def.seats.length < 2;
+    $('#tn-meta').textContent = def.about;
+    $('#tn-guide').checked = S.tnGuide;
+    $('#tn-guide-pen').value = String(S.tnGuidePen);
+  }
   const settingsOpen = () => { const d = $('#settings'); return !!(d && d.open); };
   let sheetsDirty = false;
 
@@ -1668,6 +2436,7 @@
     $('#comp-align').value = S.compAlign; $('#comp-model').value = S.compModel; $('#comp-guides').value = S.compGuides;
     $('#comp-extra').value = String(S.compExtra); $('#comp-appendix').checked = S.compAppendix;
     $('#arrange').value = S.arrange; $('#combos').value = S.combos;
+    fillTournamentControls();
     const u = S.pen, lines = Math.floor((P.h - M.b - (M.t + HEAD_H + 1) + u) / (14 * u));
     const rows = [
       ['Ascender', '4 nibs', mm(4 * u)], ['x-height', '5 nibs', mm(5 * u)], ['Descender', '4 nibs', mm(4 * u)],
@@ -1813,6 +2582,13 @@
     ['title', 'sizing', 'labels', 'ladder'].forEach(k => $('#comp-' + k).addEventListener('change', e => { S['comp' + k[0].toUpperCase() + k.slice(1)] = e.target.checked; render(); }));
     $('#comp-edge').addEventListener('input', e => { S.compEdge = parseInt(e.target.value, 10); $('#comp-edge-out').textContent = S.compEdge + ' mm'; soon(render); });
     $('#arrange').addEventListener('change', e => { S.arrange = e.target.value; render(); });
+    /* the chess tournament: a format chip shows it; seats, the format and the stroke-direction page in Settings */
+    const tnPick = f => { if (!TN_FORMATS[f]) return; S.tnFormat = f; S.tnSeats = TN_FORMATS[f].def; show('tournament'); render(); };
+    document.querySelectorAll('[data-tn]').forEach(b => b.addEventListener('click', () => tnPick(b.dataset.tn)));
+    $('#tn-format').addEventListener('change', e => { S.tnFormat = e.target.value; S.tnSeats = TN_FORMATS[tnFormat()].def; render(); });
+    $('#tn-seats').addEventListener('change', e => { S.tnSeats = parseInt(e.target.value, 10); show('tournament'); render(); });
+    $('#tn-guide').addEventListener('change', e => { S.tnGuide = e.target.checked; render(); });
+    $('#tn-guide-pen').addEventListener('change', e => { S.tnGuidePen = parseFloat(e.target.value); render(); });
     $('#combos').addEventListener('change', e => { S.combos = e.target.value; render(); });
     $('#reset-all').addEventListener('click', () => {
       const v = S.view;

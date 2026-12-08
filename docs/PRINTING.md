@@ -37,6 +37,7 @@ Any other pen: **font size in pt = nib width in mm × 37.8**. One point is 0.352
 | [Sample: the font and one worksheet](sample-2.0mm-letter.pdf) | 2 |
 | [The alphabet, portrait](../print/alphabet-everything-2.0mm-portrait.pdf) · [landscape](../print/alphabet-everything-2.0mm-landscape.pdf) · [3.0 mm pen](../print/alphabet-everything-3.0mm-portrait.pdf): A–Z, a–z, numbers and symbols, then accented Latin, Greek, Cyrillic, more symbols and ligatures | 13 / 13 / 29 |
 | [Full workbook, portrait](../print/workbook-everything-2.0mm.pdf) · [landscape](../print/workbook-everything-2.0mm-landscape.pdf) | 160 / 165 |
+| Chess tournament, landscape, with the stroke-directions page: [round robin, 7 seats](../print/tournament-round-robin-7-seats.pdf) · [5 seats](../print/tournament-round-robin-5-seats.pdf) · [knockout](../print/tournament-knockout-8-seats.pdf) · [double elimination](../print/tournament-double-elimination-8-seats.pdf) · [Swiss](../print/tournament-swiss-10-seats.pdf) · [pools and final](../print/tournament-pools-and-final-8-seats.pdf) · [arena](../print/tournament-arena-7-seats.pdf) | 2 each |
 | [More in `print/`](../print/): ruled paper, letters, stroke order, quotes | |
 
 All are on US Letter, for a 2.0 mm pen unless marked. For other pens or A4, make them in [the kit](https://vonglurt.github.io/chancerycursive/).

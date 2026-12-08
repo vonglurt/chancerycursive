@@ -97,7 +97,7 @@
   .dash { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
   .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
   .card.is-active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-  .card-main { grid-column: 1 / -1; }
+  .card-main, .card-wide { grid-column: 1 / -1; }
   .card h2 { margin: 0; font: italic 500 24px/1.2 var(--font-display); }
   .card-main h2 { font-size: 30px; }
   .card p { margin: 0; max-width: 64ch; }
@@ -225,6 +225,28 @@
     </div>
   </article>
 
+  <article class="card card-wide" data-card="tournament">
+    <h2>Chess tournament</h2>
+    <p>A blank tournament sheet to fill in on the night, in calligraphy: a plaque for each name, ruled for nine letters at a 1.5&nbsp;mm nib, the rules of play written around the border at 0.8&nbsp;mm, and big arrows to the champion&rsquo;s plaque. One landscape sheet, after a page showing the stroke directions of every capital and small letter.</p>
+    <div class="chips" role="group" aria-label="Tournament format">
+      <button type="button" data-tn="rr">Round robin</button>
+      <button type="button" data-tn="ko">Knockout</button>
+      <button type="button" data-tn="de">Double elimination</button>
+      <button type="button" data-tn="swiss">Swiss</button>
+      <button type="button" data-tn="pools">Pools and final</button>
+      <button type="button" data-tn="arena">Arena</button>
+    </div>
+    <p class="card-meta" id="tn-meta"></p>
+    <div class="card-actions">
+      <label class="field" id="tn-seats-field"><span class="label">Seats</span>
+        <select id="tn-seats"></select></label>
+      <button type="button" class="act" data-preview="tournament">Preview</button>
+      <button type="button" class="act" data-print="tournament">Print&hellip;</button>
+      <button type="button" class="act" data-pdf="tournament">Save as PDF</button>
+      <span class="card-status" data-status="tournament" aria-live="polite"></span>
+    </div>
+  </article>
+
 </section>
 
 <nav class="wrap ui more" aria-label="More sheets">
@@ -336,6 +358,17 @@
         <p class="note">Stroke order and the alphabet use the letters picked in Review letters.</p>
       </div>
     </fieldset>
+
+    <fieldset class="set-group full"><legend>Chess tournament</legend>
+      <div class="controls">
+        <label class="field"><span class="label">Format</span>
+          <select id="tn-format"></select></label>
+        <label class="field"><span class="label">Stroke directions pen</span>
+          <select id="tn-guide-pen"><option value="1.5">1.5 mm</option><option value="2">2.0 mm</option><option value="3">3.0 mm</option></select></label>
+        <label class="check"><input type="checkbox" id="tn-guide"> Start with the page of stroke directions</label>
+        <p class="note">The tournament prints landscape on US Letter or A4. The name plaques are ruled for a 1.5 mm nib and nine letters; the rules around the border are written with a 0.8 mm nib.</p>
+      </div>
+    </fieldset>
   </div>
   <div class="settings-foot">
     <button type="button" class="ghost-btn" id="reset-all">Restore the defaults</button>
@@ -384,12 +417,12 @@
   <p>Print at 100% (Actual size). &ldquo;Fit to page&rdquo; shrinks the sheets and the nib widths stop matching your pen. On an iPad, save the PDF and write over it in a drawing or notes app.</p>
   <p>The letters are not a font: each one is drawn from 14 numbered pen strokes, written as nib paths in <code>js/letters.js</code>; quotes live in <code>js/quotes.js</code>. Inspired by Ken Brown&rsquo;s Chancery Cursive video.</p>
   <p>Chancery Cursive is also an installable font, upright and italic, solid, inline and split nib: <a href="https://github.com/vonglurt/chancerycursive/releases/tag/v1.6.2">OpenType, TrueType, web, classic Mac OS and PostScript Type 1</a>, with <a href="https://github.com/vonglurt/chancerycursive/blob/main/fonts/INSTALL.md">install steps</a> for every computer.</p>
-  <p class="license">Calligraphy for all. Free and open source: the kit under the <a href="https://github.com/vonglurt/chancerycursive/blob/main/LICENSE">MIT License</a>, the font under <a href="https://github.com/vonglurt/chancerycursive/blob/main/fonts/LICENSE.md">MIT or the SIL Open Font License</a>. Copyright &copy; 2026 vonglurt. Source on <a href="https://github.com/vonglurt/chancerycursive">GitHub</a>. Version 1.6.2.</p>
+  <p class="license">Calligraphy for all. Free and open source: the kit under the <a href="https://github.com/vonglurt/chancerycursive/blob/main/LICENSE">MIT License</a>, the font under <a href="https://github.com/vonglurt/chancerycursive/blob/main/fonts/LICENSE.md">MIT or the SIL Open Font License</a>. Copyright &copy; 2026 vonglurt. Source on <a href="https://github.com/vonglurt/chancerycursive">GitHub</a>. Version 1.7.0.</p>
 </footer>
 
 <script src="js/letters.js?v=8f0ed98f7e"></script>
 <script src="js/quotes.js?v=20daed03f6"></script>
 <script src="js/vendor/clipper.js?v=a650c69466"></script>
-<script src="js/kit.js?v=07c17c6997"></script>
+<script src="js/kit.js?v=0ee46e4b1f"></script>
 </body>
 </html>

@@ -41,6 +41,13 @@ J=(
  workbook-a-z-2.0mm "view=workbook&wbSet=lc&$PICKS&$COMP"
  workbook-everything-2.0mm "view=workbook&wbSet=all&$PICKS&$COMP"
  workbook-everything-2.0mm-landscape "view=workbook&wbSet=all&orient=landscape&$PICKS&$COMP"
+ tournament-round-robin-7-seats "view=tournament&tnFormat=rr&tnSeats=7"
+ tournament-round-robin-5-seats "view=tournament&tnFormat=rr&tnSeats=5"
+ tournament-knockout-8-seats "view=tournament&tnFormat=ko"
+ tournament-double-elimination-8-seats "view=tournament&tnFormat=de"
+ tournament-swiss-10-seats "view=tournament&tnFormat=swiss"
+ tournament-pools-and-final-8-seats "view=tournament&tnFormat=pools"
+ tournament-arena-7-seats "view=tournament&tnFormat=arena"
 )
 for name q in ${(kv)J}; do
   rm -rf "$TMP/prof"; mkdir -p "$TMP/prof"
