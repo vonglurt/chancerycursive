@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '1.8.0';   // printed on every sheet, so a page shows which release it came from
+  const VERSION = '1.9.0';   // printed on every sheet, so a page shows which release it came from
   const KIT = window.KIT;
   const QUOTES = window.KIT_QUOTES || [];
   const PAPER = {
@@ -48,8 +48,8 @@
     ext: ['Extras: accents, Greek, Cyrillic, symbols and ligatures', window.KIT.extras || ''],
     custom: ['Custom', '']
   };
-  const VIEWS = ['paper', 'strokes', 'letters', 'alphabet', 'order', 'words', 'study', 'compose', 'workbook', 'tournament', 'tnrules'];
-  const VIEW_NAMES = { paper: 'Ruled paper', strokes: 'Basic strokes', letters: 'Review letters', alphabet: 'The alphabet', order: 'Stroke order and joins', words: 'Quotes', study: 'Random quote', compose: 'Your own text', workbook: 'Full workbook', tournament: 'Chess tournament', tnrules: 'All rules explained' };
+  const VIEWS = ['paper', 'strokes', 'letters', 'alphabet', 'order', 'words', 'study', 'compose', 'workbook', 'tournament', 'tnrules', 'poster'];
+  const VIEW_NAMES = { paper: 'Ruled paper', strokes: 'Basic strokes', letters: 'Review letters', alphabet: 'The alphabet', order: 'Stroke order and joins', words: 'Quotes', study: 'Random quote', compose: 'Your own text', workbook: 'Full workbook', tournament: 'Chess tournament', tnrules: 'All rules explained', poster: 'Page designer' };
   const COMP_DEFAULT = 'Congratulations!\nYou have completed\nChancery Cursive.';
   const COMP_OLD_DEFAULT = 'Anyone can learn calligraphy.\n\u2014 Ken Brown';
   const S = {
@@ -61,7 +61,8 @@
     compGuides: 'edges', compEdge: 16, compCenter: false, compExtra: 0, compAppendix: false, compTitle: false, compSizing: false, compLabels: false, compLadder: false,
     wbSet: 'all', defaultsV: 2, wbN: 3, wbPicks: '', wbStrokes: true, wbLetters: true, wbOrder: true, wbQuotes: true, wbCompose: true, wbPaper: true, wbAlphabet: true,
     tnFormat: 'rr', tnSeats: 6, tnGuide: true, tnGuidePen: 2,
-    tnNames: 'Franklin, Adams, Jefferson, Madison, Hamilton, Jay', tnFill: false, tnFillBlack: false, tnPractice: false
+    tnNames: 'Franklin, Adams, Jefferson, Madison, Hamilton, Jay', tnFill: false, tnFillBlack: false, tnPractice: false,
+    poster: { made: false, orient: 'portrait', tiles: [] }   // the page designer's boxes: js/poster.js
   };
   const DEFAULTS = JSON.parse(JSON.stringify(S));
 
@@ -71,9 +72,9 @@
   const mm = n => (Math.round(n * 10) / 10).toString() + ' mm';
   const clip = (s, n) => (s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : s);
   const tanS = () => Math.tan(S.slant * Math.PI / 180);
-  /* the chess tournament always prints landscape: its sheet is one wide page */
+  /* the chess tournament always prints landscape: its sheet is one wide page. The page designer keeps its own orientation */
   function paper() {
-    const p = PAPER[S.paper] || PAPER.letter, land = S.orient === 'landscape' || S.view === 'tournament' || S.view === 'tnrules';
+    const p = PAPER[S.paper] || PAPER.letter, land = S.view === 'poster' ? S.poster.orient === 'landscape' : S.orient === 'landscape' || S.view === 'tournament' || S.view === 'tnrules';
     return { w: land ? p.h : p.w, h: land ? p.w : p.h, name: p.name + (land ? ' landscape' : ' portrait'), fmt: p.fmt, land: land };
   }
   const kindOf = ch => (/\p{Ll}/u.test(ch) ? 'lc' : /\p{Lu}/u.test(ch) ? 'uc' : /[0-9]/.test(ch) ? 'num' : 'punct');
@@ -2645,6 +2646,7 @@
     if (S.view === 'workbook') return sheetsWorkbook();
     if (S.view === 'tournament') return sheetsTournament();
     if (S.view === 'tnrules') return sheetsRules();
+    if (S.view === 'poster') return POSTER.sheet();
     return [...chars].map(sheetLetter).join('') + reviewSheets(chars);
   }
 
@@ -2669,6 +2671,7 @@
     const P = paper(), bits = ['chancery', S.view];
     if (S.view === 'tnrules') return ['chancery-tournament-rules-explained', P.fmt, 'landscape', 'v' + VERSION].join('-') + '.pdf';
     if (S.view === 'tournament') return ['chancery-tournament', tnFormat(), tnSeats() + '-seats', P.fmt, 'landscape', 'v' + VERSION].join('-') + '.pdf';
+    if (S.view === 'poster') return ['chancery-page-design'].concat(POSTER.pens().map(n => n.toFixed(1) + 'mm'), P.fmt, S.poster.orient, 'v' + VERSION).join('-') + '.pdf';
     if (S.view === 'letters' || S.view === 'order') bits.push(S.set === 'custom' ? 'custom' : S.set === 'all' ? 'everything' : S.set === 'ext' ? 'extras' : SETS[S.set][0].replace(/–/g, '-'));
     if (S.view === 'order') bits.push(S.arrange === 'group' ? 'grouped' : 'a-z-order');
     if (S.view === 'compose') bits.splice(1, 1, 'composition');
@@ -2710,6 +2713,7 @@
         if (i) doc.addPage(P.fmt, orient);
         if (progress) progress(i + 1, svgs.length);
         const el = expandUses(svgs[i]);
+        if (S.view === 'poster') await POSTER.flattenPictures(el);
         stage.replaceChildren(el);
         await doc.svg(el, { x: 0, y: 0, width: P.w, height: P.h });
       }
@@ -2767,10 +2771,14 @@
     if (!TN_FORMATS[S.tnFormat]) S.tnFormat = 'rr';
     S.tnSeats = tnSeats(); S.tnGuidePen = [1.5, 2, 3].reduce((a, b) => (Math.abs(b - S.tnGuidePen) < Math.abs(a - S.tnGuidePen) ? b : a));
     if (!PALETTES[S.ink]) S.ink = 'bw';
+    S.poster = POSTER.clean(S.poster);
     const h = location.hash.slice(1) === 'extended' ? 'alphabet' : location.hash.slice(1);
     if (S.view === 'extended') S.view = 'alphabet';
     if (VIEWS.includes(h)) S.view = h;
     if (!VIEWS.includes(S.view)) S.view = 'workbook';
+    /* a link can open the page designer on a layout: ?view=poster&posterLayout=frame&posterOrient=landscape */
+    if (q.get('posterOrient')) S.poster.orient = q.get('posterOrient') === 'landscape' ? 'landscape' : 'portrait';
+    if (q.get('posterLayout') && S.view === 'poster') POSTER.layout(q.get('posterLayout'));
     if (S.coll !== 'custom' && !collection()) S.coll = QUOTES.length ? QUOTES[0].id : 'custom';
     if (S.compText === COMP_OLD_DEFAULT) S.compText = COMP_DEFAULT;
     /* the outline became an inline in v1.6.0: saved settings and old links that ask for 'outline' get the inline */
@@ -2868,6 +2876,10 @@
     $('#tn-fill-black').disabled = !S.tnFill;
     $('#tn-guide-pen').value = String(S.tnGuidePen);
   }
+  /* the page designer (js/poster.js) draws with this file's nib and shares its settings */
+  const POSTER = window.KitPoster({ S: S, KIT: KIT, QUOTES: QUOTES, NIB_THICK: NIB_THICK, r2: r2, esc: esc, clip: clip, kindOf: kindOf, normalize: normalize, paper: paper,
+    centreline: centreline, nibSteps: nibSteps, nibHulls: nibHulls, polyD: polyD, inline: inline, groupedOptions: groupedOptions,
+    save: () => save(), render: () => render(), busy: () => settingsOpen() });
   const settingsOpen = () => { const d = $('#settings'); return !!(d && d.open); };
   let sheetsDirty = false;
 
@@ -2875,6 +2887,8 @@
     C = PALETTES[S.ink] || PALETTES.bw;
     syncSpacing();
     const P = paper();
+    document.body.classList.toggle('is-poster', S.view === 'poster');
+    $('#poster-panel').hidden = $('#poster-bar').hidden = S.view !== 'poster';
     $('#page-size').textContent = '@page { size: ' + P.w + 'mm ' + P.h + 'mm; margin: 0; }';
 
     /* dashboard */
@@ -2928,8 +2942,9 @@
     SID = 0;
     const html = numberPages(buildSheets());
     $('#sheets').innerHTML = html;
-    const count = (html.match(/class="sheet"/g) || []).length;
-    $('#status').textContent = count + (count === 1 ? ' sheet' : ' sheets') + ' · ' + P.name + ' · ' + u.toFixed(1) + ' mm nib · print at 100%';
+    if (S.view === 'poster') POSTER.attach();
+    const count = (html.match(/class="sheet[ "]/g) || []).length;
+    $('#status').textContent = count + (count === 1 ? ' sheet' : ' sheets') + ' · ' + P.name + ' · ' + (S.view === 'poster' ? POSTER.pens() : [u]).map(n => n.toFixed(1) + ' mm nib · ').join('') + 'print at 100%';
     if (S.view === 'workbook') $('#wb-meta').textContent = wbMeta(count);
     $('#pdf-status').textContent = '';
     markProgress('visited', S.view);
@@ -3013,6 +3028,8 @@
       S.compText = it[0] + (it[1] ? '\n\u2014 ' + it[1] : ''); $('#comp-text').value = S.compText; show('compose'); render();
     });
 
+    $('#comp-design').addEventListener('click', () => { clearTimeout(tm); show('poster'); POSTER.useText(S.compText); go('poster'); });
+
     /* settings screen */
     const dlg = $('#settings');
     $('#open-settings').addEventListener('click', () => { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); });
@@ -3060,7 +3077,7 @@
     $('#combos').addEventListener('change', e => { S.combos = e.target.value; render(); });
     $('#reset-all').addEventListener('click', () => {
       const v = S.view;
-      Object.keys(DEFAULTS).forEach(k => { S[k] = JSON.parse(JSON.stringify(DEFAULTS[k])); });
+      Object.keys(DEFAULTS).forEach(k => { if (k !== 'poster') S[k] = JSON.parse(JSON.stringify(DEFAULTS[k])); });   // a page design is work, not a setting
       S.view = v; render();
     });
     $('#reset-progress').addEventListener('click', () => { try { localStorage.removeItem(PROGRESS_KEY); } catch (e) { /* ignore */ } renderGuide(); });
@@ -3093,5 +3110,5 @@
   }
 
   window.ChanceryKit = { buildPdf: buildPdf, state: S, render: render };
-  window.addEventListener('DOMContentLoaded', () => { load(); bind(); render(); });
+  window.addEventListener('DOMContentLoaded', () => { load(); bind(); POSTER.start(); render(); });
 })();

@@ -19,7 +19,7 @@ Every letter is built from these 14 numbered strokes. The ring is where the nib 
 
 ## Practice worksheets
 
-Sheets sized to your pen: the 14 strokes, every letter built stroke by stroke, stroke order, quotes, your own text, and a full workbook with a kata plan.
+Sheets sized to your pen: the 14 strokes, every letter built stroke by stroke, stroke order, quotes, your own text, a page designer for putting words around a painting, and a full workbook with a kata plan.
 
 ![A worksheet: lowercase a, built stroke by stroke, traced, then written from its start points.](docs/images/worksheet-sample.png)
 
