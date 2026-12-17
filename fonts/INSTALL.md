@@ -8,7 +8,7 @@ It comes in three families, each in two styles, **Regular** (upright) and **Ital
 - **Chancery Cursive Inline**: the same letters, white inside, with a fine line just inside the edge. The line's outer edge is the letter's edge, so a broad stroke is exactly one nib wide, line and all: trace it with your pen and the ink fills it. Hairlines are a single line.
 - **Chancery Cursive Split Nib**: each broad stroke split into two fine lines, the way a split nib writes; hairlines stay single.
 
-Every font has 420 characters (the v1.6.2 download has 299, without the math signs):
+Every font has 420 characters:
 
 - **Latin:** all of printable ASCII; accented letters (à á â ã ä å ç è é ê ë ì í î ï ñ ò ó ô õ ö ø ù ú û ü ý ÿ č š ž and their capitals); and Æ æ Œ œ ß Ð ð Þ þ Ł ł.
 - **Greek:** the full alphabet, capitals and small letters, with final ς and the accented small letters ά έ ή ί ό ύ ώ ϊ ϋ.

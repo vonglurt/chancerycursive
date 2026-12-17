@@ -7,8 +7,8 @@
 | I want to | Go here |
 | --- | --- |
 | **Practice:** make and print worksheets | **[Open the kit](https://vonglurt.github.io/chancerycursive/)** |
-| **Print the full workbook** now | [PDF, landscape](https://github.com/vonglurt/chancerycursive/releases/download/v1.6.2/chancery-cursive-v1.6.2-workbook-2.0mm-landscape.pdf) · [portrait](https://github.com/vonglurt/chancerycursive/releases/download/v1.6.2/chancery-cursive-v1.6.2-workbook-2.0mm-portrait.pdf) |
-| **Install the font** | **[Download v1.6.2](https://github.com/vonglurt/chancerycursive/releases/tag/v1.6.2)** · [How to install](fonts/INSTALL.md) |
+| **Print the full workbook** now | [PDF, landscape](https://github.com/vonglurt/chancerycursive/releases/download/v1.11.0/chancery-cursive-v1.11.0-workbook-2.0mm-landscape.pdf) · [portrait](https://github.com/vonglurt/chancerycursive/releases/download/v1.11.0/chancery-cursive-v1.11.0-workbook-2.0mm-portrait.pdf) |
+| **Install the font** | **[Download v1.11.0](https://github.com/vonglurt/chancerycursive/releases/tag/v1.11.0)** · [How to install](fonts/INSTALL.md) |
 | **See a sample** first | [Sample PDF, 2 pages](docs/sample-2.0mm-letter.pdf) · [Print-size image](docs/images/font-sample.png) |
 
 ## The 14 pen strokes
@@ -31,7 +31,7 @@ More: [what each sheet does](docs/WORKSHEETS.md) · [printing and sizes](docs/PR
 
 ## The font
 
-Three families, each **Regular** (upright) and **Italic** (7° slant): **Chancery Cursive**, **Chancery Cursive Inline** and **Chancery Cursive Split Nib**. 420 characters: all of printable ASCII, accented Latin letters (à é î õ ü ñ ç ø š ž and their capitals), Æ æ Œ œ ß Ð ð Þ þ Ł ł, the full Greek and Russian Cyrillic alphabets, math, logic and electrical signs (∫ ∑ √ ∞ ≤ ∈ ∀ ⇒ ℝ; in the [`fonts`](fonts) folder, newer than the v1.6.2 download), and the ligatures ff fi fl ffi ffl, which most apps join as you type. Every one is built from the same 14 strokes. OpenType, TrueType, web fonts, a classic Mac OS suitcase (System 7 to 9) and PostScript Type 1 for LaserWriters. **[Download](https://github.com/vonglurt/chancerycursive/releases/tag/v1.6.2)** · [Install on Mac, Windows, Linux and more](fonts/INSTALL.md) · License: [MIT or SIL OFL 1.1](fonts/LICENSE.md), your choice
+Three families, each **Regular** (upright) and **Italic** (7° slant): **Chancery Cursive**, **Chancery Cursive Inline** and **Chancery Cursive Split Nib**. 420 characters: all of printable ASCII, accented Latin letters (à é î õ ü ñ ç ø š ž and their capitals), Æ æ Œ œ ß Ð ð Þ þ Ł ł, the full Greek and Russian Cyrillic alphabets, math, logic and electrical signs (∫ ∑ √ ∞ ≤ ∈ ∀ ⇒ ℝ), and the ligatures ff fi fl ffi ffl, which most apps join as you type. Every one is built from the same 14 strokes. OpenType, TrueType, web fonts, a classic Mac OS suitcase (System 7 to 9) and PostScript Type 1 for LaserWriters. **[Download](https://github.com/vonglurt/chancerycursive/releases/tag/v1.11.0)** · [Install on Mac, Windows, Linux and more](fonts/INSTALL.md) · License: [MIT or SIL OFL 1.1](fonts/LICENSE.md), your choice
 
 ![Chancery Cursive, Chancery Cursive Inline and Chancery Cursive Split Nib, each in Regular and Italic.](docs/images/font-families.png)
 
