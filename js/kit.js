@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '1.9.0';   // printed on every sheet, so a page shows which release it came from
+  const VERSION = '1.11.0';   // printed on every sheet, so a page shows which release it came from
   const KIT = window.KIT;
   const QUOTES = window.KIT_QUOTES || [];
   const PAPER = {
@@ -45,11 +45,13 @@
     uc: ['A–Z', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'], num: ['0–9', '0123456789'],
     sym: ['symbols', '.,\'"!?:;-–—()/+=#%$'],
     all: ['a–z, A–Z, 0–9 and symbols', 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,\'"!?:;-–—()/+=#%$'],
-    ext: ['Extras: accents, Greek, Cyrillic, symbols and ligatures', window.KIT.extras || ''],
+    ext: ['Extras: accents, Greek, Cyrillic, symbols, math and ligatures', window.KIT.extras || ''],
+    math: ['Math and logic symbols', window.KIT.math || ''],
+    circuit: ['Electrical symbols', window.KIT.circuit || ''],
     custom: ['Custom', '']
   };
-  const VIEWS = ['paper', 'strokes', 'letters', 'alphabet', 'order', 'words', 'study', 'compose', 'workbook', 'tournament', 'tnrules', 'poster'];
-  const VIEW_NAMES = { paper: 'Ruled paper', strokes: 'Basic strokes', letters: 'Review letters', alphabet: 'The alphabet', order: 'Stroke order and joins', words: 'Quotes', study: 'Random quote', compose: 'Your own text', workbook: 'Full workbook', tournament: 'Chess tournament', tnrules: 'All rules explained', poster: 'Page designer' };
+  const VIEWS = ['paper', 'strokes', 'letters', 'alphabet', 'charmap', 'order', 'words', 'study', 'compose', 'workbook', 'tournament', 'tnrules', 'poster'];
+  const VIEW_NAMES = { paper: 'Ruled paper', strokes: 'Basic strokes', letters: 'Review letters', alphabet: 'The alphabet', charmap: 'Character map', order: 'Stroke order and joins', words: 'Quotes', study: 'Random quote', compose: 'Your own text', workbook: 'Full workbook', tournament: 'Chess tournament', tnrules: 'All rules explained', poster: 'Page designer' };
   const COMP_DEFAULT = 'Congratulations!\nYou have completed\nChancery Cursive.';
   const COMP_OLD_DEFAULT = 'Anyone can learn calligraphy.\n\u2014 Ken Brown';
   const S = {
@@ -62,7 +64,8 @@
     wbSet: 'all', defaultsV: 2, wbN: 3, wbPicks: '', wbStrokes: true, wbLetters: true, wbOrder: true, wbQuotes: true, wbCompose: true, wbPaper: true, wbAlphabet: true,
     tnFormat: 'rr', tnSeats: 6, tnGuide: true, tnGuidePen: 2,
     tnNames: 'Franklin, Adams, Jefferson, Madison, Hamilton, Jay', tnFill: false, tnFillBlack: false, tnPractice: false,
-    poster: { made: false, orient: 'portrait', tiles: [] }   // the page designer's boxes: js/poster.js
+    poster: { made: false, orient: 'portrait', tiles: [] },   // the page designer's boxes: js/poster.js
+    presets: []                                               // the designs saved there
   };
   const DEFAULTS = JSON.parse(JSON.stringify(S));
 
@@ -84,7 +87,9 @@
      nearest letters it has (ß to ss, an accent it lacks dropped) */
   const FALLBACK = { 'æ': 'ae', 'Æ': 'Ae', 'œ': 'oe', 'Œ': 'Oe', 'ß': 'ss', '&': 'and', '‘': "'", '’': "'", 'ʼ': "'", '′': "'", '“': '"', '”': '"', '″': '"', '…': '...' };
   function normalize(s) {
-    const t = String(s || '').normalize('NFC').replace(/\s+/g, ' ').trim();
+    /* a symbol's name after a backslash becomes the symbol: \forall, \resistor (js/symbols.js) */
+    const named = String(s || '').replace(/\\([A-Za-z]+) ?/g, (m, n) => (Object.prototype.hasOwnProperty.call(KIT.shorthand, n) ? KIT.shorthand[n] : m));
+    const t = named.normalize('NFC').replace(/\s+/g, ' ').trim();
     return [...t].map(ch => (ch === ' ' || KIT.glyphs[ch]) ? ch : FALLBACK[ch] || ch.normalize('NFD').replace(/[\u0300-\u036f]/g, '')).join('');
   }
 
@@ -1219,7 +1224,8 @@
     const P = paper(), u = S.pen, x0 = M.l, x1 = P.w - M.r, lw = LADDER_W(u), geo = rowGeometry(u), room = geo.end - geo.x;
     /* one printout: the core alphabet first (capitals; small letters; numbers and symbols), then the extended
        characters grouped by script (extended Latin, Greek, Cyrillic), then the remaining symbols and ligatures */
-    const scriptOf = c => { const cp = c.codePointAt(0); return cp >= 0xfb00 && cp <= 0xfb06 ? 'lig' : cp >= 0x370 && cp < 0x400 ? 'greek' : cp >= 0x400 && cp < 0x500 ? 'cyrillic' : 'latin'; };
+    const MATHS = new Set(KIT.math + KIT.circuit);
+    const scriptOf = c => { const cp = c.codePointAt(0); return MATHS.has(c) ? 'math' : cp >= 0xfb00 && cp <= 0xfb06 ? 'lig' : cp >= 0x370 && cp < 0x400 ? 'greek' : cp >= 0x400 && cp < 0x500 ? 'cyrillic' : 'latin'; };
     const CORE = new Set(SETS.all[1]);
     const all = [...new Set(chars)].filter(c => KIT.glyphs[c]), core = all.filter(c => CORE.has(c)), more = all.filter(c => !CORE.has(c));
     const group = (from, script, kind, name, isCore) => ({ kind: kind, name: name, core: isCore, chars: from.filter(c => scriptOf(c) === script && kindOf(c) === kind) });
@@ -1238,6 +1244,10 @@
       });
       const sym = full([group(more, 'latin', 'num', 'numbers'), group(more, 'latin', 'punct', core.length ? 'more symbols' : 'symbols'), group(more, 'lig', 'lc', 'ligatures')]);
       if (sym.length) pageSets.push({ gs: sym });
+      ['math', 'circuit'].forEach(k => {
+        const cs = more.filter(c => KIT[k].includes(c));
+        if (cs.length) pageSets.push({ gs: [{ kind: 'punct', name: SETS[k][0], core: false, chars: cs }] });
+      });
     }
     if (!pageSets.length) return '';
     /* fun extras that close an uneven last row of the core alphabet, so the grid comes out even */
@@ -1317,6 +1327,45 @@
       if (pg.lines.length < perPage) freehandFill(sh, yTop + pg.lines.length * PITCH * u - ZONE.gap * u);
       out.push(sh.html());
     });
+    return out.join('');
+  }
+
+  /* ---------------- the character map: every symbol with its name and its shorthand, by kind, then by name ---------------- */
+  function sheetsCharmap() {
+    const P = paper(), x0 = M.l, W = P.w - M.l - M.r, y0 = M.t + HEAD_H + 3, out = [];
+    let sh = null, y = 0;
+    const open = (title, sub) => { if (sh) out.push(sh.html()); sh = Sheet(title); header(sh, title, sub); y = y0; };
+    const pen = (ch, x, base, u) => sh.add('<path d="' + polyD([].concat(...KIT.glyphs[ch].s.map(st => nibHulls(place(st[1], x, base, u), u)))) + '" fill="' + C.ink + '"/>');
+    const key = s => (s.keys.length ? '\\' + s.keys[0] : 'type ' + s.ch);
+    const byKind = ['Character map', 'Each symbol, its common name, and the shorthand to type for it.'], cols = P.land ? 5 : 4, cw = W / cols, rh = 16, u = 0.9;
+    open(...byKind);
+    KIT.symbols.forEach(g => {
+      if (y + 7 + rh > P.h - M.b) open(...byKind);
+      sh.add(txt(x0, y + 3.4, g.name, 3.6, C.ink, { font: F.disp, italic: true, weight: 500 }) + line(x0, y + 4.9, x0 + W, y + 4.9, C.rule, LW));
+      y += 6;
+      g.items.forEach((s, i) => {
+        const c = i % cols;
+        if (i && !c) y += rh;
+        if (!c && y + rh > P.h - M.b) open(...byKind);
+        const x = x0 + c * cw, lines = wrap(s.name, Math.floor((cw - 12.5) / 1.3));
+        pen(s.ch, x + 1, y + 9.5, u);
+        lines.forEach((t, k) => sh.add(txt(x + 12.5, y + 4.6 + k * 2.9, t, 2.5, C.ink, { weight: 500 })));
+        sh.add(txt(x + 12.5, y + 4.9 + lines.length * 2.9, key(s), 2.3, C.label));
+      });
+      y += rh + 2;
+    });
+    /* the index: each common name and each other name, A to Z */
+    const names = [];
+    KIT.symbols.forEach(g => g.items.forEach(s => [s.name].concat(s.also).forEach(n => names.push([n, s]))));
+    names.sort((a, b) => a[0].localeCompare(b[0], 'en', { sensitivity: 'base' }));
+    const nc = P.land ? 4 : 3, nw = W / nc, nh = 8.2, per = Math.floor((P.h - M.b - y0) / nh);
+    names.forEach((n, i) => {
+      const at = i % (nc * per), x = x0 + Math.floor(at / per) * nw, ty = y0 + (at % per) * nh;
+      if (!at) open('Symbols by name', 'Every name from A to Z, with the sign and the shorthand to type for it.');
+      pen(n[1].ch, x + 0.5, ty + 5, 0.5);
+      sh.add(txt(x + 7, ty + 3.2, n[0], 2.4, C.ink, { weight: 500 }) + txt(x + 7, ty + 6, key(n[1]), 2.1, C.label));
+    });
+    out.push(sh.html());
     return out.join('');
   }
 
@@ -2623,7 +2672,7 @@
 
   /* ---------------- page set for the current view ---------------- */
   function currentChars() {
-    if (S.set === 'custom') return [...new Set([...S.custom])].filter(c => KIT.glyphs[c]).join('');
+    if (S.set === 'custom') return [...new Set([...normalize(S.custom)])].filter(c => KIT.glyphs[c]).join('');
     return SETS[S.set][1];
   }
   function setLabel(chars) {
@@ -2639,6 +2688,7 @@
       return sheetStrokeChart() + upTo(14).map(i => sheetStroke(i + 1)).join('');
     }
     if (S.view === 'alphabet') return sheetsAlphabet(alphabetOf(S.set));
+    if (S.view === 'charmap') return sheetsCharmap();
     if (S.view === 'order') return sheetsOrder(chars);
     if (S.view === 'words') return sheetsWords();
     if (S.view === 'study') return sheetsStudy();
@@ -2672,14 +2722,15 @@
     if (S.view === 'tnrules') return ['chancery-tournament-rules-explained', P.fmt, 'landscape', 'v' + VERSION].join('-') + '.pdf';
     if (S.view === 'tournament') return ['chancery-tournament', tnFormat(), tnSeats() + '-seats', P.fmt, 'landscape', 'v' + VERSION].join('-') + '.pdf';
     if (S.view === 'poster') return ['chancery-page-design'].concat(POSTER.pens().map(n => n.toFixed(1) + 'mm'), P.fmt, S.poster.orient, 'v' + VERSION).join('-') + '.pdf';
-    if (S.view === 'letters' || S.view === 'order') bits.push(S.set === 'custom' ? 'custom' : S.set === 'all' ? 'everything' : S.set === 'ext' ? 'extras' : SETS[S.set][0].replace(/–/g, '-'));
+    if (S.view === 'letters' || S.view === 'order') bits.push(S.set === 'custom' ? 'custom' : S.set === 'all' ? 'everything' : S.set === 'ext' ? 'extras' : S.set === 'math' ? 'math' : S.set === 'circuit' ? 'electrical' : SETS[S.set][0].replace(/–/g, '-'));
     if (S.view === 'order') bits.push(S.arrange === 'group' ? 'grouped' : 'a-z-order');
     if (S.view === 'compose') bits.splice(1, 1, 'composition');
     if (S.view === 'workbook') bits.splice(1, 1, 'workbook', (SETS[S.wbSet] ? SETS[S.wbSet][0] : 'a-z').replace(/–/g, '-').replace(/[, ]+/g, '-'));
     if (S.view === 'paper' && S.paperGuides === 'edges') bits.splice(1, 1, 'composition-paper');
     if (S.view === 'words') bits.push(collection() ? S.coll + (S.quote === 'all' ? '-all' : '-' + (parseInt(S.quote, 10) + 1)) : 'custom');
     if (S.view === 'study') bits.splice(1, 1, 'random-quote', (S.studyPick || '').replace(':', '-'));
-    if (S.view === 'alphabet') bits.push(S.set === 'custom' ? 'custom' : S.set === 'all' ? 'everything' : S.set === 'ext' ? 'extras' : SETS[S.set][0].replace(/–/g, '-'));
+    if (S.view === 'charmap') return ['chancery-character-map', P.fmt, S.orient, 'v' + VERSION].join('-') + '.pdf';
+    if (S.view === 'alphabet') bits.push(S.set === 'custom' ? 'custom' : S.set === 'all' ? 'everything' : S.set === 'ext' ? 'extras' : S.set === 'math' ? 'math' : S.set === 'circuit' ? 'electrical' : SETS[S.set][0].replace(/–/g, '-'));
     bits.push(S.pen.toFixed(1) + 'mm', P.fmt, S.orient, 'v' + VERSION);
     return bits.join('-').replace(/[^A-Za-z0-9.-]+/g, '') + '.pdf';
   }
@@ -2771,14 +2822,16 @@
     if (!TN_FORMATS[S.tnFormat]) S.tnFormat = 'rr';
     S.tnSeats = tnSeats(); S.tnGuidePen = [1.5, 2, 3].reduce((a, b) => (Math.abs(b - S.tnGuidePen) < Math.abs(a - S.tnGuidePen) ? b : a));
     if (!PALETTES[S.ink]) S.ink = 'bw';
-    S.poster = POSTER.clean(S.poster);
+    S.poster = POSTER.clean(S.poster); S.presets = POSTER.cleanPresets(S.presets);
     const h = location.hash.slice(1) === 'extended' ? 'alphabet' : location.hash.slice(1);
     if (S.view === 'extended') S.view = 'alphabet';
     if (VIEWS.includes(h)) S.view = h;
     if (!VIEWS.includes(S.view)) S.view = 'workbook';
-    /* a link can open the page designer on a layout: ?view=poster&posterLayout=frame&posterOrient=landscape */
+    /* a link can open the page designer on a layout or a preset: ?view=poster&posterLayout=frame&posterOrient=landscape
+       or ?view=poster&posterPreset=quote */
     if (q.get('posterOrient')) S.poster.orient = q.get('posterOrient') === 'landscape' ? 'landscape' : 'portrait';
     if (q.get('posterLayout') && S.view === 'poster') POSTER.layout(q.get('posterLayout'));
+    if (q.get('posterPreset') && S.view === 'poster') POSTER.preset(q.get('posterPreset'));
     if (S.coll !== 'custom' && !collection()) S.coll = QUOTES.length ? QUOTES[0].id : 'custom';
     if (S.compText === COMP_OLD_DEFAULT) S.compText = COMP_DEFAULT;
     /* the outline became an inline in v1.6.0: saved settings and old links that ask for 'outline' get the inline */
@@ -2811,6 +2864,7 @@
     qs.value = S.quote;
     if (c && qs.value !== S.quote) { S.quote = '0'; qs.value = '0'; }
     $('#quote-field').hidden = !c;
+    $('#words-design').hidden = !!c && S.quote === 'all';   // the designer takes one quote at a time
     $('#shuffle').hidden = !c;
     $('#text-field').hidden = !!c;
     $('#layout').value = S.layout;
@@ -3077,7 +3131,7 @@
     $('#combos').addEventListener('change', e => { S.combos = e.target.value; render(); });
     $('#reset-all').addEventListener('click', () => {
       const v = S.view;
-      Object.keys(DEFAULTS).forEach(k => { if (k !== 'poster') S[k] = JSON.parse(JSON.stringify(DEFAULTS[k])); });   // a page design is work, not a setting
+      Object.keys(DEFAULTS).forEach(k => { if (k !== 'poster' && k !== 'presets') S[k] = JSON.parse(JSON.stringify(DEFAULTS[k])); });   // a page design is work, not a setting
       S.view = v; render();
     });
     $('#reset-progress').addEventListener('click', () => { try { localStorage.removeItem(PROGRESS_KEY); } catch (e) { /* ignore */ } renderGuide(); });
@@ -3093,6 +3147,7 @@
       let i; do { i = Math.floor(Math.random() * c.items.length); } while (String(i) === S.quote);
       S.quote = String(i); render();
     });
+    $('#words-design').addEventListener('click', () => { const it = quoteItems()[0], by = S.coll === 'pangrams' ? '' : it.by; show('poster'); POSTER.useQuote(it.t, by); go('poster'); });
     $('#text').addEventListener('input', e => later(() => { S.text = e.target.value || ' '; render(); }));
     $('#study-coll').addEventListener('change', e => { S.studyColl = e.target.value; pickRandom(); render(); });
     $('#reroll').addEventListener('click', () => { pickRandom(); render(); });

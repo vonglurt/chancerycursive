@@ -9,7 +9,7 @@ The kit makes printable handwriting sheets for Chancery Cursive, sized to your p
 | Card | What you get |
 | --- | --- |
 | **Print the full workbook** | Every lesson in one printout: the alphabet, a contents page that doubles as a kata plan, then strokes, letters, stroke order, quotes and a final composition. |
-| **Review letters** | Letter sheets for the characters you pick: everything, a–z, A–Z, 0–9, symbols, **Extras** (accented Latin letters, Greek, Cyrillic, more symbols and ligatures), a–f or your own. |
+| **Review letters** | Letter sheets for the characters you pick: everything, a–z, A–Z, 0–9, symbols, **Extras** (accented Latin letters, Greek, Cyrillic, more symbols and ligatures), **Math and logic**, **Electrical**, a–f or your own. |
 | **Write your own text** | A trial area to trace, then a clean final area with marks only on the outer border. It prints as clean paper: no title, page numbers or labels, only your text and the guides. |
 | **Page designer** | One page of boxes to drag and resize, each holding words, a picture or nothing: room for a painting, with your words around it. Only the letters print. |
 | **Chess tournament** | A blank tournament sheet to fill in on the night, in calligraphy, on one landscape page, after a page of stroke directions. Pick the format: round robin, knockout, double elimination, Swiss, pools and final, or arena. Type the players' names to have them written in the plaques, ready to trace or in black. **All rules explained** prints the rules, a page for each format. |
@@ -20,6 +20,7 @@ Letters are drawn as an **inline** by default: white inside, so your pen has cle
 
 | Sheet | What it does |
 | --- | --- |
+| Character map | Every symbol and Greek letter with its common name and its shorthand: by kind, then A to Z by name. |
 | The alphabet | Every character once, laid out as a grid: each cell holds the black model, an inline trace, then a blank space to write it, and every letter starts left-aligned on the slant line of its column. Capitals on page 1, small letters on page 2, numbers and symbols on page 3, then the extended alphabet: accented and extra Latin letters, Greek, Russian Cyrillic, more symbols and the ligatures ff fi fl ffi ffl. Each script starts a new page and keeps one set of columns from top to bottom. A short last row of the capitals or small letters is closed with fun extras (& and Æ, ß and æ), so the grid comes out even. |
 | Basic strokes | The 14 strokes on one chart, then a sheet per stroke: alone, then inside every letter that uses it. |
 | Letter sheets | Each letter built stroke by stroke on the line, then traced, then written from its start points alone, then a full line of sample words. |
@@ -42,6 +43,39 @@ Lay words around a painting or a picture, the way a meme or a T-shirt is made. N
 4. **Fit the letters to your pen.** Each box has its own pen. The sliders change the letter size, the height of the tall letters, the tails, the width, the slant and the spacing; none of them changes the nib, so every stroke stays exactly one nib wide. Put the cursor between two letters to move just that pair closer or wider.
 
 A letter drawn at the kit's usual size is 5 nibs high at the x-height. When the letters come out much larger or smaller than that, the panel says which pen would suit them. Pictures stay in your browser and are never uploaded.
+
+### Math
+
+Press **Add math**, or tick **Math** in any box of words. Pick one of 48 formulas to start from (calculus, the Laplace transform, matrices, number theory, sets, proofs, logic, electrical engineering), or write your own with the buttons or in a short form of LaTeX:
+
+| Type | To get |
+| --- | --- |
+| `x^2`, `a_n`, `e^{-st}` | Powers and indices; braces hold more than one character |
+| `\frac{a}{b}`, `\sqrt{x}`, `\sqrt[n]{x}` | A fraction, a square root, an nth root |
+| `\int_{a}^{b} f(x)\,dx`, `\sum_{n=1}^{\infty}`, `\lim_{x \to 0}` | An integral, a sum, a limit |
+| `\pmatrix{a & b \\ c & d}`, `\bmatrix{…}`, `\vmatrix{…}` | A matrix in round or square brackets, a determinant |
+| `\cases{x & x \ge 0 \\ -x & x < 0}` | A brace with cases |
+| `\{ x \in \R : x > 0 \}` | A set in braces |
+| `\text{Suppose }`, `\therefore`, `\qed` | Words, ∴, and the box that ends a proof |
+| `&=` | Lines up the steps of a solution at the = |
+
+**Find a symbol by name.** Type "for all", "implies" or "resistor" in the search field and press Enter, or pick a kind of symbol and press its button. Each symbol has a shorthand to type after a backslash: `\forall` or `\all`, `\and`, `\or`, `\not`, `\implies`, `\iff`, `\therefore`, `\qed`. The shorthand works in any text in the kit, not only in math. Simple logic often writes implies as → (`\then`) and if and only if as ↔ (`\bothways`).
+
+**Circuits.** Electrical parts sit on one wire, so parts typed side by side join up: `\acsource\resistor\inductor\capacitor\ground`.
+
+Each line you type is a line on the page. Brackets, roots and integrals grow to fit what they hold; the nib does not change. Powers and indices are drawn for a finer pen, three quarters of the box's: 1.5 mm beside 2.0 mm, and 1.1 mm for a power of a power.
+
+### Presets
+
+A preset is a whole design: its boxes, words, pens, letter settings, orientation and line. Loading one replaces the page; **Undo** brings the old page back.
+
+- **Quote and author** sets a quote in large letters with its author below, each sized to fill its box. Pick a quote from the lists, or press **Random**, and both boxes fill. On the Quotes sheets, **Lay it out as a page** opens the quote you are looking at in this design.
+- **Fall seven times, That’s all folks** and **A better world** are quote designs: large letters at a 1.5 mm pen with the author below, in light gray.
+- **Formulas**, in the same style with the formula's name below: Euler’s identity and formula, Pythagoras, the quadratic formula, the Gaussian integral, the Basel problem, the fundamental theorem, the derivative, the Laplace transform, Taylor series, Bayes’ theorem, the binomial theorem, Fermat, F = ma, E = mc² and Maxwell’s equations.
+- **Proofs**, each with a title and who first gave it: √2 is irrational, infinitely many primes, 1 + 2 + … + n, the odd numbers add up to a square, the geometric series, the derivative of x², Pythagoras, the quadratic formula and Cantor’s diagonal argument.
+- **Calculus, Limits, Laplace transform, Inverse matrix, A proof, Logic glossary, Logic** and **Circuits** are finished pages of worked math.
+- **Save your own:** type a name and press **Save as a preset**. The same name again saves over it. Saved presets stay in this browser; the × beside one deletes it, after a second press.
+- **Copy as text** copies the design as one line for `js/presets.js`, to build it into the kit for everyone. Pictures are not copied.
 
 ## Chess tournament formats
 

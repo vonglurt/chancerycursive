@@ -19,7 +19,7 @@ Every letter is built from these 14 numbered strokes. The ring is where the nib 
 
 ## Practice worksheets
 
-Sheets sized to your pen: the 14 strokes, every letter built stroke by stroke, stroke order, quotes, your own text, a page designer for putting words around a painting, and a full workbook with a kata plan.
+Sheets sized to your pen: the 14 strokes, every letter built stroke by stroke, stroke order, quotes, your own text, a page designer for putting words around a painting and for writing out formulas and proofs, and a full workbook with a kata plan.
 
 ![A worksheet: lowercase a, built stroke by stroke, traced, then written from its start points.](docs/images/worksheet-sample.png)
 
@@ -31,7 +31,7 @@ More: [what each sheet does](docs/WORKSHEETS.md) · [printing and sizes](docs/PR
 
 ## The font
 
-Three families, each **Regular** (upright) and **Italic** (7° slant): **Chancery Cursive**, **Chancery Cursive Inline** and **Chancery Cursive Split Nib**. 299 characters: all of printable ASCII, accented Latin letters (à é î õ ü ñ ç ø š ž and their capitals), Æ æ Œ œ ß Ð ð Þ þ Ł ł, the full Greek and Russian Cyrillic alphabets, and the ligatures ff fi fl ffi ffl, which most apps join as you type. Every one is built from the same 14 strokes. OpenType, TrueType, web fonts, a classic Mac OS suitcase (System 7 to 9) and PostScript Type 1 for LaserWriters. **[Download](https://github.com/vonglurt/chancerycursive/releases/tag/v1.6.2)** · [Install on Mac, Windows, Linux and more](fonts/INSTALL.md) · License: [MIT or SIL OFL 1.1](fonts/LICENSE.md), your choice
+Three families, each **Regular** (upright) and **Italic** (7° slant): **Chancery Cursive**, **Chancery Cursive Inline** and **Chancery Cursive Split Nib**. 420 characters: all of printable ASCII, accented Latin letters (à é î õ ü ñ ç ø š ž and their capitals), Æ æ Œ œ ß Ð ð Þ þ Ł ł, the full Greek and Russian Cyrillic alphabets, math, logic and electrical signs (∫ ∑ √ ∞ ≤ ∈ ∀ ⇒ ℝ; in the [`fonts`](fonts) folder, newer than the v1.6.2 download), and the ligatures ff fi fl ffi ffl, which most apps join as you type. Every one is built from the same 14 strokes. OpenType, TrueType, web fonts, a classic Mac OS suitcase (System 7 to 9) and PostScript Type 1 for LaserWriters. **[Download](https://github.com/vonglurt/chancerycursive/releases/tag/v1.6.2)** · [Install on Mac, Windows, Linux and more](fonts/INSTALL.md) · License: [MIT or SIL OFL 1.1](fonts/LICENSE.md), your choice
 
 ![Chancery Cursive, Chancery Cursive Inline and Chancery Cursive Split Nib, each in Regular and Italic.](docs/images/font-families.png)
 

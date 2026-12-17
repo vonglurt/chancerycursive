@@ -40,7 +40,7 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 from fontTools.ttLib.tables._c_m_a_p import CmapSubtable
 
-VERSION = '1.600'
+VERSION = '1.700'
 # three families, each in two styles. look: how the nib's track is drawn
 FAMILIES = [('Chancery Cursive', 'ChanceryCursive', 'solid'),
             ('Chancery Cursive Inline', 'ChanceryCursiveInline', 'inline'),

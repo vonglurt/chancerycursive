@@ -1,7 +1,7 @@
 #!/bin/zsh
 # SPDX-License-Identifier: MIT · Copyright (c) 2026 vonglurt
 # Regenerate the ready-made PDFs in print/ with headless Chrome.
-# Usage: tools/make-pdfs.sh            (set CHROME to use another Chrome or Chromium)
+# Usage: tools/make-pdfs.sh ['math-*']   only the PDFs whose names match, or all of them (set CHROME to use another Chrome or Chromium)
 cd "${0:A:h}/.."
 CH="${CHROME:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}"
 TMP=$(mktemp -d)
@@ -49,10 +49,23 @@ J=(
  tournament-pools-and-final-8-seats "view=tournament&tnFormat=pools"
  tournament-arena-7-seats "view=tournament&tnFormat=arena"
  tournament-rules-explained "view=tnrules"
+ math-symbols-2.0mm "view=alphabet&set=math"
+ math-electrical-symbols-2.0mm "view=alphabet&set=circuit"
+ math-character-map "view=charmap"
+ math-logic-glossary-2.0mm "view=poster&posterPreset=logic-glossary"
+ math-logic-2.0mm-landscape "view=poster&posterPreset=logic"
+ math-circuits-2.0mm-landscape "view=poster&posterPreset=circuits"
+ math-calculus-2.0mm-landscape "view=poster&posterPreset=calculus"
+ math-limits-2.0mm-landscape "view=poster&posterPreset=limits"
+ math-laplace-2.0mm-landscape "view=poster&posterPreset=laplace"
+ math-inverse-2.0mm "view=poster&posterPreset=inverse"
+ math-proof-2.0mm-landscape "view=poster&posterPreset=proof"
  page-design-header-and-footer-2.0mm "view=poster&posterLayout=meme"
+ page-design-quote-and-author-2.0mm-landscape "view=poster&posterPreset=quote"
  page-design-all-around-2.0mm-landscape "view=poster&posterLayout=frame&posterOrient=landscape"
 )
 for name q in ${(kv)J}; do
+  [[ -z "$1" || "$name" == ${~1} ]] || continue
   rm -rf "$TMP/prof"; mkdir -p "$TMP/prof"
   # view param must win over the hash, so order: base first, job params after (later keys override earlier in load())
   # the kit reads the FIRST value of a repeated key, so defaults go in only when the job has none

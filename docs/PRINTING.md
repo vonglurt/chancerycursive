@@ -35,8 +35,11 @@ Any other pen: **font size in pt = nib width in mm × 37.8**. One point is 0.352
 | PDF | Pages |
 | --- | --- |
 | [Sample: the font and one worksheet](sample-2.0mm-letter.pdf) | 2 |
-| [The alphabet, portrait](../print/alphabet-everything-2.0mm-portrait.pdf) · [landscape](../print/alphabet-everything-2.0mm-landscape.pdf) · [3.0 mm pen](../print/alphabet-everything-3.0mm-portrait.pdf): A–Z, a–z, numbers and symbols, then accented Latin, Greek, Cyrillic, more symbols and ligatures | 13 / 13 / 29 |
-| [Full workbook, portrait](../print/workbook-everything-2.0mm.pdf) · [landscape](../print/workbook-everything-2.0mm-landscape.pdf) | 160 / 165 |
+| [The alphabet, portrait](../print/alphabet-everything-2.0mm-portrait.pdf) · [landscape](../print/alphabet-everything-2.0mm-landscape.pdf) · [3.0 mm pen](../print/alphabet-everything-3.0mm-portrait.pdf): A–Z, a–z, numbers and symbols, then accented Latin, Greek, Cyrillic, more symbols and ligatures, then math, logic and electrical symbols | 19 / 19 / 42 |
+| [Math and logic symbols](../print/math-symbols-2.0mm.pdf) · [electrical symbols](../print/math-electrical-symbols-2.0mm.pdf), to trace and to write | 4 / 2 |
+| [Character map](../print/math-character-map.pdf): every symbol with its name and the shorthand to type, by kind and by name | 6 |
+| Formulas to trace: [the fundamental theorem of calculus](../print/math-calculus-2.0mm-landscape.pdf) · [limits](../print/math-limits-2.0mm-landscape.pdf) · [the Laplace transform](../print/math-laplace-2.0mm-landscape.pdf) · [solving with the inverse matrix](../print/math-inverse-2.0mm.pdf) · [a proof that √2 is irrational](../print/math-proof-2.0mm-landscape.pdf) · [glossary of logical symbols](../print/math-logic-glossary-2.0mm.pdf) · [logic](../print/math-logic-2.0mm-landscape.pdf) · [circuits](../print/math-circuits-2.0mm-landscape.pdf) | 1 each |
+| [Full workbook, portrait](../print/workbook-everything-2.0mm.pdf) · [landscape](../print/workbook-everything-2.0mm-landscape.pdf) | 166 / 171 |
 | Chess tournament, landscape, with the stroke-directions page: [round robin, 7 seats](../print/tournament-round-robin-7-seats.pdf) · [5 seats](../print/tournament-round-robin-5-seats.pdf) · [knockout](../print/tournament-knockout-8-seats.pdf) · [double elimination](../print/tournament-double-elimination-8-seats.pdf) · [Swiss](../print/tournament-swiss-10-seats.pdf) · [pools and final](../print/tournament-pools-and-final-8-seats.pdf) · [arena](../print/tournament-arena-7-seats.pdf) | 2 each |
 | [Chess tournament: all rules explained](../print/tournament-rules-explained.pdf), landscape | 7 |
 | [More in `print/`](../print/): ruled paper, letters, stroke order, quotes | |

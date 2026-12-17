@@ -13,11 +13,13 @@
   const XH_MIN = 3, XH_MAX = 24;               // letter size: the x-height, in nib widths (5 is the kit's own)
   const TYPES = { none: 'Blank', text: 'Words', pic: 'Picture' };
   const TONES = { black: '#000000', gray: '#6b6b6b', light: '#a8a8a8' };
-  const WORDS = { text: '', nib: 2, fit: true, xh: 5, tall: 1, tail: 1, ws: 1, track: 0, wsp: 3.8, gap: 1, slant: 7, align: 'center', valign: 'middle', dir: 'across' };
-  const STYLE = Object.keys(WORDS).filter(k => k !== 'text' && k !== 'dir');
+  const WORDS = { text: '', nib: 2, fit: true, xh: 5, tall: 1, tail: 1, ws: 1, track: 0, wsp: 3.8, gap: 1, slant: 7, align: 'center', valign: 'middle', dir: 'across', math: false };
+  const STYLE = Object.keys(WORDS).filter(k => !['text', 'dir', 'math'].includes(k));
+  const MATH = window.KitMath, PENS = [1, 0.75, 0.56];   // math: the pens for the line, its powers, and powers of powers, as parts of the box's pen
   const PICTURE = { img: '', pfit: 'cover', zoom: 1, px: 0.5, py: 0.5, light: 0 };
   const RANGE = { nib: [0.5, 10], xh: [XH_MIN, XH_MAX], tall: [0.5, 4], tail: [0.5, 3], ws: [0.6, 1.6], track: [-1.5, 6], wsp: [1.5, 10], gap: [-6, 12], slant: [0, 20],
     zoom: [1, 4], px: [0, 1], py: [0, 1], light: [0, 0.9] };
+  const ROLES = ['quote', 'by'];               // boxes a quote from the lists fills: its words, and who said them
   const ONEOF = { align: ['left', 'center', 'right'], valign: ['top', 'middle', 'bottom'], dir: ['across', 'up', 'down'], pfit: ['cover', 'contain'] };
 
   /* the layouts to start from: [content, x, y, w, h, direction], as fractions of the page inside its margin */
@@ -49,6 +51,7 @@
       t[k] = RANGE[k] ? num(o[k], RANGE[k][0], RANGE[k][1], D[k]) : ONEOF[k] ? (ONEOF[k].includes(o[k]) ? o[k] : D[k]) : typeof o[k] === typeof D[k] ? o[k] : D[k];
     }));
     t.text = t.text.slice(0, 4000);
+    t.role = t.type === 'text' && ROLES.includes(o.role) ? o.role : '';
     if (o.kern && typeof o.kern === 'object') Object.keys(o.kern).slice(0, 400).forEach(k => { const v = num(o.kern[k], -3, 3, 0); if ([...k].length === 2 && v) t.kern[k] = v; });
     return t;
   }
@@ -57,6 +60,23 @@
     return { made: !!o.made, orient: o.orient === 'landscape' ? 'landscape' : 'portrait', pw: num(o.pw, 50, 2000, 0), ph: num(o.ph, 50, 2000, 0),
       tone: TONES[o.tone] ? o.tone : 'black', line: num(o.line, 0.1, 0.6, 0.22), link: o.link !== false, snap: o.snap !== false,
       tiles: Array.isArray(o.tiles) ? o.tiles.slice(0, 60).map(cleanTile) : [] };
+  }
+
+  /* presets: whole designs to load. The kit's own are in presets.js; the ones you save are kept with the settings. */
+  const PRESETS = window.KIT_PRESETS || [];
+  const cleanName = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, 40);
+  const cleanPresets = a => (Array.isArray(a) ? a : []).slice(0, 100).filter(o => o && cleanName(o.name)).map(o => ({ name: cleanName(o.name), design: cleanDesign(o.design) }));
+  /* a design as short as it can be written: settings at their usual value are left out, and so are pictures */
+  function pack(p) {
+    return { orient: p.orient, pw: p.pw, ph: p.ph, tone: p.tone, line: p.line, tiles: p.tiles.map(t => {
+      const o = { type: t.type }, D = t.type === 'text' ? WORDS : t.type === 'pic' ? PICTURE : {};
+      if (t.role) o.role = t.role;
+      ['x', 'y', 'w', 'h'].forEach(k => { o[k] = r1(t[k]); });
+      Object.keys(D).forEach(k => { if (k === 'nib' || k !== 'img' && t[k] !== D[k]) o[k] = t[k]; });
+      if (t.border) o.border = true;
+      if (t.type === 'text' && Object.keys(t.kern).length) o.kern = t.kern;
+      return o;
+    }) };
   }
 
   window.KitPoster = function (K) {
@@ -95,8 +115,8 @@
     }
     /* a letter's strokes in nib widths (y up), and how far its ink reaches each way from its start on the baseline */
     function shape(ch, t, xh) {
-      const g = KIT.glyphs[ch], k = xh / 5, A = 4 * k * t.tall, B = 4 * k * t.tail, cap = capLike(ch, g), free = looseStrokes(g), tan = Math.tan(t.slant * Math.PI / 180);
-      const map = y => (y < INSET ? INSET + (y - INSET) * B / 4 : cap ? INSET + (y - INSET) * (xh + A - 2 * INSET) / (9 - 2 * INSET) :
+      const g = KIT.glyphs[ch], k = xh / 5, A = 4 * k * t.tall, B = 4 * k * t.tail, cap = capLike(ch, g), even = g.src === 'circuit', free = even ? [] : looseStrokes(g), tan = Math.tan(t.slant * Math.PI / 180);
+      const map = y => (even ? y * k : y < INSET ? INSET + (y - INSET) * B / 4 : cap ? INSET + (y - INSET) * (xh + A - 2 * INSET) / (9 - 2 * INSET) :
         y <= 5 - INSET ? INSET + (y - INSET) * (xh - 2 * INSET) / (5 - 2 * INSET) : xh - INSET + (y - 5 + INSET) * A / 4);
       let l = Infinity, r = -Infinity, up = -Infinity, dn = Infinity;
       const roof = cap ? 9 - INSET : 5 - INSET;
@@ -113,7 +133,19 @@
     const plain = text => String(text || '').split(/\r?\n/).map(p => K.normalize(p));
     /* the box the letters are laid in: its inside, turned when the words run up or down the side */
     const room = t => { const w = Math.max(1, t.w - 2 * PAD), h = Math.max(1, t.h - 2 * PAD); return t.dir === 'across' ? { w: w, h: h } : { w: h, h: w }; };
+    /* a box of math (js/math.js): the same letters, with finer pens for powers and indices */
+    const penAt = (t, lv) => Math.max(0.2, r1(t.nib * PENS[Math.min(lv, 2)]));
+    function mathAt(t, xh) {
+      const R = room(t), W = R.w / t.nib, H = R.h / t.nib, shapes = new Map(), tan = Math.tan(t.slant * Math.PI / 180), k = xh / 5;
+      const sh = ch => { let s = shapes.get(ch); if (!s && KIT.glyphs[ch]) shapes.set(ch, s = shape(ch, t, xh)); return s; };
+      const m = MATH.layout(t.text, { size: k, tan: tan, wsp: t.wsp, track: t.track * k, pen: lv => penAt(t, lv) / t.nib, glyph: sh,
+        raw: ch => KIT.glyphs[ch].s.map(s => K.centreline(s[1])), wide: ch => KIT.glyphs[ch].w, normal: c => (KIT.glyphs[c] ? c : K.normalize(c)) }, t.align, t.gap);
+      const wide = m.r - m.l, tall = m.bottom - m.top;
+      return { math: m.items, lines: [], shapes: shapes, ok: wide <= W + 0.05 && tall <= H + 0.05, xh: xh,
+        x: t.align === 'left' ? -m.l : t.align === 'right' ? W - m.r : (W - m.l - m.r) / 2, y: (t.valign === 'top' ? 0 : t.valign === 'bottom' ? H - tall : (H - tall) / 2) - m.top };
+    }
     function layoutAt(t, xh) {
+      if (t.math) return mathAt(t, xh);
       const k = xh / 5, R = room(t), W = R.w / t.nib, H = R.h / t.nib, shapes = new Map(), tan = Math.tan(t.slant * Math.PI / 180);
       const sh = ch => { let s = shapes.get(ch); if (!s) shapes.set(ch, s = shape(ch, t, xh)); return s; };
       const measure = str => {
@@ -179,16 +211,18 @@
 
     /* ---------------- drawing ---------------- */
     const glyphs = new Map(), laid = new Map();
+    function inked(Ps, nib, draft) {           // pen paths in mm -> the inline of the track a nib leaves along them
+      const p = D(), color = TONES[p.tone];
+      if (!draft) return K.inline([].concat(...Ps.map(P => K.nibHulls(P, nib))), color, p.line);
+      /* while a box is being dragged: the nib's track in ink, then a nib one line smaller all round in white */
+      const c = 2 * p.line / nib, part = (k, th) => K.polyD([].concat(...Ps.map(P => K.nibSteps(P, nib, k, th))));
+      return '<path d="' + part(1, K.NIB_THICK) + '" fill="' + color + '"/>' + (c < 1 ? '<path d="' + part(1 - c, Math.max(0, K.NIB_THICK - c)) + '" fill="#ffffff"/>' : '');
+    }
     function glyphSvg(ch, t, xh, sh, draft) {
-      const p = D(), color = TONES[p.tone], key = [ch, t.nib, xh, t.tall, t.tail, t.ws, t.slant, p.tone, p.line, draft, S.angle].join('|');
+      const p = D(), key = [ch, t.nib, xh, t.tall, t.tail, t.ws, t.slant, p.tone, p.line, draft, S.angle].join('|');
       let s = glyphs.get(key);
       if (s == null) {
-        const Ps = sh.Ps.map(P => P.map(q => [q[0] * t.nib, -q[1] * t.nib]));
-        if (draft) {
-          /* while a box is being dragged: the nib's track in ink, then a nib one line smaller all round in white */
-          const c = 2 * p.line / t.nib, part = (k, th) => K.polyD([].concat(...Ps.map(P => K.nibSteps(P, t.nib, k, th))));
-          s = '<path d="' + part(1, K.NIB_THICK) + '" fill="' + color + '"/>' + (c < 1 ? '<path d="' + part(1 - c, Math.max(0, K.NIB_THICK - c)) + '" fill="#ffffff"/>' : '');
-        } else s = K.inline([].concat(...Ps.map(P => K.nibHulls(P, t.nib))), color, p.line);
+        s = inked(sh.Ps.map(P => P.map(q => [q[0] * t.nib, -q[1] * t.nib])), t.nib, draft);
         if (glyphs.size > 900) glyphs.clear();
         glyphs.set(key, s);
       }
@@ -200,6 +234,10 @@
       L.lines.forEach(m => m.at.forEach(a => {
         s += '<g transform="translate(' + r2((m.x + a[1]) * n) + ' ' + r2(m.y * n) + ')">' + glyphSvg(a[0], t, L.xh, L.shapes.get(a[0]), draft) + '</g>';
       }));
+      (L.math || []).forEach(a => {
+        const pen = penAt(t, a.lv), at = '<g transform="translate(' + r2((L.x + a.x) * n) + ' ' + r2((L.y + a.y) * n) + ')">';
+        s += at + (a.polys ? inked(a.polys.map(P => P.map(q => [q[0] * n, q[1] * n])), pen, draft) : glyphSvg(a.ch, Object.assign({}, t, { nib: pen }), L.xh, L.shapes.get(a.ch), draft)) + '</g>';
+      });
       const turn = t.dir === 'up' ? 'translate(' + r2(t.x + PAD) + ' ' + r2(t.y + t.h - PAD) + ') rotate(-90)' :
         t.dir === 'down' ? 'translate(' + r2(t.x + t.w - PAD) + ' ' + r2(t.y + PAD) + ') rotate(90)' : 'translate(' + r2(t.x + PAD) + ' ' + r2(t.y + PAD) + ')';
       return '<g transform="' + turn + '">' + s + '</g>';
@@ -234,7 +272,7 @@
     });
     const ask = rq => new Promise((ok, no) => { rq.onsuccess = () => ok(rq.result); rq.onerror = () => no(rq.error); });
     async function loadPictures() {
-      const used = new Set(D().tiles.map(t => t.img).filter(Boolean));
+      const used = new Set([].concat(D().tiles, ...S.presets.map(p => p.design.tiles)).map(t => t.img).filter(Boolean));
       try {
         const s = await store('readwrite'), keys = await ask(s.getAllKeys());
         for (const k of keys) { if (used.has(k)) images.set(k, await ask(s.get(k))); else s.delete(k); }
@@ -299,6 +337,21 @@
       });
       p.made = true; p.pw = P.w; p.ph = P.h;
       sel = (p.tiles.find(t => t.type === 'text') || p.tiles[0]).id;
+    }
+    /* a preset replaces the whole page, words and all; Undo brings the old one back */
+    function applyDesign(d) {
+      ensure();
+      S.poster = cleanDesign(Object.assign(copy(d), { made: true, link: D().link, snap: D().snap }));
+      sel = (D().tiles.find(t => t.type === 'text') || D().tiles[0] || { id: '' }).id;
+      ensure();
+    }
+    const role = r => D().tiles.find(t => t.role === r);
+    const hasRoles = () => !!(role('quote') && role('by'));
+    /* a quote in its box and its author in theirs; a long attribution breaks after the name */
+    function fillRoles(text, by) {
+      role('quote').math = role('by').math = false;
+      role('quote').text = text;
+      role('by').text = by && by.length > 30 ? by.replace(/,\s+/, ',\n') : by || '';
     }
     /* the first visit gets a layout; a new paper size or orientation stretches the boxes to it */
     function ensure() {
@@ -518,6 +571,21 @@
       return tallBox ? '<path class="t" d="M' + (x + w / 2) + ' ' + (y + 2) + 'v' + (h - 4) + '"/>' :
         Array.from({ length: n }, (_, i) => '<path class="t" d="M' + (x + 3) + ' ' + (y + h * (i + 1) / (n + 1)) + 'h' + (w - 6) + '"/>').join('');
     }).join('') + '</svg>';
+    /* a preset's own page, small: its shape, its boxes, and a stroke for each line of words */
+    function presetThumb(d) {
+      const k = 44 / Math.max(d.pw, d.ph), n = v => r2(v * k);
+      return '<svg viewBox="-.5 -.5 ' + (n(d.pw) + 1) + ' ' + (n(d.ph) + 1) + '" style="width:' + n(d.pw) + 'px;height:' + n(d.ph) + 'px" aria-hidden="true"><rect width="' + n(d.pw) + '" height="' + n(d.ph) + '" rx="2"/>' + d.tiles.map(t => {
+        if (t.type !== 'text') return '<rect class="p" x="' + n(t.x) + '" y="' + n(t.y) + '" width="' + n(t.w) + '" height="' + n(t.h) + '"/>';
+        const up = t.dir && t.dir !== 'across', x = n(t.x), y = n(t.y), w = n(t.w), h = n(t.h), c = Math.max(1, Math.min(4, Math.floor((up ? w : h) / 6)));
+        return Array.from({ length: c }, (_, i) => '<path class="t" d="' + (up ? 'M' + r2(x + w * (i + 1) / (c + 1)) + ' ' + (y + 3) + 'v' + r2(Math.max(1, h - 6)) : 'M' + (x + 3) + ' ' + r2(y + h * (i + 1) / (c + 1)) + 'h' + r2(Math.max(1, w - 6))) + '"/>').join('');
+      }).join('') + '</svg>';
+    }
+    function fillPresets() {
+      const btn = (p, i, own) => '<button type="button" data-i="' + i + '"' + (own ? ' data-own="1"' : '') + '>' + presetThumb(p.design) + '<span>' + esc(p.name) + '</span></button>';
+      $('#ps-presets').innerHTML = PRESETS.map((p, i) => btn(p, i, false)).join('') +
+        S.presets.map((p, i) => '<div>' + btn(p, i, true) + '<button type="button" class="pdel" data-del="" data-i="' + i + '" aria-label="Delete ' + esc(p.name) + '">×</button></div>').join('');
+    }
+    const saved = s => { $('#ps-saved').textContent = s; };
     const seg = (id, label, opts) => '<div class="field"><span class="label" id="' + id + '-l">' + label + '</span><div class="seg" role="group" aria-labelledby="' + id + '-l" id="' + id + '">' +
       opts.map(o => '<button type="button" data-v="' + o[0] + '">' + o[1] + '</button>').join('') + '</div></div>';
     const slider = s => '<label class="field slider"><span class="label">' + s[1] + ' <output id="ps-' + s[0] + '-out"></output></span><input type="range" id="ps-' + s[0] + '" min="' + RANGE[s[0]][0] + '" max="' + RANGE[s[0]][1] + '" step="' + s[2] + '"></label>';
@@ -532,20 +600,30 @@
           '<label class="field"><span class="label">Letter line</span><select id="ps-tone"><option value="black">Black</option><option value="gray">Gray</option><option value="light">Light gray</option></select></label>' +
           '<label class="field slider"><span class="label">Line thickness <output id="ps-line-out"></output></span><input type="range" id="ps-line" min="0.1" max="0.6" step="0.02"></label></div>' +
         '<div class="checks"><label class="check"><input type="checkbox" id="ps-link"> Boxes that touch resize together</label><label class="check"><input type="checkbox" id="ps-snap"> Snap to edges and centers</label></div>' +
-        '<div class="pbtns">' + actBtn('addText', 'Add words') + actBtn('addNone', 'Add a blank') + actBtn('addPic', 'Add a picture') + actBtn('undo', 'Undo') + actBtn('redo', 'Redo') + '</div></div>';
+        '<div class="pbtns">' + actBtn('addText', 'Add words') + actBtn('addMath', 'Add math') + actBtn('addNone', 'Add a blank') + actBtn('addPic', 'Add a picture') + actBtn('undo', 'Undo') + actBtn('redo', 'Redo') + '</div></div>' +
+        '<div class="ppresets"><span class="label" id="ps-presets-l">Presets</span><div class="pthumbs" id="ps-presets" role="group" aria-labelledby="ps-presets-l"></div>' +
+          '<div class="pbtns"><input type="text" id="ps-name" maxlength="40" autocomplete="off" placeholder="Name this design" aria-label="Name for this design">' +
+          actBtn('savePreset', 'Save as a preset') + actBtn('copyPreset', 'Copy as text') + '<span class="note" id="ps-saved" aria-live="polite"></span></div></div>';
       panel.innerHTML =
         '<p class="note" id="ps-say" aria-live="polite"></p>' +
         '<p class="note" id="ps-empty">Click a box on the page to change it. Drag it to move it; drag its edges to resize it.</p>' +
         '<section id="ps-box"><h3>This box</h3>' + seg('ps-type', 'Content', [['none', 'None'], ['text', 'Words'], ['pic', 'Picture']]) +
           '<div id="ps-words">' +
             '<label class="field"><span class="label">Your words</span><textarea id="ps-text" rows="3" spellcheck="true"></textarea></label>' +
+            '<label class="check"><input type="checkbox" id="ps-math"> Math: fractions, powers, roots, integrals, matrices</label>' +
+            '<div id="ps-mathtools"><label class="field"><span class="label">Formulas to start from</span><select id="ps-example"><option value="">Pick a formula…</option>' +
+              MATH.EXAMPLES.map((g, i) => '<optgroup label="' + esc(g[0]) + '">' + g[1].map((e, j) => '<option value="' + i + ':' + j + '">' + esc(e[0]) + '</option>').join('') + '</optgroup>').join('') + '</select></label>' +
+              '<p class="note">Type x^2, a_n, \\frac{a}{b}, \\sqrt{x}, or press a button. Each line is a line of the solution; put &amp; before the sign where the lines should meet.</p></div>' +
+            '<div class="psymbols"><div class="pfind"><input type="search" id="ps-find" placeholder="Find a symbol by name" aria-label="Find a symbol by name" autocomplete="off"><select id="ps-symgroup" aria-label="Kind of symbol">' +
+              MATH.PALETTE.map(g => g[0]).concat(KIT.symbols.map(g => g.name)).map((n, i) => '<option value="' + i + '">' + esc(n) + '</option>').join('') + '</select></div><div id="ps-symbols"></div>' +
+              '<p class="note" id="ps-symname" aria-live="polite">Each symbol has a name to type: \\forall, \\and, \\resistor.</p></div>' +
             '<div class="pquote"><select id="ps-coll" aria-label="Quote list"></select><select id="ps-quote" aria-label="Quote"></select>' + actBtn('random', 'Random') + '</div>' +
                         '<div class="controls"><div class="field"><span class="label" id="ps-nib-l">Pen for this box</span><div class="seg" role="group" aria-labelledby="ps-nib-l" id="ps-nibs">' +
               [1.5, 2, 3].map(n => '<button type="button" data-v="' + n + '">' + n.toFixed(1) + '</button>').join('') + '<input id="ps-nib" type="number" min="0.5" max="10" step="0.1" aria-label="Pen width in millimeters"> mm</div></div></div>' +
             '<p class="note" id="ps-advice" hidden></p>' +
             '<label class="check"><input type="checkbox" id="ps-fit"> Size the letters to fill the box</label>' +
             '<div class="psliders">' + SLIDERS.map(slider).join('') + '</div>' +
-            '<div class="field"><span class="label">Space between two letters</span><div class="seg pkern"><span id="ps-pair">Put the cursor between two letters above.</span>' +
+            '<div class="field" id="ps-kern"><span class="label">Space between two letters</span><div class="seg pkern"><span id="ps-pair">Put the cursor between two letters above.</span>' +
               '<button type="button" id="ps-closer" aria-label="Closer">−</button><button type="button" id="ps-wider" aria-label="Wider">+</button></div></div>' +
             '<div class="controls">' +
               '<label class="field"><span class="label">Align</span><select id="ps-align"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>' +
@@ -565,6 +643,21 @@
       const cur = fn => e => { const t = tile(sel); if (t) fn(t, e); };
       const redraw = t => { draw([t]); commit(); sync(); };
       bar.querySelectorAll('[data-layout]').forEach(b => b.addEventListener('click', () => { applyLayout(b.dataset.layout); commit(); mount(); }));
+      fillPresets();
+      on('#ps-presets', 'click', e => {
+        const b = e.target.closest('button'); if (!b) return;
+        const i = +b.dataset.i;
+        if (b.dataset.del == null) {
+          const p = (b.dataset.own ? S.presets : PRESETS)[i];
+          applyDesign(p.design); commit(); K.render();
+          $('#ps-name').value = b.dataset.own ? p.name : ''; saved('');
+        } else if (b.dataset.del) {                // the second press deletes
+          const name = S.presets.splice(i, 1)[0].name; K.save(); fillPresets(); saved('Deleted “' + name + '”.');
+        } else { b.dataset.del = '1'; b.textContent = 'Delete?'; }
+      });
+      on('#ps-presets', 'focusout', e => { if (e.target.dataset.del) { e.target.dataset.del = ''; e.target.textContent = '×'; } });
+      on('#ps-name', 'input', () => saved(''));
+      on('#ps-name', 'keydown', e => { if (e.key === 'Enter') act.savePreset(); });
       document.querySelectorAll('[data-ps]').forEach(b => b.addEventListener('click', () => act[b.dataset.ps]()));
       const pick = (id, fn) => $(id).addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) fn(b.dataset.v); });
       pick('#ps-orient', v => { D().orient = v; ensure(); commit(); K.render(); });
@@ -579,6 +672,17 @@
       let tm;
       on('#ps-text', 'input', cur((t, e) => { t.text = e.target.value; draw([t]); syncWords(t); clearTimeout(tm); tm = setTimeout(commit, 500); }));
       ['keyup', 'click', 'focus'].forEach(ev => on('#ps-text', ev, syncKern));
+      on('#ps-math', 'change', cur((t, e) => { t.math = e.target.checked; redraw(t); }));
+      on('#ps-example', 'change', cur((t, e) => {
+        const v = e.target.value.split(':'); if (v.length < 2) return;
+        t.text = MATH.EXAMPLES[+v[0]][1][+v[1]][1]; t.math = true; t.fit = true; redraw(t); e.target.value = '';
+      }));
+      on('#ps-symgroup', 'change', cur(t => { $('#ps-find').value = ''; fillSymbols(t); }));
+      on('#ps-find', 'input', cur(fillSymbols));
+      on('#ps-find', 'keydown', e => { if (e.key === 'Enter') { const b = $('#ps-symbols button'); if (b) b.click(); } });   // Enter takes the first one found
+      ['pointerover', 'focusin'].forEach(ev => on('#ps-symbols', ev, e => { const b = e.target.closest('button'); if (b) $('#ps-symname').textContent = b.title; }));
+      $('#ps-symbols').addEventListener('pointerdown', e => { if (e.target.closest('button')) e.preventDefault(); });   // the cursor stays in the words
+      on('#ps-symbols', 'click', cur((t, e) => { const b = e.target.closest('button'); if (b) insert(t, b.dataset.put); }));
       on('#ps-fit', 'change', cur((t, e) => { if (!e.target.checked) t.xh = (laid.get(t.id) || t).xh; t.fit = e.target.checked; redraw(t); }));
       SLIDERS.concat(PSLIDERS).forEach(s => {
         on('#ps-' + s[0], 'input', cur((t, e) => { t[s[0]] = +e.target.value; if (s[0] === 'xh') t.fit = false; draw([t], true); syncWords(t); syncPicture(t); }));
@@ -623,10 +727,47 @@
         else if (key === 'd' && tile(sel)) { e.preventDefault(); act.twin(); }
       });
     }
+    /* a symbol as the pen writes it, for its button */
+    function icon(ch) {
+      const Ps = KIT.glyphs[ch].s.map(q => K.centreline(q[1]).map(p => [p[0] + p[1] * 0.12, -p[1]])), all = [].concat(...Ps), xs = all.map(p => p[0]), ys = all.map(p => p[1]);
+      const x = Math.min(...xs) - 0.5, y = Math.min(...ys, -6.5) - 0.5, w = Math.max(...xs) + 0.5 - x, h = Math.max(...ys, 0) + 0.5 - y;
+      return '<svg viewBox="' + [x, y, w, h].map(r2).join(' ') + '" aria-hidden="true"><path d="' + K.polyD([].concat(...Ps.map(P => K.nibHulls(P, 1)))) + '"/></svg>';
+    }
+    /* the palette: the structures only make sense in a box of math, the signs can stand in any words */
+    function fillSymbols(t) {
+      const s = $('#ps-symgroup'), math = !!(t && t.math);
+      s.options[0].hidden = s.options[0].disabled = !math;
+      if (!math && s.value === '0') s.value = '1';
+      const find = $('#ps-find').value.trim().toLowerCase().replace(/^\\/, ''), key = s.value + '|' + find; if ($('#ps-symbols').dataset.group === key) return;
+      $('#ps-symbols').dataset.group = key;
+      if (!find && +s.value < MATH.PALETTE.length) {
+        $('#ps-symbols').innerHTML = MATH.PALETTE[+s.value][1].map(a => '<button type="button" data-put="' + esc(a[1]) + '" title="' + esc(a[2]) + '" aria-label="' + esc(a[2]) + '">' + esc(a[0]) + '</button>').join('');
+        return;
+      }
+      const words = o => [o.name].concat(o.also, o.keys).map(w => w.toLowerCase());
+      const rank = o => (words(o).includes(find) ? 0 : words(o).some(w => w.startsWith(find)) ? 1 : words(o).some(w => w.includes(find)) || o.ch === find ? 2 : 9);
+      const items = find ? [].concat(...KIT.symbols.map(g => g.items)).filter(o => rank(o) < 9).sort((a, b) => rank(a) - rank(b)) : KIT.symbols[+s.value - MATH.PALETTE.length].items;
+      $('#ps-symbols').innerHTML = items.map(o => {
+        const name = o.name + (o.keys.length ? ': \\' + o.keys.join(' or \\') : '');
+        return '<button type="button" data-put="' + (/[\ue000-\uf8ff]/.test(o.ch) ? '\\' + o.keys[0] + ' ' : esc(o.ch)) + '" title="' + esc(name) + '" aria-label="' + esc(name) + '">' + icon(o.ch) + '</button>';
+      }).join('');
+      if (find) $('#ps-symname').textContent = items.length ? $('#ps-symbols button').title : 'No symbol has that name.';
+    }
+    /* type into the words at the cursor; the "|" in a structure is where the chosen words, and then the cursor, go */
+    function insert(t, what) {
+      const a = $('#ps-text'), from = a.selectionStart, to = a.selectionEnd, hole = what.indexOf('|'), picked = a.value.slice(from, to);
+      const put = hole < 0 ? what : what.slice(0, hole) + picked + what.slice(hole + 1);
+      t.text = a.value = a.value.slice(0, from) + put + a.value.slice(to);
+      const at = from + (hole < 0 ? put.length : hole + picked.length);
+      a.focus(); a.setSelectionRange(at, at);
+      draw([t]); commit(); syncWords(t);
+    }
     const list = () => K.QUOTES.find(c => c.id === $('#ps-coll').value) || K.QUOTES[0];
     function useQuote(q) {
       const t = tile(sel); if (!t || !q) return;
-      t.text = q[0] + (q[1] && list().id !== 'pangrams' ? '\n— ' + q[1] : ''); draw([t]); commit(); sync();
+      const by = list().id === 'pangrams' ? '' : q[1];
+      if (t.role && hasRoles()) fillRoles(q[0], by); else { t.text = q[0] + (by ? '\n— ' + by : ''); t.math = false; }
+      draw(); commit(); sync();
     }
     function pairAt(t) {
       const a = $('#ps-text'), i = a.selectionStart, one = s => K.normalize(s);
@@ -637,21 +778,37 @@
 
     const act = {
       addText() { sel = newTile('text').id; commit(); mount(); },
+      addMath() { const t = newTile('text'); Object.assign(t, { math: true, fit: true, text: MATH.EXAMPLES[0][1][0][1] }); sel = t.id; commit(); mount(); },
       addNone() { sel = newTile('none').id; commit(); mount(); },
       addPic() { sel = newTile('pic').id; commit(); mount(); $('#ps-file').click(); },
       undo() { travel(undo, redo); }, redo() { travel(redo, undo); },
       choose() { $('#ps-file').click(); },
+      /* the same name again replaces the one you saved before */
+      savePreset() {
+        const name = cleanName($('#ps-name').value);
+        if (!name) { saved('Type a name first.'); $('#ps-name').focus(); return; }
+        const p = { name: name, design: cleanDesign(copy(D())) }, i = S.presets.findIndex(o => o.name.toLowerCase() === name.toLowerCase());
+        if (i < 0) S.presets.push(p); else S.presets[i] = p;
+        K.save(); fillPresets(); saved(i < 0 ? 'Saved in this browser.' : 'Saved over “' + name + '”.');
+      },
+      /* one line for presets.js, to build this design into the kit */
+      async copyPreset() {
+        const name = cleanName($('#ps-name').value) || 'My design', id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'design';
+        const text = '  ' + JSON.stringify({ id: id, name: name, design: pack(D()) });
+        try { await navigator.clipboard.writeText(text); saved('Copied. Add it to js/presets.js to build it into the kit.'); }
+        catch (e) { saved('This browser did not allow copying.'); }
+      },
       clearPic() { const t = tile(sel); t.img = ''; commit(); mount(); },
       random() { const c = list(); $('#ps-quote').value = ''; useQuote(c.items[Math.floor(Math.random() * c.items.length)]); },
       same() { const t = tile(sel); D().tiles.forEach(o => { if (o.type === 'text' && o !== t) { STYLE.forEach(k => { o[k] = t[k]; }); o.kern = copy(t.kern); } }); draw(); commit(); },
       plainStyle() { const t = tile(sel); STYLE.forEach(k => { if (k !== 'nib') t[k] = WORDS[k]; }); t.kern = {}; draw([t]); commit(); sync(); },
       split(a, s) {
         const t = tile(sel); if (t[s] < 2 * MIN) { say('This box is too small to split.'); return; }
-        const half = r1(t[s] / 2), o = cleanTile(Object.assign(copy(t), { type: t.type === 'none' ? 'text' : 'none', img: '', text: t.type === 'none' ? 'Your words' : '', [a]: r1(t[a] + half), [s]: r1(t[s] - half) }));
+        const half = r1(t[s] / 2), o = cleanTile(Object.assign(copy(t), { role: '', type: t.type === 'none' ? 'text' : 'none', img: '', text: t.type === 'none' ? 'Your words' : '', math: false, [a]: r1(t[a] + half), [s]: r1(t[s] - half) }));
         t[s] = half; D().tiles.splice(D().tiles.indexOf(t) + 1, 0, o); sel = o.id; commit(); mount();
       },
       splitH() { act.split('x', 'w'); }, splitV() { act.split('y', 'h'); },
-      twin() { const t = tile(sel), P = size(), o = cleanTile(copy(t)); o.x = r1(clamp(t.x + 5, 0, P.w - t.w)); o.y = r1(clamp(t.y + 5, 0, P.h - t.h)); D().tiles.push(o); sel = o.id; commit(); mount(); },
+      twin() { const t = tile(sel), P = size(), o = cleanTile(Object.assign(copy(t), { role: '' })); o.x = r1(clamp(t.x + 5, 0, P.w - t.w)); o.y = r1(clamp(t.y + 5, 0, P.h - t.h)); D().tiles.push(o); sel = o.id; commit(); mount(); },
       front() { const a = D().tiles, t = tile(sel); a.push(a.splice(a.indexOf(t), 1)[0]); commit(); mount(); },
       back() { const a = D().tiles, t = tile(sel); a.unshift(a.splice(a.indexOf(t), 1)[0]); commit(); mount(); },
       remove() { const a = D().tiles; a.splice(a.indexOf(tile(sel)), 1); sel = ''; commit(); mount(); }
@@ -678,11 +835,12 @@
     function syncWords(t) {
       if (t.type !== 'text') return;
       SLIDERS.forEach(s => { $('#ps-' + s[0]).value = s[0] === 'xh' ? 5 * k5(t) : t[s[0]]; $('#ps-' + s[0] + '-out').textContent = s[3](t); });
-      $('#ps-fit').checked = t.fit;
+      $('#ps-fit').checked = t.fit; $('#ps-math').checked = t.math; fillSymbols(t);
+      $('#ps-mathtools').hidden = !t.math; $('#ps-kern').hidden = $('#ps-words .pquote').hidden = t.math;
       /* the hand is drawn with an x-height of 5 nibs: say which pen gives that at this size, or that the words don't fit */
       const L = laid.get(t.id) || { ok: true }, xh = 5 * k5(t), best = clamp(r1(xh * t.nib / 5), 0.5, 10), a = $('#ps-advice');
       a.classList.toggle('pwarn', !L.ok);
-      a.textContent = !L.ok ? 'These words don’t fit. Make the box bigger, the letters smaller, or the pen finer.' :
+      a.textContent = !L.ok ? '' + (t.math ? 'This math doesn’t' : 'These words don’t') + ' fit. Make the box bigger, the letters smaller, or the pen finer.' :
         !t.text.trim() || best === t.nib ? '' : xh < 4.2 ? 'These letters are crowded for this pen. A ' + best.toFixed(1) + ' mm pen suits this size.' :
         xh > 7 ? 'These letters are thin for this pen. A ' + best.toFixed(1) + ' mm pen gives the usual weight at this size.' : '';
       a.hidden = !a.textContent;
@@ -705,13 +863,20 @@
     }
 
     return {
-      clean: cleanDesign, sheet: sheet, attach: attach, start: () => { build(); loadPictures(); }, flattenPictures: flattenPictures,
+      clean: cleanDesign, cleanPresets: cleanPresets, sheet: sheet, attach: attach, start: () => { build(); loadPictures(); }, flattenPictures: flattenPictures,
       layout: key => { if (LAYOUTS[key]) applyLayout(key); }, layoutAt: layoutAt,
+      preset: id => { const p = PRESETS.find(o => o.id === id); if (p) applyDesign(p.design); },
+      /* a quote from the Quotes sheets: into this page if it has boxes for a quote and its author, else into that preset */
+      useQuote(text, by) {
+        ensure();
+        if (!hasRoles()) applyDesign(PRESETS.find(p => p.id === 'quote').design);
+        fillRoles(text, by); sel = role('quote').id; commit();
+      },
       /* words from another card go in the first box of words */
       useText(text) {
         ensure();
         const t = D().tiles.find(o => o.type === 'text') || newTile('text');
-        t.text = text; sel = t.id; commit();
+        t.text = text; t.math = false; sel = t.id; commit();
       },
       pens: () => [...new Set(D().tiles.filter(t => t.type === 'text').map(t => t.nib))].sort((a, b) => a - b)
     };

@@ -184,6 +184,15 @@
   .pthumbs svg { width: 34px; height: 44px; fill: none; stroke: var(--muted); }
   .pthumbs .p { fill: var(--line); stroke: none; }
   .pthumbs .t { stroke: var(--accent); stroke-width: 3; stroke-linecap: round; }
+  .ppresets { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; gap: 8px 28px; align-items: center; border-top: 1px solid var(--line); padding-top: 12px; }
+  .ppresets > .label { grid-column: 1 / -1; }
+  .ppresets .pthumbs { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); align-items: start; }
+  .ppresets .pthumbs > div { position: relative; display: grid; }
+  .ppresets .pthumbs button { justify-content: end; min-height: 84px; overflow-wrap: anywhere; }
+  .ppresets .pthumbs .pdel { position: absolute; top: 0; right: 0; min-height: 0; padding: 3px 6px; color: var(--muted); }
+  .ppresets .pthumbs .pdel[data-del="1"] { color: var(--rose); background: var(--surface); border-color: var(--rose); }
+  .ppresets .pbtns { align-items: center; }
+  #ps-name { width: 200px; font-size: 13px; padding: 6px 10px; }
   .pbtns { display: flex; flex-wrap: wrap; gap: 6px; }
   .pbtns .ghost-btn, .pquote .ghost-btn { font-size: 13px; padding: 6px 10px; }
   .psliders { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
@@ -191,6 +200,18 @@
   .psliders .label { flex-direction: column; gap: 0; }
   .pquote { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 6px; }
   .pquote select { min-width: 0; font-size: 13px; padding: 6px; }
+  #ps-mathtools { display: grid; gap: 8px; }
+  #ps-mathtools select { width: 100%; }
+  .psymbols { display: grid; gap: 6px; }
+  .psymbols select { font-size: 13px; padding: 6px; }
+  #ps-symbols { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 4px; }
+  #ps-symbols button { font: 400 17px/1 "STIX Two Math", "Cambria Math", var(--font-ui); min-height: 34px; padding: 4px 2px; color: var(--fg); background: none; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+  #ps-symbols button svg { display: block; width: 100%; height: 24px; fill: currentColor; }
+  .pfind { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
+  .pfind input { min-width: 0; font-size: 13px; padding: 6px 8px; }
+  .pfind select { min-width: 0; }
+  #ps-symbols button:hover { border-color: var(--accent); color: var(--accent); }
+  #ps-words [hidden] { display: none; }
   .pkern { justify-content: space-between; font-size: 13px; }
   .pkern span { flex: 1 1 auto; color: var(--muted); }
   .pwarn { color: var(--rose); font-weight: 600; }
@@ -264,6 +285,8 @@
       <button type="button" data-set="num">0&ndash;9</button>
       <button type="button" data-set="sym">Symbols</button>
       <button type="button" data-set="ext">Extras</button>
+      <button type="button" data-set="math">Math and logic</button>
+      <button type="button" data-set="circuit">Electrical</button>
       <button type="button" data-set="af">a&ndash;f</button>
       <button type="button" data-set="custom">Pick letters&hellip;</button>
     </div>
@@ -294,7 +317,7 @@
 
   <article class="card card-wide" data-card="poster">
     <h2>Page designer</h2>
-    <p>Put your words around a painting or a picture: a header and a footer, a caption, words up the sides, or all around. Drag the boxes on the page to move and resize them, and fill each with words, a picture or nothing, to leave room for your art. Only the letters print, as an inline exactly as wide as your pen, with no ruling and no marks.</p>
+    <p>Put your words around a painting or a picture: a header and a footer, a caption, words up the sides, or all around. Drag the boxes on the page to move and resize them, and fill each with words, a picture or nothing, to leave room for your art. Start from a layout or a preset, and save your own designs as presets. Write out math, logic and circuits too, and find each symbol by name. Only the letters print, as an inline exactly as wide as your pen, with no ruling and no marks.</p>
     <div class="card-actions">
       <button type="button" class="act" data-preview="poster">Open the designer</button>
       <button type="button" class="act" data-print="poster">Print&hellip;</button>
@@ -343,6 +366,7 @@
 <nav class="wrap ui more" aria-label="More sheets">
   <span class="label">More sheets</span>
   <button type="button" data-view="alphabet">The alphabet</button>
+  <button type="button" data-view="charmap">Character map</button>
   <button type="button" data-view="strokes">Basic strokes</button>
   <button type="button" data-view="order">Stroke order</button>
   <button type="button" data-view="words">Quotes</button>
@@ -490,6 +514,7 @@
         <input id="text" type="text" autocomplete="off"></label>
       <label class="field"><span class="label">Lines</span>
         <select id="layout"><option value="copy">Trace, then copy</option><option value="trace">Trace only</option></select></label>
+      <button type="button" id="words-design" class="ghost-btn">Lay it out as a page</button>
     </div>
     <div class="controls" id="study-controls">
       <label class="field"><span class="label">Pick from</span>
@@ -512,13 +537,16 @@
   <p>Print at 100% (Actual size). &ldquo;Fit to page&rdquo; shrinks the sheets and the nib widths stop matching your pen. On an iPad, save the PDF and write over it in a drawing or notes app.</p>
   <p>The letters are not a font: each one is drawn from 14 numbered pen strokes, written as nib paths in <code>js/letters.js</code>; quotes live in <code>js/quotes.js</code>. Inspired by Ken Brown&rsquo;s Chancery Cursive video.</p>
   <p>Chancery Cursive is also an installable font, upright and italic, solid, inline and split nib: <a href="https://github.com/vonglurt/chancerycursive/releases/tag/v1.6.2">OpenType, TrueType, web, classic Mac OS and PostScript Type 1</a>, with <a href="https://github.com/vonglurt/chancerycursive/blob/main/fonts/INSTALL.md">install steps</a> for every computer.</p>
-  <p class="license">Calligraphy for all. Free and open source: the kit under the <a href="https://github.com/vonglurt/chancerycursive/blob/main/LICENSE">MIT License</a>, the font under <a href="https://github.com/vonglurt/chancerycursive/blob/main/fonts/LICENSE.md">MIT or the SIL Open Font License</a>. Copyright &copy; 2026 vonglurt. Source on <a href="https://github.com/vonglurt/chancerycursive">GitHub</a>. Version 1.9.0.</p>
+  <p class="license">Calligraphy for all. Free and open source: the kit under the <a href="https://github.com/vonglurt/chancerycursive/blob/main/LICENSE">MIT License</a>, the font under <a href="https://github.com/vonglurt/chancerycursive/blob/main/fonts/LICENSE.md">MIT or the SIL Open Font License</a>. Copyright &copy; 2026 vonglurt. Source on <a href="https://github.com/vonglurt/chancerycursive">GitHub</a>. Version 1.11.0.</p>
 </footer>
 
-<script src="js/letters.js?v=8f0ed98f7e"></script>
+<script src="js/letters.js?v=7865198a53"></script>
+<script src="js/symbols.js?v=4d3006f437"></script>
 <script src="js/quotes.js?v=20daed03f6"></script>
 <script src="js/vendor/clipper.js?v=a650c69466"></script>
-<script src="js/poster.js?v=8ef9660eb6"></script>
-<script src="js/kit.js?v=fee391593e"></script>
+<script src="js/math.js?v=e2ee0ff9b6"></script>
+<script src="js/presets.js?v=5c50d3314d"></script>
+<script src="js/poster.js?v=a4b5104429"></script>
+<script src="js/kit.js?v=3aa144bef1"></script>
 </body>
 </html>
