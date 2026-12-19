@@ -65,16 +65,21 @@ Press **Add math**, or tick **Math** in any box of words. Pick one of 48 formula
 
 Each line you type is a line on the page. Brackets, roots and integrals grow to fit what they hold; the nib does not change. Powers and indices are drawn for a finer pen, three quarters of the box's: 1.5 mm beside 2.0 mm, and 1.1 mm for a power of a power.
 
-### Presets
+### Templates
 
-A preset is a whole design: its boxes, words, pens, letter settings, orientation and line. Loading one replaces the page; **Undo** brings the old page back.
+A template is a whole design: its boxes, words, pens, letter settings, orientation and line. Loading one replaces the page; **Undo** brings the old page back. The templates are filed under tabs (Quotes, Mark Twain, Formulas, Proofs, Worked pages, and Yours once you save one), each card shows its page in small, and the search field finds one by its name or its words.
 
 - **Quote and author** sets a quote in large letters with its author below, each sized to fill its box. Pick a quote from the lists, or press **Random**, and both boxes fill. On the Quotes sheets, **Lay it out as a page** opens the quote you are looking at in this design.
-- **Fall seven times, That’s all folks** and **A better world** are quote designs: large letters at a 1.5 mm pen with the author below, in light gray.
+- **Quotes**, 20 in all, each with the author in a box below, so any quote from the lists drops into the same design:
+  - Across the page: Fall seven times, That’s all folks, A better world, To thine own self, Always through, Knowledge is power, Seize the day, With charity for all, The final frontier.
+  - Upright: Act of kindness, Measure twice, Muddy water.
+  - Upright, with a line around the page: Leave as friends, Love is immortality, Practice makes progress.
+  - With room for a painting: Bloom and A single step (above the words), Slow and steady and Here comes the sun (beside them).
+- **Mark Twain**: 15 of his lines in the same shapes, each checked against his books or notebooks. They are also a list on the Quotes sheets.
 - **Formulas**, in the same style with the formula's name below: Euler’s identity and formula, Pythagoras, the quadratic formula, the Gaussian integral, the Basel problem, the fundamental theorem, the derivative, the Laplace transform, Taylor series, Bayes’ theorem, the binomial theorem, Fermat, F = ma, E = mc² and Maxwell’s equations.
 - **Proofs**, each with a title and who first gave it: √2 is irrational, infinitely many primes, 1 + 2 + … + n, the odd numbers add up to a square, the geometric series, the derivative of x², Pythagoras, the quadratic formula and Cantor’s diagonal argument.
-- **Calculus, Limits, Laplace transform, Inverse matrix, A proof, Logic glossary, Logic** and **Circuits** are finished pages of worked math.
-- **Save your own:** type a name and press **Save as a preset**. The same name again saves over it. Saved presets stay in this browser; the × beside one deletes it, after a second press.
+- **Worked pages:** **Calculus, Limits, Laplace transform, Inverse matrix, Logic glossary, Logic** and **Circuits** are finished pages of worked math. **A proof** is filed with the proofs.
+- **Save your own:** type a name and press **Save as a template**. The same name again saves over it. Saved templates stay in this browser; the × beside one deletes it, after a second press.
 - **Copy as text** copies the design as one line for `js/presets.js`, to build it into the kit for everyone. Pictures are not copied.
 
 ## Chess tournament formats

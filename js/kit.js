@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '1.11.0';   // printed on every sheet, so a page shows which release it came from
+  const VERSION = '1.12.0';   // printed on every sheet, so a page shows which release it came from
   const KIT = window.KIT;
   const QUOTES = window.KIT_QUOTES || [];
   const PAPER = {

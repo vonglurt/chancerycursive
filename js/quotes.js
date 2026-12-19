@@ -146,6 +146,24 @@ window.KIT_QUOTES = [
     ['You are a function of what the whole universe is doing in the same way that a wave is a function of what the whole ocean is doing.', 'Alan Watts'],
     ['Man suffers only because he takes seriously what the gods made for fun.', 'Alan Watts'] ] },
 
+  /* each line checked against his books or notebooks; many sayings credited to him are not his */
+  { id: 'twain', group: 'Advice and goals', name: 'Mark Twain', note: 'Dry advice from the author of Huckleberry Finn, in his own words.', items: [
+    ['Let us endeavor so to live that when we come to die even the undertaker will be sorry.', 'Mark Twain, Pudd\'nhead Wilson, 1894'],
+    ['Wrinkles should merely indicate where smiles have been.', 'Mark Twain, Following the Equator, 1897'],
+    ['Against the assault of laughter nothing can stand.', 'Mark Twain, The Mysterious Stranger, 1916'],
+    ['To be good is noble; but to show others how to be good is nobler and no trouble.', 'Mark Twain, Following the Equator, 1897'],
+    ['By trying we can easily learn to endure adversity. Another man\'s, I mean.', 'Mark Twain, Following the Equator, 1897'],
+    ['Truth is stranger than fiction, but it is because Fiction is obliged to stick to possibilities; Truth isn\'t.', 'Mark Twain, Following the Equator, 1897'],
+    ['Everything human is pathetic. The secret source of Humor itself is not joy but sorrow. There is no humor in heaven.', 'Mark Twain, Following the Equator, 1897'],
+    ['The only way to keep your health is to eat what you don\'t want, drink what you don\'t like, and do what you\'d druther not.', 'Mark Twain, Following the Equator, 1897'],
+    ['Honesty: the best of all the lost arts.', 'Mark Twain, notebook, 1902'],
+    ['Get your facts first, and then you can distort them as much as you please.', 'Mark Twain, quoted by Rudyard Kipling'],
+    ['Whenever you find yourself on the side of the majority, it is time to reform (or pause and reflect).', 'Mark Twain, notebook, 1904'],
+    ['All you need in this life is ignorance and confidence, and then Success is sure.', 'Mark Twain, notebook, 1887'],
+    ['Optimist: person who travels on nothing from nowhere to happiness.', 'Mark Twain, More Maxims of Mark, 1927'],
+    ['The report of my death was an exaggeration.', 'Mark Twain, 1897'],
+    ['Sanity and happiness are an impossible combination.', 'Mark Twain, The Mysterious Stranger, 1916'] ] },
+
   { id: 'hippie', group: 'Advice and goals', name: 'Peace and love: sayings of the 60s and 70s', note: 'Gentle slogans and song lines from the counterculture years.', items: [
     ['All you need is love.', 'The Beatles, 1967'],
     ['Give peace a chance.', 'John Lennon, 1969'],

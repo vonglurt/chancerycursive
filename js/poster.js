@@ -62,7 +62,7 @@
       tiles: Array.isArray(o.tiles) ? o.tiles.slice(0, 60).map(cleanTile) : [] };
   }
 
-  /* presets: whole designs to load. The kit's own are in presets.js; the ones you save are kept with the settings. */
+  /* templates (presets, in the code): whole designs to load. The kit's own are in presets.js; the ones you save are kept with the settings. */
   const PRESETS = window.KIT_PRESETS || [];
   const cleanName = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, 40);
   const cleanPresets = a => (Array.isArray(a) ? a : []).slice(0, 100).filter(o => o && cleanName(o.name)).map(o => ({ name: cleanName(o.name), design: cleanDesign(o.design) }));
@@ -238,9 +238,12 @@
         const pen = penAt(t, a.lv), at = '<g transform="translate(' + r2((L.x + a.x) * n) + ' ' + r2((L.y + a.y) * n) + ')">';
         s += at + (a.polys ? inked(a.polys.map(P => P.map(q => [q[0] * n, q[1] * n])), pen, draft) : glyphSvg(a.ch, Object.assign({}, t, { nib: pen }), L.xh, L.shapes.get(a.ch), draft)) + '</g>';
       });
-      const turn = t.dir === 'up' ? 'translate(' + r2(t.x + PAD) + ' ' + r2(t.y + t.h - PAD) + ') rotate(-90)' :
+      return '<g transform="' + turnOf(t) + '">' + s + '</g>';
+    }
+    /* from the corner of the page to where a box's words start, turned when they run up or down the side */
+    function turnOf(t) {
+      return t.dir === 'up' ? 'translate(' + r2(t.x + PAD) + ' ' + r2(t.y + t.h - PAD) + ') rotate(-90)' :
         t.dir === 'down' ? 'translate(' + r2(t.x + t.w - PAD) + ' ' + r2(t.y + PAD) + ') rotate(90)' : 'translate(' + r2(t.x + PAD) + ' ' + r2(t.y + PAD) + ')';
-      return '<g transform="' + turn + '">' + s + '</g>';
     }
     /* where the whole picture lies, in mm from the box's corner, before the box crops it */
     function pictureBox(t, im) {
@@ -430,6 +433,7 @@
       layer.innerHTML = '<div class="pguides"></div><div class="pframe" hidden><b class="psize"></b>' +
         ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].map(h => '<i data-h="' + h + '"></i>').join('') + '</div>';
       host.appendChild(layer);
+      if (!tab) fillPresets();                 // drawn when the designer is first opened, not with every page of the kit
       guides = layer.querySelector('.pguides'); frame = layer.querySelector('.pframe');
       layer.addEventListener('pointerdown', startDrag);
       layer.addEventListener('focusin', e => { const b = e.target.closest('.pbox'); if (b) select(b.dataset.box); });
@@ -571,19 +575,38 @@
       return tallBox ? '<path class="t" d="M' + (x + w / 2) + ' ' + (y + 2) + 'v' + (h - 4) + '"/>' :
         Array.from({ length: n }, (_, i) => '<path class="t" d="M' + (x + 3) + ' ' + (y + h * (i + 1) / (n + 1)) + 'h' + (w - 6) + '"/>').join('');
     }).join('') + '</svg>';
-    /* a preset's own page, small: its shape, its boxes, and a stroke for each line of words */
-    function presetThumb(d) {
-      const k = 44 / Math.max(d.pw, d.ph), n = v => r2(v * k);
-      return '<svg viewBox="-.5 -.5 ' + (n(d.pw) + 1) + ' ' + (n(d.ph) + 1) + '" style="width:' + n(d.pw) + 'px;height:' + n(d.ph) + 'px" aria-hidden="true"><rect width="' + n(d.pw) + '" height="' + n(d.ph) + '" rx="2"/>' + d.tiles.map(t => {
-        if (t.type !== 'text') return '<rect class="p" x="' + n(t.x) + '" y="' + n(t.y) + '" width="' + n(t.w) + '" height="' + n(t.h) + '"/>';
-        const up = t.dir && t.dir !== 'across', x = n(t.x), y = n(t.y), w = n(t.w), h = n(t.h), c = Math.max(1, Math.min(4, Math.floor((up ? w : h) / 6)));
-        return Array.from({ length: c }, (_, i) => '<path class="t" d="' + (up ? 'M' + r2(x + w * (i + 1) / (c + 1)) + ' ' + (y + 3) + 'v' + r2(Math.max(1, h - 6)) : 'M' + (x + 3) + ' ' + r2(y + h * (i + 1) / (c + 1)) + 'h' + r2(Math.max(1, w - 6))) + '"/>').join('');
+    /* a template's own page, small: its words as a single pen line where they will print, and its empty boxes */
+    const thumbs = new WeakMap();
+    function presetThumb(raw) {
+      if (thumbs.has(raw)) return thumbs.get(raw);
+      const d = cleanDesign(raw);
+      const svg = '<svg viewBox="0 0 ' + d.pw + ' ' + d.ph + '" style="aspect-ratio:' + d.pw + '/' + d.ph + '" aria-hidden="true">' + d.tiles.map(t => {
+        if (t.type !== 'text') return '<rect class="' + (t.border ? 'b' : 'p') + '" x="' + t.x + '" y="' + t.y + '" width="' + t.w + '" height="' + t.h + '"/>';
+        const L = layout(t), n = t.nib; let path = '';
+        const line = (P, k, x, y, up) => { path += 'M' + P.map(q => r1(x + q[0] * k) + ' ' + r1(y + up * q[1] * k)).join('L'); };
+        L.lines.forEach(m => m.at.forEach(a => L.shapes.get(a[0]).Ps.forEach(P => line(P, n, (m.x + a[1]) * n, m.y * n, -1))));
+        (L.math || []).forEach(a => {
+          const x = (L.x + a.x) * n, y = (L.y + a.y) * n;
+          if (a.polys) a.polys.forEach(P => line(P, n, x, y, 1)); else L.shapes.get(a.ch).Ps.forEach(P => line(P, penAt(t, a.lv), x, y, -1));
+        });
+        return '<path transform="' + turnOf(t) + '" stroke-width="' + r1(Math.max(1.8, n)) + '" d="' + path + '"/>';
       }).join('') + '</svg>';
+      thumbs.set(raw, svg);
+      return svg;
     }
+    /* the templates, filed under tabs: the kit's groups in the order they come in presets.js, then yours, then all of them */
+    const ALL = 'All', YOURS = 'Yours', groupOf = p => p.group || 'More';
+    let tab = '';
     function fillPresets() {
-      const btn = (p, i, own) => '<button type="button" data-i="' + i + '"' + (own ? ' data-own="1"' : '') + '>' + presetThumb(p.design) + '<span>' + esc(p.name) + '</span></button>';
-      $('#ps-presets').innerHTML = PRESETS.map((p, i) => btn(p, i, false)).join('') +
-        S.presets.map((p, i) => '<div>' + btn(p, i, true) + '<button type="button" class="pdel" data-del="" data-i="' + i + '" aria-label="Delete ' + esc(p.name) + '">×</button></div>').join('');
+      const all = PRESETS.map((p, i) => ({ p: p, i: i, own: false, g: groupOf(p) })).concat(S.presets.map((p, i) => ({ p: p, i: i, own: true, g: YOURS })));
+      const tabs = [...new Set(all.map(o => o.g))].concat(ALL), find = $('#ps-tfind').value.trim().toLowerCase();
+      if (!tabs.includes(tab)) tab = tabs[0];
+      const words = o => [o.p.name, o.g].concat(o.p.design.tiles.map(t => t.text || '')).join(' ').replace(/’/g, "'").replace(/\s+/g, ' ').toLowerCase();
+      const shown = all.filter(o => (find ? words(o).includes(find.replace(/’/g, "'")) : tab === ALL || o.g === tab));
+      $('#ps-tabs').innerHTML = tabs.map(g => '<button type="button" data-tab="' + esc(g) + '" aria-pressed="' + (!find && g === tab) + '">' + esc(g) + ' <small>' + (g === ALL ? all : all.filter(o => o.g === g)).length + '</small></button>').join('');
+      $('#ps-presets').innerHTML = shown.map(o => '<div><button type="button" class="tcard" data-i="' + o.i + '"' + (o.own ? ' data-own="1"' : '') + '><span class="tpage">' + presetThumb(o.p.design) + '</span><span>' + esc(o.p.name) + '</span></button>' +
+        (o.own ? '<button type="button" class="pdel" data-del="" data-i="' + o.i + '" aria-label="Delete ' + esc(o.p.name) + '">×</button>' : '') + '</div>').join('') ||
+        '<p class="note">No template has those words.</p>';
     }
     const saved = s => { $('#ps-saved').textContent = s; };
     const seg = (id, label, opts) => '<div class="field"><span class="label" id="' + id + '-l">' + label + '</span><div class="seg" role="group" aria-labelledby="' + id + '-l" id="' + id + '">' +
@@ -601,9 +624,11 @@
           '<label class="field slider"><span class="label">Line thickness <output id="ps-line-out"></output></span><input type="range" id="ps-line" min="0.1" max="0.6" step="0.02"></label></div>' +
         '<div class="checks"><label class="check"><input type="checkbox" id="ps-link"> Boxes that touch resize together</label><label class="check"><input type="checkbox" id="ps-snap"> Snap to edges and centers</label></div>' +
         '<div class="pbtns">' + actBtn('addText', 'Add words') + actBtn('addMath', 'Add math') + actBtn('addNone', 'Add a blank') + actBtn('addPic', 'Add a picture') + actBtn('undo', 'Undo') + actBtn('redo', 'Redo') + '</div></div>' +
-        '<div class="ppresets"><span class="label" id="ps-presets-l">Presets</span><div class="pthumbs" id="ps-presets" role="group" aria-labelledby="ps-presets-l"></div>' +
+        '<section class="ppresets" aria-labelledby="ps-presets-l"><div class="thead"><h3 id="ps-presets-l">Templates</h3><div class="seg" id="ps-tabs" role="group" aria-label="Kind of template"></div>' +
+          '<input type="search" id="ps-tfind" placeholder="Find a template" aria-label="Find a template by its name or words" autocomplete="off"></div>' +
+          '<div class="tcards" id="ps-presets" role="group" aria-labelledby="ps-presets-l"></div>' +
           '<div class="pbtns"><input type="text" id="ps-name" maxlength="40" autocomplete="off" placeholder="Name this design" aria-label="Name for this design">' +
-          actBtn('savePreset', 'Save as a preset') + actBtn('copyPreset', 'Copy as text') + '<span class="note" id="ps-saved" aria-live="polite"></span></div></div>';
+          actBtn('savePreset', 'Save as a template') + actBtn('copyPreset', 'Copy as text') + '<span class="note" id="ps-saved" aria-live="polite"></span></div></section>';
       panel.innerHTML =
         '<p class="note" id="ps-say" aria-live="polite"></p>' +
         '<p class="note" id="ps-empty">Click a box on the page to change it. Drag it to move it; drag its edges to resize it.</p>' +
@@ -643,7 +668,12 @@
       const cur = fn => e => { const t = tile(sel); if (t) fn(t, e); };
       const redraw = t => { draw([t]); commit(); sync(); };
       bar.querySelectorAll('[data-layout]').forEach(b => b.addEventListener('click', () => { applyLayout(b.dataset.layout); commit(); mount(); }));
-      fillPresets();
+      on('#ps-tabs', 'click', e => {
+        const b = e.target.closest('button'); if (!b) return;
+        tab = b.dataset.tab; $('#ps-tfind').value = ''; fillPresets(); $('#ps-presets').scrollTop = 0;
+        $('#ps-tabs [aria-pressed="true"]').focus();
+      });
+      on('#ps-tfind', 'input', fillPresets);
       on('#ps-presets', 'click', e => {
         const b = e.target.closest('button'); if (!b) return;
         const i = +b.dataset.i;
@@ -789,12 +819,13 @@
         if (!name) { saved('Type a name first.'); $('#ps-name').focus(); return; }
         const p = { name: name, design: cleanDesign(copy(D())) }, i = S.presets.findIndex(o => o.name.toLowerCase() === name.toLowerCase());
         if (i < 0) S.presets.push(p); else S.presets[i] = p;
-        K.save(); fillPresets(); saved(i < 0 ? 'Saved in this browser.' : 'Saved over “' + name + '”.');
+        tab = YOURS; $('#ps-tfind').value = ''; K.save(); fillPresets(); saved(i < 0 ? 'Saved in this browser.' : 'Saved over “' + name + '”.');
       },
       /* one line for presets.js, to build this design into the kit */
       async copyPreset() {
         const name = cleanName($('#ps-name').value) || 'My design', id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'design';
-        const text = '  ' + JSON.stringify({ id: id, name: name, design: pack(D()) });
+        const group = hasRoles() ? 'Quotes' : D().tiles.some(t => t.type === 'text' && t.math) ? 'Formulas' : 'Pages';
+        const text = '  ' + JSON.stringify({ id: id, name: name, group: group, design: pack(D()) });
         try { await navigator.clipboard.writeText(text); saved('Copied. Add it to js/presets.js to build it into the kit.'); }
         catch (e) { saved('This browser did not allow copying.'); }
       },

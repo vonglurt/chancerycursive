@@ -10,7 +10,7 @@ The kit is one HTML page and eight scripts, with no build step. Open `index.html
 | `js/symbols.js` | The common name, other names and typed shorthand of every symbol. The designer's search and the character map read it. |
 | `js/quotes.js` | The quote and word lists. Add a list by copying one. |
 | `js/kit.js` | The renderer and the page layouts. A broad nib held at 45°, 1 nib wide and 0.09 nib thick, is swept along each path. |
-| `js/presets.js` | The page designer's presets: finished designs to load. Add one by pasting the line that **Copy as text** gives you. |
+| `js/presets.js` | The page designer's templates (presets, in the code): finished designs to load, each filed under its `group`. Add one by pasting the line that **Copy as text** gives you. |
 | `js/math.js` | Written math for the page designer: reads the formulas, lays them out for the pen, and holds the symbol palette and the worked examples. |
 | `js/poster.js` | The page designer: its boxes, layouts and panel. It stretches the pen paths and draws them with the nib in `js/kit.js`. |
 | `index.html` | The dashboard, the settings screen and the styles. A Content Security Policy lets it load only this site's own files. |
