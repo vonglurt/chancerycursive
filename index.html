@@ -189,7 +189,8 @@
   .thead h3 { margin: 0; font: 500 24px/1.2 var(--font-display); }
   .thead .seg { flex-wrap: wrap; }
   .thead small { font-size: 12px; opacity: .75; }
-  #ps-tfind { flex: 0 1 220px; min-width: 150px; margin-left: auto; }
+  #ps-tway { margin-left: auto; } #ps-tway button { font-size: 13px; padding: 6px 10px; }
+  #ps-tfind { flex: 0 1 200px; min-width: 150px; }
   /* a little over two rows show, so the page itself stays near; the rest scroll */
   .tcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(156px, 45%), 1fr)); gap: 10px; max-height: 400px; overflow-y: auto; overscroll-behavior: contain; padding: 2px; }
   .tcards > div { position: relative; display: grid; }
@@ -259,6 +260,9 @@
       break-after: page; page-break-after: always; }
     .sheet:last-child { break-after: auto; page-break-after: auto; }
     .sheet svg { width: var(--pw); height: var(--ph); }
+    /* a page design is one sheet, held at true size in the middle of the paper even when the print dialog sets margins of its own */
+    body.is-poster { height: 100vh; overflow: hidden; }
+    .is-poster .sheet { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); }
   }
 </style>
 
@@ -547,7 +551,7 @@
   <p>Print at 100% (Actual size). &ldquo;Fit to page&rdquo; shrinks the sheets and the nib widths stop matching your pen. On an iPad, save the PDF and write over it in a drawing or notes app.</p>
   <p>The letters are not a font: each one is drawn from 14 numbered pen strokes, written as nib paths in <code>js/letters.js</code>; quotes live in <code>js/quotes.js</code>. Inspired by Ken Brown&rsquo;s Chancery Cursive video.</p>
   <p>Chancery Cursive is also an installable font, upright and italic, solid, inline and split nib: <a href="https://github.com/vonglurt/chancerycursive/releases/tag/v1.11.0">OpenType, TrueType, web, classic Mac OS and PostScript Type 1</a>, with <a href="https://github.com/vonglurt/chancerycursive/blob/main/fonts/INSTALL.md">install steps</a> for every computer.</p>
-  <p class="license">Calligraphy for all. Free and open source: the kit under the <a href="https://github.com/vonglurt/chancerycursive/blob/main/LICENSE">MIT License</a>, the font under <a href="https://github.com/vonglurt/chancerycursive/blob/main/fonts/LICENSE.md">MIT or the SIL Open Font License</a>. Copyright &copy; 2026 vonglurt. Source on <a href="https://github.com/vonglurt/chancerycursive">GitHub</a>. Version 1.12.0.</p>
+  <p class="license">Calligraphy for all. Free and open source: the kit under the <a href="https://github.com/vonglurt/chancerycursive/blob/main/LICENSE">MIT License</a>, the font under <a href="https://github.com/vonglurt/chancerycursive/blob/main/fonts/LICENSE.md">MIT or the SIL Open Font License</a>. Copyright &copy; 2026 vonglurt. Source on <a href="https://github.com/vonglurt/chancerycursive">GitHub</a>. Version 1.12.1.</p>
 </footer>
 
 <script src="js/letters.js?v=7865198a53"></script>
@@ -555,8 +559,8 @@
 <script src="js/quotes.js?v=9ba2d23b5f"></script>
 <script src="js/vendor/clipper.js?v=a650c69466"></script>
 <script src="js/math.js?v=e2ee0ff9b6"></script>
-<script src="js/presets.js?v=99faf993ce"></script>
-<script src="js/poster.js?v=9eabaf5f25"></script>
-<script src="js/kit.js?v=03f0a53824"></script>
+<script src="js/presets.js?v=1548e155af"></script>
+<script src="js/poster.js?v=70767bd8cc"></script>
+<script src="js/kit.js?v=cb97144a12"></script>
 </body>
 </html>

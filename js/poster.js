@@ -9,7 +9,7 @@
   'use strict';
 
   /* ---------------- the design's data ---------------- */
-  const MARGIN = 8, MIN = 8, PAD = 3;          // mm: edge of the layouts, smallest box, room inside a box of words
+  const MARGIN = 3, MIN = 8, PAD = 3;          // mm: edge of the layouts, smallest box, room inside a box of words. Words start 6 mm in, about as near the edge as a home printer reaches
   const XH_MIN = 3, XH_MAX = 24;               // letter size: the x-height, in nib widths (5 is the kit's own)
   const TYPES = { none: 'Blank', text: 'Words', pic: 'Picture' };
   const TONES = { black: '#000000', gray: '#6b6b6b', light: '#a8a8a8' };
@@ -325,6 +325,12 @@
     }
 
     /* ---------------- layouts, and the page's own size ---------------- */
+    /* a picture or a blank that comes to the margin goes on to the edge of the paper */
+    function bleed(t, w, h) {
+      if (t.type === 'text' || t.border) return t;
+      const x = t.x < MARGIN + 0.5 ? 0 : t.x, y = t.y < MARGIN + 0.5 ? 0 : t.y, r = t.x + t.w > w - MARGIN - 0.5 ? w : t.x + t.w, b = t.y + t.h > h - MARGIN - 0.5 ? h : t.y + t.h;
+      return Object.assign(t, { x: x, y: y, w: r1(r - x), h: r1(b - y) });
+    }
     function applyLayout(key) {
       const p = D(), P = size(), L = LAYOUTS[key] || LAYOUTS.meme, W = P.w - 2 * MARGIN, H = P.h - 2 * MARGIN;
       const all = p.tiles.filter(t => t.type === 'text'), pics = p.tiles.filter(t => t.type === 'pic' && t.img), style = {};
@@ -336,7 +342,7 @@
       p.tiles = L.t.map(a => {
         const at = { type: a[0], x: r1(MARGIN + a[1] * W), y: r1(MARGIN + a[2] * H), w: r1(a[3] * W), h: r1(a[4] * H) };
         if (a[0] === 'text') { const n = i++; return cleanTile(Object.assign({ nib: S.pen, slant: S.slant }, style, { text: own.length ? '' : L.w[n] }, words.get(a), at, { dir: a[5] || 'across', border: false })); }
-        return cleanTile(pics.length ? Object.assign({}, pics.shift(), at, { type: 'pic' }) : at);
+        return bleed(cleanTile(pics.length ? Object.assign({}, pics.shift(), at, { type: 'pic' }) : at), P.w, P.h);
       });
       p.made = true; p.pw = P.w; p.ph = P.h;
       sel = (p.tiles.find(t => t.type === 'text') || p.tiles[0]).id;
@@ -347,6 +353,56 @@
       S.poster = cleanDesign(Object.assign(copy(d), { made: true, link: D().link, snap: D().snap }));
       sel = (D().tiles.find(t => t.type === 'text') || D().tiles[0] || { id: '' }).id;
       ensure();
+    }
+    /* the same design on the page turned the other way. Boxes keep to the margins. Room for a painting beside the
+       words becomes room above them, and back again. Letters of a set size shrink if they no longer fit. */
+    function turn(raw, orient) {
+      const d = cleanDesign(copy(raw)), W = d.pw, H = d.ph;
+      if (d.orient === orient || !W || !H) return d;
+      d.orient = orient; d.pw = H; d.ph = W;
+      const IN = (w, h) => ({ x: MARGIN, y: MARGIN, w: w - 2 * MARGIN, h: h - 2 * MARGIN }), A = IN(W, H), B = IN(H, W);
+      const move = (t, a, b) => {
+        const kx = b.w / a.w, ky = b.h / a.h;
+        t.w = r1(clamp(t.w * kx, MIN, d.pw)); t.h = r1(clamp(t.h * ky, MIN, d.ph));
+        t.x = r1(clamp(b.x + (t.x - a.x) * kx, 0, d.pw - t.w)); t.y = r1(clamp(b.y + (t.y - a.y) * ky, 0, d.ph - t.h));
+      };
+      const art = d.tiles.filter(t => t.type !== 'text' && !t.border), words = d.tiles.filter(t => !art.includes(t)), wide = orient === 'portrait';
+      const [x, y, w, h] = wide ? ['x', 'y', 'w', 'h'] : ['y', 'x', 'h', 'w'];   // x, w: the way the painting and the words share the old page
+      const a = art[0], lo = Math.min(...words.map(t => t[x])), hi = Math.max(...words.map(t => t[x] + t[w]));
+      if (art.length === 1 && words.length && words.every(t => t.type === 'text' && t.dir === 'across') && a[h] > 0.8 * A[h] && a[w] < 0.7 * A[w] && (lo >= a[x] + a[w] - 0.7 || hi <= a[x] + 0.7)) {
+        const first = lo > a[x], part = r1(B[w === 'w' ? 'h' : 'w'] * a[w] / A[w]), gap = MARGIN, all = B[w === 'w' ? 'h' : 'w'], rest = all - part - gap;
+        const slot = (from, len) => (wide ? { x: B.x, y: B.y + from, w: B.w, h: len } : { x: B.x + from, y: B.y, w: len, h: B.h });
+        const top = Math.min(...words.map(t => t[y])), end = Math.max(...words.map(t => t[y] + t[h]));
+        const was = wide ? { x: lo, y: top, w: hi - lo, h: end - top } : { x: top, y: lo, w: end - top, h: hi - lo };
+        words.forEach(t => move(t, was, slot(first ? part + gap : 0, rest)));
+        Object.assign(a, slot(first ? 0 : rest + gap, part));
+      } else d.tiles.forEach(t => move(t, A, B));
+      d.tiles.forEach(t => bleed(t, d.pw, d.ph));
+      d.tiles.forEach((t, i) => {
+        if (t.type !== 'text' || t.fit) return;
+        const was = cleanTile(raw.tiles[i]);
+        if (t.gap < 0 && layoutAt(t, t.xh).lines.length > layoutAt(was, was.xh).lines.length) t.gap = WORDS.gap;   // lines set close by eye would run into each other once they break elsewhere
+        if (!layoutAt(t, t.xh).ok) t.xh = Math.min(t.xh, layout(Object.assign({}, t, { fit: true })).xh);
+      });
+      return d;
+    }
+    /* a template each way, made once */
+    const turns = new WeakMap();
+    function facingWay(raw, orient) {
+      if (!orient || raw.orient === orient) return raw;
+      if (!turns.has(raw)) turns.set(raw, turn(raw, orient));
+      return turns.get(raw);
+    }
+    /* turn the page being worked on; turning straight back brings back exactly what was there */
+    let before = null;
+    function turnPage(orient) {
+      ensure();
+      if (D().orient === orient) return;
+      const at = D().tiles.findIndex(t => t.id === sel), now = copy(D()), back = before && before.after === JSON.stringify(D());
+      S.poster = back ? cleanDesign(before.was) : turn(D(), orient);
+      ensure();
+      before = { was: now, after: JSON.stringify(D()) };
+      sel = (D().tiles[at] || { id: '' }).id;
     }
     const role = r => D().tiles.find(t => t.role === r);
     const hasRoles = () => !!(role('quote') && role('by'));
@@ -596,7 +652,7 @@
     }
     /* the templates, filed under tabs: the kit's groups in the order they come in presets.js, then yours, then all of them */
     const ALL = 'All', YOURS = 'Yours', groupOf = p => p.group || 'More';
-    let tab = '';
+    let tab = '', way = '';                    // way: '' shows each template as designed, or all of them 'landscape' or 'portrait'
     function fillPresets() {
       const all = PRESETS.map((p, i) => ({ p: p, i: i, own: false, g: groupOf(p) })).concat(S.presets.map((p, i) => ({ p: p, i: i, own: true, g: YOURS })));
       const tabs = [...new Set(all.map(o => o.g))].concat(ALL), find = $('#ps-tfind').value.trim().toLowerCase();
@@ -604,7 +660,7 @@
       const words = o => [o.p.name, o.g].concat(o.p.design.tiles.map(t => t.text || '')).join(' ').replace(/’/g, "'").replace(/\s+/g, ' ').toLowerCase();
       const shown = all.filter(o => (find ? words(o).includes(find.replace(/’/g, "'")) : tab === ALL || o.g === tab));
       $('#ps-tabs').innerHTML = tabs.map(g => '<button type="button" data-tab="' + esc(g) + '" aria-pressed="' + (!find && g === tab) + '">' + esc(g) + ' <small>' + (g === ALL ? all : all.filter(o => o.g === g)).length + '</small></button>').join('');
-      $('#ps-presets').innerHTML = shown.map(o => '<div><button type="button" class="tcard" data-i="' + o.i + '"' + (o.own ? ' data-own="1"' : '') + '><span class="tpage">' + presetThumb(o.p.design) + '</span><span>' + esc(o.p.name) + '</span></button>' +
+      $('#ps-presets').innerHTML = shown.map(o => '<div><button type="button" class="tcard" data-i="' + o.i + '"' + (o.own ? ' data-own="1"' : '') + '><span class="tpage">' + presetThumb(facingWay(o.p.design, way)) + '</span><span>' + esc(o.p.name) + '</span></button>' +
         (o.own ? '<button type="button" class="pdel" data-del="" data-i="' + o.i + '" aria-label="Delete ' + esc(o.p.name) + '">×</button>' : '') + '</div>').join('') ||
         '<p class="note">No template has those words.</p>';
     }
@@ -625,6 +681,7 @@
         '<div class="checks"><label class="check"><input type="checkbox" id="ps-link"> Boxes that touch resize together</label><label class="check"><input type="checkbox" id="ps-snap"> Snap to edges and centers</label></div>' +
         '<div class="pbtns">' + actBtn('addText', 'Add words') + actBtn('addMath', 'Add math') + actBtn('addNone', 'Add a blank') + actBtn('addPic', 'Add a picture') + actBtn('undo', 'Undo') + actBtn('redo', 'Redo') + '</div></div>' +
         '<section class="ppresets" aria-labelledby="ps-presets-l"><div class="thead"><h3 id="ps-presets-l">Templates</h3><div class="seg" id="ps-tabs" role="group" aria-label="Kind of template"></div>' +
+          '<div class="seg" id="ps-tway" role="group" aria-label="Which way the templates face"><button type="button" data-v="">As designed</button><button type="button" data-v="landscape">Landscape</button><button type="button" data-v="portrait">Portrait</button></div>' +
           '<input type="search" id="ps-tfind" placeholder="Find a template" aria-label="Find a template by its name or words" autocomplete="off"></div>' +
           '<div class="tcards" id="ps-presets" role="group" aria-labelledby="ps-presets-l"></div>' +
           '<div class="pbtns"><input type="text" id="ps-name" maxlength="40" autocomplete="off" placeholder="Name this design" aria-label="Name for this design">' +
@@ -679,7 +736,7 @@
         const i = +b.dataset.i;
         if (b.dataset.del == null) {
           const p = (b.dataset.own ? S.presets : PRESETS)[i];
-          applyDesign(p.design); commit(); K.render();
+          applyDesign(facingWay(p.design, way)); commit(); K.render();
           $('#ps-name').value = b.dataset.own ? p.name : ''; saved('');
         } else if (b.dataset.del) {                // the second press deletes
           const name = S.presets.splice(i, 1)[0].name; K.save(); fillPresets(); saved('Deleted “' + name + '”.');
@@ -690,7 +747,9 @@
       on('#ps-name', 'keydown', e => { if (e.key === 'Enter') act.savePreset(); });
       document.querySelectorAll('[data-ps]').forEach(b => b.addEventListener('click', () => act[b.dataset.ps]()));
       const pick = (id, fn) => $(id).addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) fn(b.dataset.v); });
-      pick('#ps-orient', v => { D().orient = v; ensure(); commit(); K.render(); });
+      pick('#ps-orient', v => { turnPage(v); commit(); K.render(); });
+      pick('#ps-tway', v => { way = v; press('#ps-tway', way); fillPresets(); });
+      press('#ps-tway', way);
       pick('#ps-type', v => { const t = tile(sel); if (!t) return; t.type = v; commit(); mount(); if (v === 'text' && !t.text) $('#ps-text').focus(); });
       pick('#ps-nibs', v => { const t = tile(sel); if (t) { t.nib = +v; redraw(t); } });
       on('#ps-nib', 'change', cur((t, e) => { const v = parseFloat(e.target.value); if (v >= 0.5 && v <= 10) t.nib = r1(v); redraw(t); }));
@@ -896,7 +955,7 @@
     return {
       clean: cleanDesign, cleanPresets: cleanPresets, sheet: sheet, attach: attach, start: () => { build(); loadPictures(); }, flattenPictures: flattenPictures,
       layout: key => { if (LAYOUTS[key]) applyLayout(key); }, layoutAt: layoutAt,
-      preset: id => { const p = PRESETS.find(o => o.id === id); if (p) applyDesign(p.design); },
+      preset: (id, orient) => { const p = PRESETS.find(o => o.id === id); if (p) applyDesign(facingWay(p.design, orient === 'landscape' || orient === 'portrait' ? orient : '')); },
       /* a quote from the Quotes sheets: into this page if it has boxes for a quote and its author, else into that preset */
       useQuote(text, by) {
         ensure();

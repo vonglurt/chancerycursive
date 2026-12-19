@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '1.12.0';   // printed on every sheet, so a page shows which release it came from
+  const VERSION = '1.12.1';   // printed on every sheet, so a page shows which release it came from
   const KIT = window.KIT;
   const QUOTES = window.KIT_QUOTES || [];
   const PAPER = {
@@ -2828,10 +2828,10 @@
     if (VIEWS.includes(h)) S.view = h;
     if (!VIEWS.includes(S.view)) S.view = 'workbook';
     /* a link can open the page designer on a layout or a preset: ?view=poster&posterLayout=frame&posterOrient=landscape
-       or ?view=poster&posterPreset=quote */
+       or ?view=poster&posterPreset=quote, which takes posterOrient too */
     if (q.get('posterOrient')) S.poster.orient = q.get('posterOrient') === 'landscape' ? 'landscape' : 'portrait';
     if (q.get('posterLayout') && S.view === 'poster') POSTER.layout(q.get('posterLayout'));
-    if (q.get('posterPreset') && S.view === 'poster') POSTER.preset(q.get('posterPreset'));
+    if (q.get('posterPreset') && S.view === 'poster') POSTER.preset(q.get('posterPreset'), q.get('posterOrient'));
     if (S.coll !== 'custom' && !collection()) S.coll = QUOTES.length ? QUOTES[0].id : 'custom';
     if (S.compText === COMP_OLD_DEFAULT) S.compText = COMP_DEFAULT;
     /* the outline became an inline in v1.6.0: saved settings and old links that ask for 'outline' get the inline */

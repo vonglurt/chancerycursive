@@ -69,12 +69,14 @@ Each line you type is a line on the page. Brackets, roots and integrals grow to 
 
 A template is a whole design: its boxes, words, pens, letter settings, orientation and line. Loading one replaces the page; **Undo** brings the old page back. The templates are filed under tabs (Quotes, Mark Twain, Formulas, Proofs, Worked pages, and Yours once you save one), each card shows its page in small, and the search field finds one by its name or its words.
 
+**Edge to edge.** A page design prints with no border, title or page number. Words run to 6 mm from the edge of the paper, about as near as a home printer reaches, and room for a painting runs to the edge itself. To print a line around a box, tick it in the box's panel.
+
+**Landscape or portrait.** Almost every template is designed landscape. Press **Portrait** or **Landscape** beside the tabs to see and load them all that way, or turn the page you are working on with **Orientation**. The boxes are laid out again and the words resized to fit: room for a painting beside the words becomes room above them. Turning straight back restores the page as it was.
+
 - **Quote and author** sets a quote in large letters with its author below, each sized to fill its box. Pick a quote from the lists, or press **Random**, and both boxes fill. On the Quotes sheets, **Lay it out as a page** opens the quote you are looking at in this design.
 - **Quotes**, 20 in all, each with the author in a box below, so any quote from the lists drops into the same design:
-  - Across the page: Fall seven times, That’s all folks, A better world, To thine own self, Always through, Knowledge is power, Seize the day, With charity for all, The final frontier.
-  - Upright: Act of kindness, Measure twice, Muddy water.
-  - Upright, with a line around the page: Leave as friends, Love is immortality, Practice makes progress.
-  - With room for a painting: Bloom and A single step (above the words), Slow and steady and Here comes the sun (beside them).
+  - Large words across the page: Fall seven times, That’s all folks, A better world, To thine own self, Always through, Knowledge is power, Seize the day, With charity for all, The final frontier, Act of kindness, Measure twice, Muddy water, Leave as friends, Love is immortality, Practice makes progress.
+  - With room for a painting: Slow and steady and Here comes the sun (beside the words), Bloom and A single step (above them).
 - **Mark Twain**: 15 of his lines in the same shapes, each checked against his books or notebooks. They are also a list on the Quotes sheets.
 - **Formulas**, in the same style with the formula's name below: Euler’s identity and formula, Pythagoras, the quadratic formula, the Gaussian integral, the Basel problem, the fundamental theorem, the derivative, the Laplace transform, Taylor series, Bayes’ theorem, the binomial theorem, Fermat, F = ma, E = mc² and Maxwell’s equations.
 - **Proofs**, each with a title and who first gave it: √2 is irrational, infinitely many primes, 1 + 2 + … + n, the odd numbers add up to a square, the geometric series, the derivative of x², Pythagoras, the quadratic formula and Cantor’s diagonal argument.

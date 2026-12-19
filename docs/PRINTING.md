@@ -4,6 +4,8 @@
 
 **Always print at 100% (Actual size).** "Fit to page" shrinks the sheets, and the nib widths stop matching your pen.
 
+**No date or web address on the sheet.** The kit asks for a page with no margins, which leaves a browser no room for its own header and footer. If you see them, set **Margins** to **Default** or **None** in the print dialog, and untick **Headers and footers**. **Save as PDF** on the kit's own page never has them.
+
 ## Sizes for your pen
 
 Every size is a count of nib widths: small letters 5, tall letters 9, descenders 4, and 1 nib between lines.
