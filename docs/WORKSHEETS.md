@@ -75,7 +75,7 @@ Each line you type is a line on the page. Brackets, roots and integrals grow to 
 
 ### Templates
 
-A template is a whole design: its boxes, words, pens, letter settings, orientation and line. Loading one replaces the page; **Undo** brings the old page back. The templates are filed under tabs (Quotes, Mark Twain, Formulas, Proofs, Impulse proofs, Communication proofs, Circuit proofs, Worked pages, and Yours once you save one), each card shows its page in small, and the search field finds one by its name or its words.
+A template is a whole design: its boxes, words, pens, letter settings, orientation and line. Loading one replaces the page; **Undo** brings the old page back. The templates are filed under tabs (Quotes, Mark Twain, Formulas, Proofs, Impulse proofs, Communication proofs, Circuit proofs, Statics, Dynamics, Mechanics of materials, Thermodynamics, Electromagnetics, Control systems, Worked pages, and Yours once you save one), each card shows its page in small, and the search field finds one by its name or its words.
 
 **Edge to edge.** A page design prints with no border, title or page number. Words run to 6 mm from the edge of the paper, about as near as a home printer reaches, and room for a painting runs to the edge itself. To print a line around a box, tick it in the box's panel.
 
@@ -91,7 +91,14 @@ A template is a whole design: its boxes, words, pens, letter settings, orientati
 - **Proofs**, each with a title and who first gave it: √2 is irrational, infinitely many primes, 1 + 2 + … + n, the odd numbers add up to a square, the geometric series, the derivative of x², Pythagoras, the quadratic formula and Cantor’s diagonal argument, in words and with the diagonal drawn out in a grid of 0s and 1s.
 - **Impulse proofs**, on the Dirac delta: its area, sifting, scaling, the unit step, the doublet, its flat spectrum, a cosine as two impulses, the impulse train, convolution, the transfer function and the impulse response of an RC circuit.
 - **Communication proofs**: a tone through a linear system, the convolution theorem, modulation, demodulation, quadrature (QAM), the sampling theorem, the spectrum of a pulse, Parseval’s theorem, the matched filter, bit errors in noise, greatest entropy, Shannon’s channel capacity and the Shannon limit.
-- **Circuit proofs**: the impedance of a capacitor, RMS voltage, maximum power transfer, resonance and waves on a transmission line.
+- **Circuit proofs**: Kirchhoff’s laws, series and parallel, dividers, superposition, the equivalent networks (Thévenin, Norton, delta to wye, two-port), RC and RL transients, AC and three-phase power, the transformer, the op amp, the impedance of a capacitor, RMS voltage, maximum power transfer, resonance and waves on a transmission line.
+- **Engineering review**, for the Fundamentals of Engineering (FE) exam. Circuit proofs and each tab below start with a page of the formulas to know, then prove the main ones in three to five lines:
+  - **Statics:** moments, Varignon’s theorem, couples, equilibrium, friction, belts, centroids and second moments of area.
+  - **Dynamics:** constant acceleration, projectiles, motion on a curve and in polar coordinates, rotation, relative velocity, work and energy, momentum, angular momentum, rolling and vibration.
+  - **Mechanics of materials:** axial and thermal stress, torsion, bending, shear and moment, deflection, buckling, pressure vessels and principal stress.
+  - **Thermodynamics:** enthalpy, steady flow, heat capacities, isothermal, polytropic and isentropic processes, entropy, Carnot, the second law and the Otto cycle.
+  - **Electromagnetics:** Coulomb, Gauss, Ampère and Faraday, conservation of charge, light, capacitance, inductance and stored energy.
+  - **Control systems:** the closed loop, poles and stability, holes, second-order poles, overshoot, settling time, the final value theorem, steady-state error, Routh’s test, gain and phase margins and state space.
 - **Worked pages:** **Calculus, Limits, Laplace transform, Inverse matrix, Logic glossary, Logic** and **Circuits** are finished pages of worked math. **A proof** is filed with the proofs.
 - **Save your own:** type a name and press **Save as a template**. The same name again saves over it. Saved templates stay in this browser; the × beside one deletes it, after a second press.
 - **Copy as text** copies the design as one line for `js/presets.js`, to build it into the kit for everyone. Pictures are not copied.
