@@ -327,6 +327,14 @@ window.KIT_QUOTES = [
     ['Welcome to Costco. I love you.', 'Idiocracy'],
     ['Why come you don\'t have a tattoo?', 'Frito, Idiocracy'] ] },
 
+  { id: 'youtube', group: 'Movies, TV and games', name: 'YouTube: AvE and FPSRussia', note: 'As fans recall them. Skookum: sturdy. Chooch: to work.', items: [
+    ['Skookum as frig.', 'AvE, on YouTube'],
+    ['Why you no chooch?', 'AvE, on YouTube'],
+    ['Rough seas make fine sailors.', 'Plaque in an AvE video'],
+    ['Hello, my friends.', 'FPSRussia, on YouTube'],
+    ['Don\'t try this at home, I\'m a professional Russian.', 'FPSRussia, on YouTube'],
+    ['Our target is going to have a very bad day.', 'FPSRussia, on YouTube'],
+    ['Have a nice day!', 'FPSRussia, on YouTube'] ] },
   { id: 'anime', group: 'Movies, TV and games', name: 'Anime and gaming', note: 'Catchphrases, dub lines and the internet\'s favorite mistranslation.', items: [
     ['All your base are belong to us.', 'Zero Wing, 1991'],
     ['For great justice.', 'Zero Wing, 1991'],
