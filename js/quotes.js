@@ -327,9 +327,10 @@ window.KIT_QUOTES = [
     ['Welcome to Costco. I love you.', 'Idiocracy'],
     ['Why come you don\'t have a tattoo?', 'Frito, Idiocracy'] ] },
 
-  { id: 'youtube', group: 'Movies, TV and games', name: 'YouTube: AvE and FPSRussia', note: 'As fans recall them. Skookum: sturdy. Chooch: to work.', items: [
+  { id: 'youtube', group: 'Movies, TV and games', name: 'YouTube: AvE and FPSRussia', note: 'Skookum: sturdy. Chooch: to work. The vise: a hockey joke.', items: [
     ['Skookum as frig.', 'AvE, on YouTube'],
     ['Why you no chooch?', 'AvE, on YouTube'],
+    ['Keep your dick in a vise.', 'AvE, on YouTube'],
     ['Rough seas make fine sailors.', 'Plaque in an AvE video'],
     ['Hello, my friends.', 'FPSRussia, on YouTube'],
     ['Don\'t try this at home, I\'m a professional Russian.', 'FPSRussia, on YouTube'],
