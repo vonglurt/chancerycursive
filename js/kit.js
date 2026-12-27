@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '1.13.0';   // printed on every sheet, so a page shows which release it came from
+  const VERSION = '1.14.0';   // printed on every sheet, so a page shows which release it came from
   const KIT = window.KIT;
   const QUOTES = window.KIT_QUOTES || [];
   const PAPER = {
@@ -214,11 +214,17 @@
   function splitStroke(P, u, color) {
     return '<path d="' + polyD(nibHulls(P, u)) + '" fill="' + (color || C.wire) + '"/><path d="' + polyD(nibSteps(P, u, SPLIT, 0)) + '" fill="#ffffff"/>';
   }
+  /* single line: only the path the middle of the nib follows, as one thin line. Pen paths in page mm */
+  function centerLine(Ps, color, w) {
+    return '<path d="' + Ps.map(P => 'M' + P.map(p => r2(p[0]) + ' ' + r2(p[1])).join('L')).join('') + '" fill="none" stroke="' + color + '" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round"/>';
+  }
+  /* solid: the whole track of the nib, filled */
+  const solid = (polys, color) => '<path d="' + clD(union(polys)) + '" fill="' + color + '"/>';
   function ink(P, u, color) {
-    if (wired(color)) return S.trace === 'split' ? splitStroke(P, u) : inline(nibHulls(P, u), C.wire, WIRE);
+    if (wired(color)) return S.trace === 'split' ? splitStroke(P, u) : S.trace === 'single' ? centerLine([P], C.wire, WIRE) : inline(nibHulls(P, u), C.wire, WIRE);
     return '<path d="' + polyD(nibHulls(P, u)) + '" fill="' + color + '"/>';
   }
-  /* whole letters: traces and black models can each be inline, split nib or solid (Settings); stroke diagrams
+  /* whole letters: traces and black models can each be inline, split nib, a single line or solid (Settings); stroke diagrams
      stay solid. A letter is drawn once per size and look, at the origin, and moved into place. */
   const glyphCache = new Map();   // look and size -> (letter -> svg)
   function glyphAt(g, ox, oy, u, color) {
@@ -232,7 +238,8 @@
       const Ps = g.s.map(st => place(st[1], 0, 0, u));
       if (look === 'split') s = Ps.map(P => splitStroke(P, u, line)).join('');
       else if (look === 'inline') s = inline([].concat(...Ps.map(P => nibHulls(P, u))), line, trace ? WIRE : MODEL_WIRE);   // one inline round the whole letter
-      else s = '<path d="' + clD(union([].concat(...Ps.map(P => nibHulls(P, u))))) + '" fill="' + color + '"/>';
+      else if (look === 'single') s = centerLine(Ps, line, trace ? WIRE : MODEL_WIRE);
+      else s = solid([].concat(...Ps.map(P => nibHulls(P, u))), color);
       byGlyph.set(g, s);
     }
     return ox || oy ? '<g transform="translate(' + r2(ox) + ' ' + r2(oy) + ')">' + s + '</g>' : s;
@@ -2828,15 +2835,16 @@
     if (VIEWS.includes(h)) S.view = h;
     if (!VIEWS.includes(S.view)) S.view = 'workbook';
     /* a link can open the page designer on a layout or a preset: ?view=poster&posterLayout=frame&posterOrient=landscape
-       or ?view=poster&posterPreset=quote, which takes posterOrient too */
+       or ?view=poster&posterPreset=quote, which takes posterOrient too. posterFont=solid, inline or single sets the font type */
     if (q.get('posterOrient')) S.poster.orient = q.get('posterOrient') === 'landscape' ? 'landscape' : 'portrait';
     if (q.get('posterLayout') && S.view === 'poster') POSTER.layout(q.get('posterLayout'));
     if (q.get('posterPreset') && S.view === 'poster') POSTER.preset(q.get('posterPreset'), q.get('posterOrient'));
+    if (q.get('posterFont') && S.view === 'poster') POSTER.font(q.get('posterFont'));
     if (S.coll !== 'custom' && !collection()) S.coll = QUOTES.length ? QUOTES[0].id : 'custom';
     if (S.compText === COMP_OLD_DEFAULT) S.compText = COMP_DEFAULT;
     /* the outline became an inline in v1.6.0: saved settings and old links that ask for 'outline' get the inline */
-    if (!['inline', 'split', 'shaded'].includes(S.trace)) S.trace = 'inline';
-    if (!['inline', 'split', 'solid'].includes(S.modelLook)) S.modelLook = 'inline';
+    if (!['inline', 'split', 'single', 'shaded'].includes(S.trace)) S.trace = 'inline';
+    if (!['inline', 'split', 'single', 'solid'].includes(S.modelLook)) S.modelLook = 'inline';
   }
   function save() { try { localStorage.setItem('ccpk', JSON.stringify(S)); } catch (e) { /* ignore */ } }
 
@@ -2932,7 +2940,7 @@
   }
   /* the page designer (js/poster.js) draws with this file's nib and shares its settings */
   const POSTER = window.KitPoster({ S: S, KIT: KIT, QUOTES: QUOTES, NIB_THICK: NIB_THICK, r2: r2, esc: esc, clip: clip, kindOf: kindOf, normalize: normalize, paper: paper,
-    centreline: centreline, nibSteps: nibSteps, nibHulls: nibHulls, polyD: polyD, inline: inline, groupedOptions: groupedOptions,
+    centreline: centreline, nibSteps: nibSteps, nibHulls: nibHulls, polyD: polyD, inline: inline, solid: solid, centerLine: centerLine, groupedOptions: groupedOptions,
     save: () => save(), render: () => render(), busy: () => settingsOpen() });
   const settingsOpen = () => { const d = $('#settings'); return !!(d && d.open); };
   let sheetsDirty = false;

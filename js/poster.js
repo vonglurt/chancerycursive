@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MIT · Copyright (c) 2026 vonglurt
    Chancery Cursive Practice Kit: the page designer.
    One printed page made of boxes to drag and resize, each holding words, a picture or nothing (room for a painting).
-   Words print as inline letters only: no ruling, no labels, no marks. The drawing is kit.js's own nib; here the pen
+   Only the letters print, as an inline, in solid black or as a single line: no ruling, no labels, no marks. The drawing is kit.js's own nib; here the pen
    paths are stretched (letter size, tall letters, tails, width) and the nib is not, so a letter of any size is
    still exactly one nib wide, edge to edge.
    kit.js calls window.KitPoster(K) once, with the helpers this file needs. */
@@ -13,6 +13,7 @@
   const XH_MIN = 3, XH_MAX = 24;               // letter size: the x-height, in nib widths (5 is the kit's own)
   const TYPES = { none: 'Blank', text: 'Words', pic: 'Picture' };
   const TONES = { black: '#000000', gray: '#6b6b6b', light: '#a8a8a8' };
+  const FONTS = { solid: 'Full Black Solid', inline: 'Inner Line', single: 'Single Line' };   // single: the path of the middle of the nib
   const WORDS = { text: '', nib: 2, fit: true, xh: 5, tall: 1, tail: 1, ws: 1, track: 0, wsp: 3.8, gap: 1, slant: 7, align: 'center', valign: 'middle', dir: 'across', math: false };
   const STYLE = Object.keys(WORDS).filter(k => !['text', 'dir', 'math'].includes(k));
   const MATH = window.KitMath, PENS = [1, 0.75, 0.56];   // math: the pens for the line, its powers, and powers of powers, as parts of the box's pen
@@ -58,7 +59,7 @@
   function cleanDesign(o) {
     o = o && typeof o === 'object' ? o : {};
     return { made: !!o.made, orient: o.orient === 'landscape' ? 'landscape' : 'portrait', pw: num(o.pw, 50, 2000, 0), ph: num(o.ph, 50, 2000, 0),
-      tone: TONES[o.tone] ? o.tone : 'black', line: num(o.line, 0.1, 0.6, 0.22), link: o.link !== false, snap: o.snap !== false,
+      tone: TONES[o.tone] ? o.tone : 'black', font: FONTS[o.font] ? o.font : 'inline', line: num(o.line, 0.1, 0.6, 0.22), link: o.link !== false, snap: o.snap !== false,
       tiles: Array.isArray(o.tiles) ? o.tiles.slice(0, 60).map(cleanTile) : [] };
   }
 
@@ -68,7 +69,7 @@
   const cleanPresets = a => (Array.isArray(a) ? a : []).slice(0, 100).filter(o => o && cleanName(o.name)).map(o => ({ name: cleanName(o.name), design: cleanDesign(o.design) }));
   /* a design as short as it can be written: settings at their usual value are left out, and so are pictures */
   function pack(p) {
-    return { orient: p.orient, pw: p.pw, ph: p.ph, tone: p.tone, line: p.line, tiles: p.tiles.map(t => {
+    return { orient: p.orient, pw: p.pw, ph: p.ph, tone: p.tone, font: p.font, line: p.line, tiles: p.tiles.map(t => {
       const o = { type: t.type }, D = t.type === 'text' ? WORDS : t.type === 'pic' ? PICTURE : {};
       if (t.role) o.role = t.role;
       ['x', 'y', 'w', 'h'].forEach(k => { o[k] = r1(t[k]); });
@@ -211,15 +212,17 @@
 
     /* ---------------- drawing ---------------- */
     const glyphs = new Map(), laid = new Map();
-    function inked(Ps, nib, draft) {           // pen paths in mm -> the inline of the track a nib leaves along them
+    function inked(Ps, nib, draft) {           // pen paths in mm -> the track a nib leaves along them, as an inline or solid, or the line down its middle
       const p = D(), color = TONES[p.tone];
+      if (p.font === 'single') return K.centerLine(Ps, color, p.line);
+      if (p.font === 'solid') { const H = [].concat(...Ps.map(P => K.nibHulls(P, nib))); return draft ? '<path d="' + K.polyD(H) + '" fill="' + color + '"/>' : K.solid(H, color); }
       if (!draft) return K.inline([].concat(...Ps.map(P => K.nibHulls(P, nib))), color, p.line);
       /* while a box is being dragged: the nib's track in ink, then a nib one line smaller all round in white */
       const c = 2 * p.line / nib, part = (k, th) => K.polyD([].concat(...Ps.map(P => K.nibSteps(P, nib, k, th))));
       return '<path d="' + part(1, K.NIB_THICK) + '" fill="' + color + '"/>' + (c < 1 ? '<path d="' + part(1 - c, Math.max(0, K.NIB_THICK - c)) + '" fill="#ffffff"/>' : '');
     }
     function glyphSvg(ch, t, xh, sh, draft) {
-      const p = D(), key = [ch, t.nib, xh, t.tall, t.tail, t.ws, t.slant, p.tone, p.line, draft, S.angle].join('|');
+      const p = D(), key = [ch, t.nib, xh, t.tall, t.tail, t.ws, t.slant, p.tone, p.font, p.line, draft, S.angle].join('|');
       let s = glyphs.get(key);
       if (s == null) {
         s = inked(sh.Ps.map(P => P.map(q => [q[0] * t.nib, -q[1] * t.nib])), t.nib, draft);
@@ -347,10 +350,21 @@
       p.made = true; p.pw = P.w; p.ph = P.h;
       sel = (p.tiles.find(t => t.type === 'text') || p.tiles[0]).id;
     }
+    /* full black solid means black: a gray can still be picked afterward, and leaving solid brings the old color back */
+    let toneWas = '';
+    function setFont(v) {
+      const p = D();
+      if (!FONTS[v] || v === p.font) return;
+      if (v === 'solid') { toneWas = p.tone; p.tone = 'black'; }
+      else if (p.font === 'solid' && toneWas) { if (p.tone === 'black') p.tone = toneWas; toneWas = ''; }
+      p.font = v;
+    }
     /* a preset replaces the whole page, words and all; Undo brings the old one back */
     function applyDesign(d) {
       ensure();
+      const font = D().font;
       S.poster = cleanDesign(Object.assign(copy(d), { made: true, link: D().link, snap: D().snap }));
+      if (D().font === 'inline') setFont(font);   // the font type stays while you try templates, unless a design was saved with its own
       sel = (D().tiles.find(t => t.type === 'text') || D().tiles[0] || { id: '' }).id;
       ensure();
     }
@@ -676,7 +690,8 @@
         '<div class="pthumbs" role="group" aria-label="Start from a layout">' +
           Object.keys(LAYOUTS).map(k => '<button type="button" data-layout="' + k + '">' + thumb(LAYOUTS[k]) + '<span>' + LAYOUTS[k].name + '</span></button>').join('') + '</div>' +
         '<div class="pbar"><div class="controls">' + seg('ps-orient', 'Orientation', [['portrait', 'Portrait'], ['landscape', 'Landscape']]) +
-          '<label class="field"><span class="label">Letter line</span><select id="ps-tone"><option value="black">Black</option><option value="gray">Gray</option><option value="light">Light gray</option></select></label>' +
+          '<label class="field"><span class="label">Font type</span><select id="ps-font">' + Object.keys(FONTS).map(k => '<option value="' + k + '">' + FONTS[k] + '</option>').join('') + '</select></label>' +
+          '<label class="field"><span class="label">Letter color</span><select id="ps-tone"><option value="black">Black</option><option value="gray">Gray</option><option value="light">Light gray</option></select></label>' +
           '<label class="field slider"><span class="label">Line thickness <output id="ps-line-out"></output></span><input type="range" id="ps-line" min="0.1" max="0.6" step="0.02"></label></div>' +
         '<div class="checks"><label class="check"><input type="checkbox" id="ps-link"> Boxes that touch resize together</label><label class="check"><input type="checkbox" id="ps-snap"> Snap to edges and centers</label></div>' +
         '<div class="pbtns">' + actBtn('addText', 'Add words') + actBtn('addMath', 'Add math') + actBtn('addNone', 'Add a blank') + actBtn('addPic', 'Add a picture') + actBtn('undo', 'Undo') + actBtn('redo', 'Redo') + '</div></div>' +
@@ -753,6 +768,7 @@
       pick('#ps-type', v => { const t = tile(sel); if (!t) return; t.type = v; commit(); mount(); if (v === 'text' && !t.text) $('#ps-text').focus(); });
       pick('#ps-nibs', v => { const t = tile(sel); if (t) { t.nib = +v; redraw(t); } });
       on('#ps-nib', 'change', cur((t, e) => { const v = parseFloat(e.target.value); if (v >= 0.5 && v <= 10) t.nib = r1(v); redraw(t); }));
+      on('#ps-font', 'change', e => { setFont(e.target.value); draw(); commit(); syncPage(); });
       on('#ps-tone', 'change', e => { D().tone = e.target.value; draw(); commit(); });
       on('#ps-line', 'input', e => { D().line = +e.target.value; draw(null, true); syncPage(); });
       on('#ps-line', 'change', () => { draw(); commit(); });
@@ -908,7 +924,7 @@
     const press = (id, v) => document.querySelectorAll(id + ' [data-v]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === String(v))));
     function syncPage() {
       const p = D();
-      press('#ps-orient', p.orient); $('#ps-tone').value = p.tone; $('#ps-line').value = p.line; $('#ps-line-out').textContent = p.line.toFixed(2) + ' mm';
+      press('#ps-orient', p.orient); $('#ps-font').value = p.font; $('#ps-tone').value = p.tone; $('#ps-line').disabled = p.font === 'solid'; $('#ps-line').value = p.line; $('#ps-line-out').textContent = p.line.toFixed(2) + ' mm';
       $('#ps-link').checked = p.link; $('#ps-snap').checked = p.snap;
       $('[data-ps="undo"]').disabled = !undo.length; $('[data-ps="redo"]').disabled = !redo.length;
     }
@@ -956,6 +972,7 @@
       clean: cleanDesign, cleanPresets: cleanPresets, sheet: sheet, attach: attach, start: () => { build(); loadPictures(); }, flattenPictures: flattenPictures,
       layout: key => { if (LAYOUTS[key]) applyLayout(key); }, layoutAt: layoutAt,
       preset: (id, orient) => { const p = PRESETS.find(o => o.id === id); if (p) applyDesign(facingWay(p.design, orient === 'landscape' || orient === 'portrait' ? orient : '')); },
+      font: setFont,
       /* a quote from the Quotes sheets: into this page if it has boxes for a quote and its author, else into that preset */
       useQuote(text, by) {
         ensure();

@@ -14,7 +14,7 @@ The kit makes printable handwriting sheets for Chancery Cursive, sized to your p
 | **Page designer** | One page of boxes to drag and resize, each holding words, a picture or nothing: room for a painting, with your words around it. Only the letters print. |
 | **Chess tournament** | A blank tournament sheet to fill in on the night, in calligraphy, on one landscape page, after a page of stroke directions. Pick the format: round robin, knockout, double elimination, Swiss, pools and final, or arena. Type the players' names to have them written in the plaques, ready to trace or in black. **All rules explained** prints the rules, a page for each format. |
 
-Letters are drawn as an **inline** by default: white inside, so your pen has clean room, with a line just inside the edge, black on the model letters and faint gray on the letters to trace. The line's outer edge is the edge of the nib's track, so each letter is exactly as wide as your nib, line and all: trace it and your ink covers the letter and goes no further. Hairlines print as a single line. Settings switches each to split nib (two fine lines, like a split pen) or back to solid. **More sheets** has the alphabet, basic strokes, stroke order, quotes, a random quote and ruled paper. **Settings** holds the pen, paper, spacing and workbook options. Your choices and what you've printed stay in your browser.
+Letters are drawn as an **inline** by default: white inside, so your pen has clean room, with a line just inside the edge, black on the model letters and faint gray on the letters to trace. The line's outer edge is the edge of the nib's track, so each letter is exactly as wide as your nib, line and all: trace it and your ink covers the letter and goes no further. Hairlines print as a single line. Settings switches each to split nib (two fine lines, like a split pen), to a **single line** (one thin line where the middle of the nib travels) or back to solid. **More sheets** has the alphabet, basic strokes, stroke order, quotes, a random quote and ruled paper. **Settings** holds the pen, paper, spacing and workbook options. Your choices and what you've printed stay in your browser.
 
 ## The sheets
 
@@ -35,7 +35,15 @@ Letters are drawn as an **inline** by default: white inside, so your pen has cle
 
 ## The page designer
 
-Lay words around a painting or a picture, the way a meme or a T-shirt is made. Nothing prints but the letters, as an inline to trace, and any picture you add: no ruling, no nib ladder, no marks.
+Lay words around a painting or a picture, the way a meme or a T-shirt is made. Nothing prints but the letters and any picture you add: no ruling, no nib ladder, no marks.
+
+**Font type** sets how every letter on the page is drawn. All three have the same shapes, sizes and places, and print and save as PDF as vectors:
+
+- **Full Black Solid:** the whole stroke filled in, as the pen would leave it. Choosing it turns the letters black; **Letter color** can make them gray.
+- **Inner Line:** white letters with a line just inside the edge, exactly as wide as your nib. This is the usual one.
+- **Single Line:** one thin line down the center of each stroke, the path the middle of the nib follows. Keep the pen centered on it.
+
+**Line thickness** sets the line of the last two. The font type stays as you load templates, and a design you save keeps its own.
 
 1. **Pick a layout:** header and footer, header, footer, words beside, up both sides, all around, over a picture, or words only. Portrait or landscape. Changing the layout keeps your words, as long as it has a box for them.
 2. **Drag the boxes.** Drag a box to move it and its edges to resize it. Boxes that touch resize together, and edges snap to the margins, the center and each other (hold Alt to place freely). Arrow keys move a box 1 mm, or 5 mm with Shift. Type an exact width and height to match a painting.
