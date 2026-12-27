@@ -86,9 +86,9 @@ A template is a whole design: its boxes, words, pens, letter settings, orientati
 
 - **Quote and author** sets a quote in large letters with its author below, each sized to fill its box. Pick a quote from the lists, or press **Random**, and both boxes fill. On the Quotes sheets, **Lay it out as a page** opens the quote you are looking at in this design.
 - **Signs**, 10 in all, in full black with a border: Welcome, Open, Closed, Reserved, Shoes off, Quiet, Happy birthday, Congratulations, Thank you and Art show. Type over the words to make your own.
-- **Quotes**, 32 in all, nearly all with the author in a box below, so any quote from the lists drops into the same design:
+- **Quotes**, 33 in all, nearly all with the author in a box below, so any quote from the lists drops into the same design:
   - Large words across the page: Fall seven times, That’s all folks, A better world, To thine own self, Always through, Knowledge is power, Seize the day, With charity for all, The final frontier, Act of kindness, Measure twice, Muddy water, Leave as friends, Love is immortality, Practice makes progress, Do your duty, They have uncrowned Him, Perfection and function, Skookum as frig, Why you no chooch?, Keep it in a vise, Rough seas, Professional Russian, A very bad day, Have a nice day.
-  - With no author, the words filling the page: Shortest path to happiness, A place for Cantor.
+  - With no author, the words filling the page: Shortest path to happiness, Free speech and an audience, A place for Cantor.
   - With room for a painting: Slow and steady and Here comes the sun (beside the words), Bloom and A single step (above them).
 - **Mark Twain**: 15 of his lines in the same shapes, each checked against his books or notebooks. They are also a list on the Quotes sheets.
 - **Formulas**, in the same style with the formula's name below: Euler’s identity and formula, Pythagoras, the quadratic formula, the Gaussian integral, the Basel problem, the fundamental theorem, the derivative, the Laplace transform, Taylor series, Bayes’ theorem, the binomial theorem, Fermat, F = ma, E = mc² and Maxwell’s equations.
