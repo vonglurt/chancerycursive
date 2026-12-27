@@ -128,8 +128,17 @@
 
   /* the map: you are here, then three ways to go, each a link to its section */
   .map { max-width: 1080px; margin-bottom: 28px; text-align: center; }
-  .here { display: inline-flex; align-items: center; gap: 7px; margin: 0; padding: 5px 14px 5px 10px; border-radius: 999px; background: var(--rose); color: var(--surface); font-weight: 600; font-size: 14px; }
-  .here svg { width: 18px; height: 18px; fill: currentColor; }
+  .masthead .wrap { position: relative; display: flex; flex-direction: column; align-items: center; }
+  .masthead { padding-bottom: 0; }
+  .masthead .ghost-btn { position: absolute; top: 0; right: 0; }
+  .here { padding: 18px 72px 24px; border-radius: 999px; background: var(--rose); color: var(--surface); text-align: center; }
+  .here h1 em, .here .lede { color: inherit; }
+  .here .lede { margin: 6px auto 0; text-wrap: balance; }
+  .here-pin { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 4px; font-weight: 600; font-size: 14px; }
+  .here-pin svg { width: 18px; height: 18px; fill: currentColor; }
+  .map::before { content: ""; display: block; width: 0; height: 22px; margin: 0 auto; border-left: 2px solid var(--rose); }
+  @media (max-width: 960px) { .masthead .ghost-btn { position: static; align-self: flex-end; } }
+  @media (max-width: 760px) { .here { padding: 18px 24px 22px; border-radius: 40px; } }
   .map h2 { margin: 8px 0 0; font: italic 500 30px/1.2 var(--font-display); }
   .stops { --gap: 16px; --drop: 22px; list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); position: relative; padding-top: calc(var(--drop) * 2); }
   .stops::before { content: ""; position: absolute; top: 0; left: 50%; height: var(--drop); border-left: 2px solid var(--rose); margin-left: -1px; }
@@ -308,16 +317,16 @@
 
 <header class="masthead ui">
   <div class="wrap">
-    <div>
+    <button type="button" class="ghost-btn" id="open-settings">Settings</button>
+    <div class="here">
+      <p class="here-pin"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 1.5a7.5 7.5 0 0 0-7.5 7.5c0 5.4 7.5 13.5 7.5 13.5S19.5 14.4 19.5 9A7.5 7.5 0 0 0 12 1.5zm0 10.3a2.8 2.8 0 1 1 0-5.6 2.8 2.8 0 0 1 0 5.6z"/></svg><span>You are here</span></p>
       <h1>Chancery Cursive <em>Practice Kit</em></h1>
       <p class="lede">Calligraphy for all: print a sign, install the font, or learn to write it with a pen.</p>
     </div>
-    <button type="button" class="ghost-btn" id="open-settings">Settings</button>
   </div>
 </header>
 
 <nav class="wrap ui map" aria-labelledby="map-title">
-  <p class="here"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 1.5a7.5 7.5 0 0 0-7.5 7.5c0 5.4 7.5 13.5 7.5 13.5S19.5 14.4 19.5 9A7.5 7.5 0 0 0 12 1.5zm0 10.3a2.8 2.8 0 1 1 0-5.6 2.8 2.8 0 0 1 0 5.6z"/></svg><span>You are here</span></p>
   <h2 id="map-title">What are you here for?</h2>
   <ul class="stops">
     <li><a class="stop" href="#make-a-sign">
@@ -661,6 +670,6 @@
 <script src="js/math.js?v=e2ee0ff9b6"></script>
 <script src="js/presets.js?v=cb7a6d68ba"></script>
 <script src="js/poster.js?v=60bbc1d833"></script>
-<script src="js/kit.js?v=d121bbf3ea"></script>
+<script src="js/kit.js?v=07bb5f60d3"></script>
 </body>
 </html>
