@@ -6,9 +6,12 @@ The kit makes printable handwriting sheets for Chancery Cursive, sized to your p
 
 ## The dashboard
 
+The map at the top, **You are here**, leads to three sections: **Make a sign**, **Get the font** and **Practice the hand**.
+
 | Card | What you get |
 | --- | --- |
 | **Design a sign or a page** | The page designer, with a list of everything it can start from: signs, quotes, room for a painting, formulas and proofs. Pick a kind to see its pages, and press one to open it and change the words. Only the letters, borders and pictures print. |
+| **Get the font** | The newest font package to download, with the install steps for each computer. |
 | **The alphabet, on two pages** | One press prints the capitals and the small letters: two pages for a 2.0 mm pen, six for a 3.0 mm pen. The whole alphabet, with every script and symbol, is under **More sheets**. |
 | **The full workbook** | Every lesson in one printout: the alphabet, a contents page that doubles as a kata plan, then strokes, letters, stroke order, quotes and a final composition. |
 | **Review letters** | Letter sheets for the characters you pick: everything, a–z, A–Z, 0–9, symbols, **Extras** (accented Latin letters, Greek, Cyrillic, more symbols and ligatures), **Math and logic**, **Electrical**, a–f or your own. |
