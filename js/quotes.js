@@ -164,6 +164,11 @@ window.KIT_QUOTES = [
     ['The report of my death was an exaggeration.', 'Mark Twain, 1897'],
     ['Sanity and happiness are an impossible combination.', 'Mark Twain, The Mysterious Stranger, 1916'] ] },
 
+  { id: 'convictions', group: 'Advice and goals', name: 'Duty, happiness and conviction', note: 'Short lines on what to do, what to choose and what to hold dear.', items: [
+    ['Do your duty, do not expect reward.', 'After the Bhagavad Gita 2:47'],
+    ['People tend to choose the perceived shortest path to happiness.', ''],
+    ['They have uncrowned Him.', 'Archbishop Marcel Lefebvre, 1987'],
+    ['Cantor\'s diagonalization proof holds a special place in my heart.', ''] ] },
   { id: 'hippie', group: 'Advice and goals', name: 'Peace and love: sayings of the 60s and 70s', note: 'Gentle slogans and song lines from the counterculture years.', items: [
     ['All you need is love.', 'The Beatles, 1967'],
     ['Give peace a chance.', 'John Lennon, 1969'],

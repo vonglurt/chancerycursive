@@ -67,19 +67,23 @@ Each line you type is a line on the page. Brackets, roots and integrals grow to 
 
 ### Templates
 
-A template is a whole design: its boxes, words, pens, letter settings, orientation and line. Loading one replaces the page; **Undo** brings the old page back. The templates are filed under tabs (Quotes, Mark Twain, Formulas, Proofs, Worked pages, and Yours once you save one), each card shows its page in small, and the search field finds one by its name or its words.
+A template is a whole design: its boxes, words, pens, letter settings, orientation and line. Loading one replaces the page; **Undo** brings the old page back. The templates are filed under tabs (Quotes, Mark Twain, Formulas, Proofs, Impulse proofs, Communication proofs, Circuit proofs, Worked pages, and Yours once you save one), each card shows its page in small, and the search field finds one by its name or its words.
 
 **Edge to edge.** A page design prints with no border, title or page number. Words run to 6 mm from the edge of the paper, about as near as a home printer reaches, and room for a painting runs to the edge itself. To print a line around a box, tick it in the box's panel.
 
 **Landscape or portrait.** Almost every template is designed landscape. Press **Portrait** or **Landscape** beside the tabs to see and load them all that way, or turn the page you are working on with **Orientation**. The boxes are laid out again and the words resized to fit: room for a painting beside the words becomes room above them. Turning straight back restores the page as it was.
 
 - **Quote and author** sets a quote in large letters with its author below, each sized to fill its box. Pick a quote from the lists, or press **Random**, and both boxes fill. On the Quotes sheets, **Lay it out as a page** opens the quote you are looking at in this design.
-- **Quotes**, 20 in all, each with the author in a box below, so any quote from the lists drops into the same design:
-  - Large words across the page: Fall seven times, That’s all folks, A better world, To thine own self, Always through, Knowledge is power, Seize the day, With charity for all, The final frontier, Act of kindness, Measure twice, Muddy water, Leave as friends, Love is immortality, Practice makes progress.
+- **Quotes**, 24 in all, nearly all with the author in a box below, so any quote from the lists drops into the same design:
+  - Large words across the page: Fall seven times, That’s all folks, A better world, To thine own self, Always through, Knowledge is power, Seize the day, With charity for all, The final frontier, Act of kindness, Measure twice, Muddy water, Leave as friends, Love is immortality, Practice makes progress, Do your duty, They have uncrowned Him.
+  - With no author, the words filling the page: Shortest path to happiness, A place for Cantor.
   - With room for a painting: Slow and steady and Here comes the sun (beside the words), Bloom and A single step (above them).
 - **Mark Twain**: 15 of his lines in the same shapes, each checked against his books or notebooks. They are also a list on the Quotes sheets.
 - **Formulas**, in the same style with the formula's name below: Euler’s identity and formula, Pythagoras, the quadratic formula, the Gaussian integral, the Basel problem, the fundamental theorem, the derivative, the Laplace transform, Taylor series, Bayes’ theorem, the binomial theorem, Fermat, F = ma, E = mc² and Maxwell’s equations.
-- **Proofs**, each with a title and who first gave it: √2 is irrational, infinitely many primes, 1 + 2 + … + n, the odd numbers add up to a square, the geometric series, the derivative of x², Pythagoras, the quadratic formula and Cantor’s diagonal argument.
+- **Proofs**, each with a title and who first gave it: √2 is irrational, infinitely many primes, 1 + 2 + … + n, the odd numbers add up to a square, the geometric series, the derivative of x², Pythagoras, the quadratic formula and Cantor’s diagonal argument, in words and with the diagonal drawn out in a grid of 0s and 1s.
+- **Impulse proofs**, on the Dirac delta: its area, sifting, scaling, the unit step, the doublet, its flat spectrum, a cosine as two impulses, the impulse train, convolution, the transfer function and the impulse response of an RC circuit.
+- **Communication proofs**: a tone through a linear system, the convolution theorem, modulation, demodulation, quadrature (QAM), the sampling theorem, the spectrum of a pulse, Parseval’s theorem, the matched filter, bit errors in noise, greatest entropy, Shannon’s channel capacity and the Shannon limit.
+- **Circuit proofs**: the impedance of a capacitor, RMS voltage, maximum power transfer, resonance and waves on a transmission line.
 - **Worked pages:** **Calculus, Limits, Laplace transform, Inverse matrix, Logic glossary, Logic** and **Circuits** are finished pages of worked math. **A proof** is filed with the proofs.
 - **Save your own:** type a name and press **Save as a template**. The same name again saves over it. Saved templates stay in this browser; the × beside one deletes it, after a second press.
 - **Copy as text** copies the design as one line for `js/presets.js`, to build it into the kit for everyone. Pictures are not copied.
@@ -100,7 +104,7 @@ A template is a whole design: its boxes, words, pens, letter settings, orientati
 | Group | Lists |
 | --- | --- |
 | For an occasion | Congratulations, welcome, plaques, epitaphs, declarations and certificates |
-| Advice and goals | Presidents, other languages, Alan Watts, peace and love, bucket list |
+| Advice and goals | Presidents, other languages, Alan Watts, Mark Twain, duty and conviction, peace and love, bucket list |
 | Faith and philosophy | Ten Commandments, Qur'an, Tao Te Ching, Buddhist teachings |
 | Movies, TV and games | Star Trek, Rules of Acquisition, The Godfather, The Matrix, anime and gaming |
 | Just for fun | Satirical advice, Demotivators, LinkedIn parodies |
