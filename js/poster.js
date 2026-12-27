@@ -127,6 +127,11 @@
         if (x < l) l = x; if (x > r) r = x; if (y > up) up = y; if (y < dn) dn = y;
         return [x, y];
       }));
+      /* a solid block grown past its own size gets more stems, or the pen's track would leave white stripes in it */
+      if (g.solid) {
+        const a = Ps[0], b = Ps[g.solid - 1], wide = b[0][0] - a[0][0], n = Math.ceil(wide / 0.6);
+        for (let i = 1; i < n; i++) Ps.push(a.map(p => [p[0] + wide * i / n, p[1]]));
+      }
       return { Ps: Ps, l: l - EDGE, r: r + EDGE, up: up + EDGE, dn: EDGE - dn, adv: g.w * t.ws * k };
     }
 
@@ -665,7 +670,7 @@
       return svg;
     }
     /* the templates, filed under tabs: the kit's groups in the order they come in presets.js, then yours, then all of them */
-    const ALL = 'All', YOURS = 'Yours', groupOf = p => p.group || 'More';
+    const ALL = 'All', YOURS = 'Yours', ROOM = 'Room for a painting', groupOf = p => p.group || 'More';
     let tab = '', way = '';                    // way: '' shows each template as designed, or all of them 'landscape' or 'portrait'
     function fillPresets() {
       const all = PRESETS.map((p, i) => ({ p: p, i: i, own: false, g: groupOf(p) })).concat(S.presets.map((p, i) => ({ p: p, i: i, own: true, g: YOURS })));
@@ -973,6 +978,20 @@
       layout: key => { if (LAYOUTS[key]) applyLayout(key); }, layoutAt: layoutAt,
       preset: (id, orient) => { const p = PRESETS.find(o => o.id === id); if (p) applyDesign(facingWay(p.design, orient === 'landscape' || orient === 'portrait' ? orient : '')); },
       font: setFont,
+      /* the dashboard's tile: every kind of page the designer can start from, a card for each page of a kind, and opening one */
+      kinds: () => [...new Set(PRESETS.map(groupOf))].map(g => ({ name: g, n: PRESETS.filter(p => groupOf(p) === g).length })).concat({ name: ROOM, n: Object.keys(LAYOUTS).length },
+        S.presets.length ? { name: YOURS, n: S.presets.length } : []),
+      cards(kind) {
+        const card = (key, svg, name) => '<button type="button" class="tcard" data-open="' + esc(key) + '"><span class="tpage">' + svg + '</span><span>' + esc(name) + '</span></button>';
+        if (kind === ROOM) return Object.keys(LAYOUTS).map(k => card(k, thumb(LAYOUTS[k]), LAYOUTS[k].name)).join('');
+        return (kind === YOURS ? S.presets : PRESETS.filter(p => groupOf(p) === kind)).map((p, i) => card(String(i), presetThumb(p.design), p.name)).join('');
+      },
+      open(kind, key) {
+        ensure();
+        if (kind === ROOM) applyLayout(key);
+        else { const p = (kind === YOURS ? S.presets : PRESETS.filter(o => groupOf(o) === kind))[+key]; if (!p) return; applyDesign(p.design); tab = kind; }
+        commit(); if (kind !== ROOM) { way = ''; press('#ps-tway', way); $('#ps-tfind').value = ''; fillPresets(); }
+      },
       /* a quote from the Quotes sheets: into this page if it has boxes for a quote and its author, else into that preset */
       useQuote(text, by) {
         ensure();

@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '1.15.0';   // printed on every sheet, so a page shows which release it came from
+  const VERSION = '1.16.0';   // printed on every sheet, so a page shows which release it came from
   const KIT = window.KIT;
   const QUOTES = window.KIT_QUOTES || [];
   const PAPER = {
@@ -50,8 +50,8 @@
     circuit: ['Electrical symbols', window.KIT.circuit || ''],
     custom: ['Custom', '']
   };
-  const VIEWS = ['paper', 'strokes', 'letters', 'alphabet', 'charmap', 'order', 'words', 'study', 'compose', 'workbook', 'tournament', 'tnrules', 'poster'];
-  const VIEW_NAMES = { paper: 'Ruled paper', strokes: 'Basic strokes', letters: 'Review letters', alphabet: 'The alphabet', charmap: 'Character map', order: 'Stroke order and joins', words: 'Quotes', study: 'Random quote', compose: 'Your own text', workbook: 'Full workbook', tournament: 'Chess tournament', tnrules: 'All rules explained', poster: 'Page designer' };
+  const VIEWS = ['paper', 'strokes', 'letters', 'abc', 'alphabet', 'charmap', 'order', 'words', 'study', 'compose', 'workbook', 'tournament', 'tnrules', 'poster'];
+  const VIEW_NAMES = { paper: 'Ruled paper', strokes: 'Basic strokes', letters: 'Review letters', abc: 'Capitals and small letters', alphabet: 'The alphabet', charmap: 'Character map', order: 'Stroke order and joins', words: 'Quotes', study: 'Random quote', compose: 'Your own text', workbook: 'Full workbook', tournament: 'Chess tournament', tnrules: 'All rules explained', poster: 'Page designer' };
   const COMP_DEFAULT = 'Congratulations!\nYou have completed\nChancery Cursive.';
   const COMP_OLD_DEFAULT = 'Anyone can learn calligraphy.\n\u2014 Ken Brown';
   const S = {
@@ -2695,6 +2695,7 @@
       return sheetStrokeChart() + upTo(14).map(i => sheetStroke(i + 1)).join('');
     }
     if (S.view === 'alphabet') return sheetsAlphabet(alphabetOf(S.set));
+    if (S.view === 'abc') return sheetsAlphabet(SETS.uc[1] + SETS.lc[1]);   // two pages at 2.0 mm; a wider pen needs more
     if (S.view === 'charmap') return sheetsCharmap();
     if (S.view === 'order') return sheetsOrder(chars);
     if (S.view === 'words') return sheetsWords();
@@ -2730,6 +2731,7 @@
     if (S.view === 'tournament') return ['chancery-tournament', tnFormat(), tnSeats() + '-seats', P.fmt, 'landscape', 'v' + VERSION].join('-') + '.pdf';
     if (S.view === 'poster') return ['chancery-page-design'].concat(POSTER.pens().map(n => n.toFixed(1) + 'mm'), P.fmt, S.poster.orient, 'v' + VERSION).join('-') + '.pdf';
     if (S.view === 'letters' || S.view === 'order') bits.push(S.set === 'custom' ? 'custom' : S.set === 'all' ? 'everything' : S.set === 'ext' ? 'extras' : S.set === 'math' ? 'math' : S.set === 'circuit' ? 'electrical' : SETS[S.set][0].replace(/–/g, '-'));
+    if (S.view === 'abc') bits.splice(1, 1, 'capitals-and-small-letters');
     if (S.view === 'order') bits.push(S.arrange === 'group' ? 'grouped' : 'a-z-order');
     if (S.view === 'compose') bits.splice(1, 1, 'composition');
     if (S.view === 'workbook') bits.splice(1, 1, 'workbook', (SETS[S.wbSet] ? SETS[S.wbSet][0] : 'a-z').replace(/–/g, '-').replace(/[, ]+/g, '-'));
@@ -3092,6 +3094,19 @@
 
     $('#comp-design').addEventListener('click', () => { clearTimeout(tm); show('poster'); POSTER.useText(S.compText); go('poster'); });
 
+    /* the designer's tile: the list says what it can make, the row shows those pages, and a page opens in the designer */
+    const kind = $('#ex-kind'), EVERYDAY = ['Signs', 'Quotes', 'Mark Twain', 'Room for a painting', 'Yours'];
+    const listKinds = () => {
+      const was = kind.value || 'Signs', all = POSTER.kinds(), opts = keep => all.filter(k => keep === EVERYDAY.includes(k.name)).map(k => '<option value="' + esc(k.name) + '">' + esc(k.name) + ' (' + k.n + ')</option>').join('');
+      kind.innerHTML = '<optgroup label="Signs, quotes and art">' + opts(true) + '</optgroup><optgroup label="Formulas and proofs">' + opts(false) + '</optgroup>';
+      kind.value = all.some(k => k.name === was) ? was : 'Signs';
+    };
+    const showKind = () => { $('#ex-cards').innerHTML = POSTER.cards(kind.value); $('#ex-cards').scrollLeft = 0; };
+    listKinds(); showKind();
+    kind.addEventListener('pointerdown', listKinds); kind.addEventListener('focus', listKinds);      // your own templates may have been added since
+    kind.addEventListener('change', showKind);
+    $('#ex-cards').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) { clearTimeout(tm); show('poster'); POSTER.open(kind.value, b.dataset.open); go('poster'); } });
+
     /* settings screen */
     const dlg = $('#settings');
     $('#open-settings').addEventListener('click', () => { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); });
@@ -3165,6 +3180,7 @@
 
     window.addEventListener('beforeprint', () => markProgress('printed', S.view));
     window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (VIEWS.includes(h) && h !== S.view) { S.view = h; render(); } });
+    $('#kit-version').textContent = VERSION;
     updateActions();
     /* inside the Claude viewer, files are handed over through the downloads capability */
     if (framed && window.claude && typeof window.claude.use === 'function') {

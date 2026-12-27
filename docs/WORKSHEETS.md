@@ -8,10 +8,11 @@ The kit makes printable handwriting sheets for Chancery Cursive, sized to your p
 
 | Card | What you get |
 | --- | --- |
-| **Print the full workbook** | Every lesson in one printout: the alphabet, a contents page that doubles as a kata plan, then strokes, letters, stroke order, quotes and a final composition. |
+| **Design a sign or a page** | The page designer, with a list of everything it can start from: signs, quotes, room for a painting, formulas and proofs. Pick a kind to see its pages, and press one to open it and change the words. Only the letters, borders and pictures print. |
+| **The alphabet, on two pages** | One press prints the capitals and the small letters: two pages for a 2.0 mm pen, six for a 3.0 mm pen. The whole alphabet, with every script and symbol, is under **More sheets**. |
+| **The full workbook** | Every lesson in one printout: the alphabet, a contents page that doubles as a kata plan, then strokes, letters, stroke order, quotes and a final composition. |
 | **Review letters** | Letter sheets for the characters you pick: everything, a–z, A–Z, 0–9, symbols, **Extras** (accented Latin letters, Greek, Cyrillic, more symbols and ligatures), **Math and logic**, **Electrical**, a–f or your own. |
 | **Write your own text** | A trial area to trace, then a clean final area with marks only on the outer border. It prints as clean paper: no title, page numbers or labels, only your text and the guides. |
-| **Page designer** | One page of boxes to drag and resize, each holding words, a picture or nothing: room for a painting, with your words around it. Only the letters print. |
 | **Chess tournament** | A blank tournament sheet to fill in on the night, in calligraphy, on one landscape page, after a page of stroke directions. Pick the format: round robin, knockout, double elimination, Swiss, pools and final, or arena. Type the players' names to have them written in the plaques, ready to trace or in black. **All rules explained** prints the rules, a page for each format. |
 
 Letters are drawn as an **inline** by default: white inside, so your pen has clean room, with a line just inside the edge, black on the model letters and faint gray on the letters to trace. The line's outer edge is the edge of the nib's track, so each letter is exactly as wide as your nib, line and all: trace it and your ink covers the letter and goes no further. Hairlines print as a single line. Settings switches each to split nib (two fine lines, like a split pen), to a **single line** (one thin line where the middle of the nib travels) or back to solid. **More sheets** has the alphabet, basic strokes, stroke order, quotes, a random quote and ruled paper. **Settings** holds the pen, paper, spacing and workbook options. Your choices and what you've printed stay in your browser.
@@ -69,19 +70,22 @@ Press **Add math**, or tick **Math** in any box of words. Pick one of 48 formula
 
 **Find a symbol by name.** Type "for all", "implies" or "resistor" in the search field and press Enter, or pick a kind of symbol and press its button. Each symbol has a shorthand to type after a backslash: `\forall` or `\all`, `\and`, `\or`, `\not`, `\implies`, `\iff`, `\therefore`, `\qed`. The shorthand works in any text in the kit, not only in math. Simple logic often writes implies as → (`\then`) and if and only if as ↔ (`\bothways`).
 
+**Symbols that must not be mistaken.** α crosses itself so it is not read as a, ν turns in at the top so it is not read as v, and ∎ is a solid block while □ is open. They are still pulled strokes of the same pen, though a few signs take more strokes, or a steeper one, than the pen alone would choose.
+
 **Circuits.** Electrical parts sit on one wire, so parts typed side by side join up: `\acsource\resistor\inductor\capacitor\ground`.
 
 Each line you type is a line on the page. Brackets, roots and integrals grow to fit what they hold; the nib does not change. Powers and indices are drawn for a finer pen, three quarters of the box's: 1.5 mm beside 2.0 mm, and 1.1 mm for a power of a power.
 
 ### Templates
 
-A template is a whole design: its boxes, words, pens, letter settings, orientation and line. Loading one replaces the page; **Undo** brings the old page back. The templates are filed under tabs (Quotes, Mark Twain, Formulas, Proofs, Impulse proofs, Communication proofs, Circuit proofs, Statics, Dynamics, Mechanics of materials, Thermodynamics, Electromagnetics, Control systems, Worked pages, and Yours once you save one), each card shows its page in small, and the search field finds one by its name or its words.
+A template is a whole design: its boxes, words, pens, letter settings, orientation and line. Loading one replaces the page; **Undo** brings the old page back. The templates are filed under tabs (Signs, Quotes, Mark Twain, Formulas, Proofs, Impulse proofs, Communication proofs, Circuit proofs, Statics, Dynamics, Mechanics of materials, Thermodynamics, Electromagnetics, Control systems, Worked pages, and Yours once you save one), each card shows its page in small, and the search field finds one by its name or its words.
 
 **Edge to edge.** A page design prints with no border, title or page number. Words run to 6 mm from the edge of the paper, about as near as a home printer reaches, and room for a painting runs to the edge itself. To print a line around a box, tick it in the box's panel.
 
 **Landscape or portrait.** Almost every template is designed landscape. Press **Portrait** or **Landscape** beside the tabs to see and load them all that way, or turn the page you are working on with **Orientation**. The boxes are laid out again and the words resized to fit: room for a painting beside the words becomes room above them. Turning straight back restores the page as it was.
 
 - **Quote and author** sets a quote in large letters with its author below, each sized to fill its box. Pick a quote from the lists, or press **Random**, and both boxes fill. On the Quotes sheets, **Lay it out as a page** opens the quote you are looking at in this design.
+- **Signs**, 10 in all, in full black with a border: Welcome, Open, Closed, Reserved, Shoes off, Quiet, Happy birthday, Congratulations, Thank you and Art show. Type over the words to make your own.
 - **Quotes**, 24 in all, nearly all with the author in a box below, so any quote from the lists drops into the same design:
   - Large words across the page: Fall seven times, That’s all folks, A better world, To thine own self, Always through, Knowledge is power, Seize the day, With charity for all, The final frontier, Act of kindness, Measure twice, Muddy water, Leave as friends, Love is immortality, Practice makes progress, Do your duty, They have uncrowned Him.
   - With no author, the words filling the page: Shortest path to happiness, A place for Cantor.
