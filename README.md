@@ -7,6 +7,7 @@
 | I want to | Go here |
 | --- | --- |
 | **Practice:** make and print worksheets | **[Open the kit](https://vonglurt.github.io/chancerycursive/)** |
+| **Work offline:** the whole kit in one file | [Download the page](https://github.com/vonglurt/chancerycursive/releases/download/v1.19.0/chancery-cursive-v1.19.0-offline.html), then open it in a browser |
 | **Print the full workbook** now | [PDF, landscape](https://github.com/vonglurt/chancerycursive/releases/download/v1.19.0/chancery-cursive-v1.19.0-workbook-2.0mm-landscape.pdf) · [portrait](https://github.com/vonglurt/chancerycursive/releases/download/v1.19.0/chancery-cursive-v1.19.0-workbook-2.0mm-portrait.pdf) |
 | **Install the font** | **[Download v1.19.0](https://github.com/vonglurt/chancerycursive/releases/tag/v1.19.0)** · [How to install](fonts/INSTALL.md) |
 | **See a sample** first | [Sample PDF, 2 pages](docs/sample-2.0mm-letter.pdf) · [Print-size image](docs/images/font-sample.png) |

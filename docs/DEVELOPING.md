@@ -17,6 +17,7 @@ The kit is one HTML page and eight scripts, with no build step. Open `index.html
 | `js/vendor/` | jsPDF 2.5.1 and svg2pdf.js 2.2.3 (MIT), for Save as PDF; Clipper 6.4.2 (Boost), which merges each letter's nib track into one outline and insets it for the inline. |
 | `assets/ui-fonts/` | EB Garamond and IBM Plex Sans (SIL OFL 1.1), the interface fonts. |
 | `tools/font/` | Builds every font file in `fonts/` from `js/letters.js`. |
+| `tools/make-standalone.py` | Packs the whole kit into one offline HTML file for the releases. |
 | `tools/make-pdfs.sh` | Regenerates the ready-made PDFs in `print/` with headless Chrome. |
 | `tools/check-nib-width.js` | Checks that letters come out exactly as wide as the nib. |
 
@@ -45,6 +46,14 @@ node tools/check-nib-width.js
 ```
 
 It sweeps the kit's own nib along test strokes for 1.5 to 4.0 mm pens and prints the widths; it exits with an error if a broad stroke is not the nib's width.
+
+## Build the offline copy
+
+```sh
+python3 tools/make-standalone.py        # writes chancery-cursive-v<version>-offline.html
+```
+
+It packs `index.html`, the scripts, the interface fonts and the PDF maker into one HTML file that needs no internet connection. Attach it to each release.
 
 ## Rebuild the PDFs
 
