@@ -87,7 +87,7 @@ An optional layer that grows a border from the edges of the page into its white 
 
 | Setting | What it does |
 | --- | --- |
-| **Border** | **Rose and scrolling vines** grows veined leaves, tendrils and staggered blossoms from a plaque border, with a large layered rose where there is room. **Celtic ribbon knot** draws paired lines that alternate over and under, with trefoil medallions. **1970s coach stripes** sweeps parallel lines through rises and falls around sunset badges. **Engraved guilloche** interlaces fine curves around engraved rosettes. The other styles draw ivy, twisting vines, Roman arcades with a small temple, stepped frets with a radiant crest, or strings of beads with tassels. |
+| **Border** | **Rose and scrolling vines** grows veined leaves, tendrils and staggered blossoms from a plaque border, with a large layered rose where there is room. **Celtic ribbon knot** draws paired lines that alternate over and under, with trefoil medallions. **1970s coach stripes** sweeps parallel lines through rises and falls around sunset badges. **Engraved guilloche** interlaces fine curves around engraved rosettes. Other styles include ivy, Roman arcades and the botanical collection. Saved designs can still use the older twisting vines, steps and beads. |
 | **Border ink** | **Match lettering** is the default and keeps the existing font type and tone. **Very faint** shows a pale 0.1 mm centerline to trace by hand. **Full black** prints the entire decoration nib stroke in solid black. |
 | **Border profile** | **Fine edge** draws one delicate line in up to 3 mm, and **Thin band** fits parallel strokes into up to 7 mm. **Expanding band** keeps the same fine nib and spreads the lines out where the page has more room. These profiles simplify any theme for triptychs and other tight layouts. Fine edge caps the decoration nib at 0.35 mm. Thin band and Expanding band cap it at 0.65 mm. **Original ornament** retains the full artwork. |
 | **Nested bands** | Choose one to four bands for the original rose, knot, coach stripe, and guilloche styles. In **Expanding band**, the control sets the number of parallel tracks. They share the available reach. A shallow reach or wide pen can reduce the number the page can fit. |
@@ -101,6 +101,12 @@ An optional layer that grows a border from the edges of the page into its white 
 | **Another pattern** | Grows a different one with the same settings. |
 
 The words, pictures and parts already on the page are the mask: the decoration is laid out around them and moves as you type or drag. On a page of two or three parts it keeps to the margins around all of them, and with very little room, parts of a band can disappear. Move or resize the lettering to open up the border. For the largest rose and clearest engraved detail, start with one wide band and a fine decoration pen. The decoration pen is independent of each text box’s nib. A page with a border around the whole of it is decorated just inside that border. The decoration stays as you try templates, and a design you save keeps its own. A link can add one to any template: `?view=poster&posterPreset=quote&posterBorder=flowers&posterBorderFrom=top`.
+
+#### Botanical borders and inline lettering
+
+Choose **Eden**, **Wild Rose**, **Gothic Garden**, **Acanthus**, **Filigree** or **Living Manuscript** under **Decoration → Border**. The generator reserves space around stems and flower heads as it grows. Increase reach for larger leaves and secondary branches. **Another pattern** changes their placement. **Very faint** produces centerlines for hand lettering.
+
+Under **The whole page**, select **Inner Line** and enable **Botanical inline fill** to run a miniature leafy vine inside the lettering. Try a 3–5 mm lettering nib. The vine follows the original strokes and is clipped inside the outline. Very narrow strokes stay open.
 
 #### Illuminated borders
 

@@ -97,6 +97,175 @@
   }
   function bezier(a, c, b, n) { const P = []; for (let i = 0; i <= n; i++) { const u = i / n, v = 1 - u; P.push([v * v * a[0] + 2 * u * v * c[0] + u * u * b[0], v * v * a[1] + 2 * u * v * c[1] + u * u * b[1]]); } return P; }
 
+  const GARDENS = { eden: 'Eden', wildrose: 'Wild Rose', gothic: 'Gothic Garden',
+    acanthus: 'Acanthus', filigree: 'Filigree', manuscript: 'Living Manuscript' };
+
+  // A rosette with staggered tiers, or the folded petals of a wild rose.
+  function blossom(c, r, angle, rose, pen) {
+    const paths = [];
+    const polar = (a, k) => add(c, [Math.cos(a), Math.sin(a)], r * k);
+    const tiers = rose && r > 6 * pen ? [1, 0.68, 0.4] : [1];
+    tiers.forEach((scale, j) => {
+      const n = rose ? 7 - j : 5;
+      const path = [];
+      for (let i = 0; i <= n * 12; i++) {
+        const a = angle + j * 0.61 + 2 * Math.PI * i / (n * 12);
+        const lobe = Math.abs(Math.sin(Math.PI * i / 12));
+        path.push(polar(a, scale * (rose ? 0.73 + 0.27 * lobe : 0.42 + 0.58 * Math.sqrt(lobe))));
+      }
+      paths.push(path);
+      if (rose && j === 0 && r > 9 * pen) {
+        for (let i = 0; i < n; i++) {
+          const a = angle + 2 * Math.PI * i / n;
+          paths.push(bezier(polar(a + 0.11, 0.72), polar(a + 0.44, 1.1), polar(a + 0.69, 0.8), 9));
+        }
+      }
+    });
+    paths.push(ring(c, r * (rose ? 0.16 : 0.2)));
+    return paths;
+  }
+
+  // Branches share a stem, but every terminal reserves its own disk. Test
+  // neighboring disks and stem samples before committing a complete spray.
+  function garden(o, pen) {
+    const { root: R, style } = o, rand = rng(o.seed), out = [];
+    const reach = Math.min(o.profile === 'fine' ? 3 : o.profile === 'thin' ? 7 : o.reach, R.w / 2, R.h / 2);
+    const want = EDGES[o.from] || EDGES.all, grade = GRADIENTS[o.full] || GRADIENTS.even;
+    const cx = R.x + R.w / 2, pad = pen / 2 + 0.08;
+    const mirror = ([x, y]) => [2 * cx - x, y];
+    const obstacles = o.rects.slice();
+    if (o.mirror) o.rects.forEach(r => obstacles.push({ ...r, x: 2 * cx - r.x - r.w }));
+    const clear = ([x, y], r = 0) => {
+      const l = x - R.x, t = y - R.y, b = R.h - t, right = R.w - l;
+      if (Math.min(l, t, b, right) < pad + r || o.mirror && x > cx - r + 0.001) return false;
+      const depth = Math.min(want.includes('T') ? t : Infinity, want.includes('B') ? b : Infinity,
+        want.includes('L') ? l : Infinity, want.includes('R') ? right : Infinity);
+      if (depth + r + pad > reach) return false;
+      return obstacles.every(q => Math.hypot(Math.max(q.x - x, 0, x - q.x - q.w),
+        Math.max(q.y - y, 0, y - q.y - q.h)) >= o.gap + pad + r);
+    };
+    const put = P => {
+      if (P.length < 2) return;
+      out.push(P.map(p => p.map(r2)));
+      if (o.mirror) out.push(P.map(p => mirror(p).map(r2)));
+    };
+    const cells = new Map(), stride = 12;
+    function reserve(p, radius) {
+      const x = Math.floor(p[0] / stride), y = Math.floor(p[1] / stride), key = y * 1000 + x;
+      if (!cells.has(key)) cells.set(key, []);
+      cells.get(key).push({ p, radius });
+    }
+    function vacant(p, radius) {
+      if (!clear(p, radius)) return false;
+      const x = Math.floor(p[0] / stride), y = Math.floor(p[1] / stride);
+      const n = Math.ceil((radius + 14 + pen) / stride);
+      for (let i = x - n; i <= x + n; i++) for (let j = y - n; j <= y + n; j++) {
+        const list = cells.get(j * 1000 + i);
+        if (list && list.some(q => Math.hypot(q.p[0] - p[0], q.p[1] - p[1]) < radius + q.radius + pen + 0.25)) return false;
+      }
+      return true;
+    }
+    const anchors = [];
+    for (const side of want) {
+      if (o.mirror && side === 'R') continue;
+      const horizontal = side === 'T' || side === 'B';
+      const length = horizontal ? R.w : R.h, end = horizontal && o.mirror ? length / 2 : length;
+      const normal = { T: [0, 1], B: [0, -1], L: [1, 0], R: [-1, 0] }[side];
+      const tangent = horizontal ? [1, 0] : [0, 1];
+      const origin = [R.x + (side === 'R' ? R.w : 0), R.y + (side === 'B' ? R.h : 0)];
+      const cycles = Math.max(1, Math.round(length / (reach < 8 ? 18 : 41)));
+      const spine = s => {
+        const root = add(origin, tangent, s);
+        const g = grade({ x: (root[0] - R.x) / R.w, y: (root[1] - R.y) / R.h,
+          corner: 2 * Math.min(s, length - s) / length });
+        const wave = Math.sin(Math.PI * cycles * s / length) ** 2;
+        let d = pad + Math.min(5, (reach - 2 * pad) * 0.22) * (0.3 + 0.7 * g) * wave;
+        while (d > pad && !clear(add(root, normal, d))) d = Math.max(pad, d - 0.4);
+        return { p: add(root, normal, d), g, normal, tangent };
+      };
+      const trim = Math.min(7, reach * 0.29), stop = end < length ? end : end - trim;
+      let P = [];
+      const n = Math.ceil((stop - trim) / 0.65);
+      for (let j = 0; j <= n; j++) {
+        const { p } = spine(trim + j * (stop - trim) / n);
+        if (clear(p)) { P.push(p); reserve(p, 0); }
+        else { put(P); P = []; }
+      }
+      put(P);
+      for (let s = trim + 1; s < stop; s += (4 + 3 * rand()) / Math.sqrt(o.density)) {
+        const a = spine(s);
+        if (clear(a.p)) anchors.push({ ...a, priority: rand() + a.g * 0.5 });
+      }
+    }
+    anchors.sort((a, b) => b.priority - a.priority);
+    for (const { p, normal, tangent, g, branchSize } of anchors) {
+      const rose = style === 'wildrose', filigree = style === 'filigree';
+      const target = branchSize || reach * (0.38 + 0.62 * g) * (0.35 + 0.65 * rand());
+      const sign = rand() < 0.5 ? -1 : 1;
+      for (const scale of [1, 0.73, 0.48, 0.31, 0.19]) {
+        const size = target * scale;
+        const r = Math.min(rose ? 13 : 9, size * (rose ? 0.31 : 0.235));
+        if (r < Math.max(reach > 15 ? 1.4 : 0.58, pen * 0.94)) break;
+        const dir = unit(add(normal, tangent, sign * (0.25 + rand() * 0.91)));
+        const c = add(p, dir, size - r);
+        if (!vacant(c, r)) continue;
+        const bend = add(add(p, tangent, sign * size * 0.35), normal, size * 0.15);
+        const axis = unit([c[0] - bend[0], c[1] - bend[1]]);
+        const start = add(c, axis, -r);
+        const stem = bezier(p, bend, start, Math.max(12, Math.ceil(size * 2)));
+        if (!stem.every(q => clear(q) && (Math.hypot(q[0] - p[0], q[1] - p[1]) < pen + 1.3 || vacant(q, 0)))) continue;
+        const angle = Math.atan2(-axis[1], -axis[0]);
+        const flower = rose && r > 3.4 && rand() < 0.7 || ['eden', 'manuscript'].includes(style) && r > 2 && rand() < 0.42;
+        put(stem);
+        stem.forEach(q => reserve(q, 0));
+        reserve(c, r);
+        if (flower) {
+          blossom(c, r, angle - Math.PI / (rose ? 7 : 5), rose, pen).forEach(put);
+        } else if (filigree || style === 'acanthus' || style === 'manuscript' && rand() < 0.5) {
+          const side = [-axis[1] * sign, axis[0] * sign];
+          const turns = filigree ? 1.35 + Math.min(1.4, r / 5) : 1.22;
+          put(curl(start, axis, side, r, turns));
+          if (style === 'acanthus' && r > pen * 3) {
+            for (const k of [0.56, 0.82]) put(bezier(start, add(c, side, -r * k), add(c, axis, r * k), 16));
+          }
+        } else {
+          const tip = add(c, axis, r), side = [-axis[1], axis[0]];
+          const width = style === 'gothic' ? 0.52 : 0.86;
+          for (const k of [-1, 1]) put(bezier(start, add(c, side, r * width * k), tip, 14));
+          if (r > pen * 2.3) put([start, add(c, axis, 0.78 * r)]);
+          if (r > pen * 5) for (const t of [-0.46, -0.14, 0.18]) {
+            for (const k of [-1, 1]) put([add(c, axis, t * r),
+              add(add(c, axis, (t + 0.25) * r), side, k * width * r * 0.35)]);
+          }
+        }
+        // Grow a second order of branches from the side of long stems.
+        // Queue these after the primary growth so small buds fill the gaps.
+        if (!branchSize && size > 15) {
+          for (const side of [-1, 1]) {
+            const q = stem[Math.floor(stem.length * (side > 0 ? 0.66 : 0.42))];
+            anchors.push({ p: q, normal: unit(add(normal, tangent, side * 1.8)),
+              tangent: normal, g, branchSize: size * 0.55 });
+          }
+        }
+        // Fork from the curved stem into any pockets still available.
+        if (size > 7 && !filigree) for (const t of [0.33, 0.59]) {
+          const index = Math.floor(stem.length * t), q = stem[index];
+          const stemDir = unit([stem[index + 1][0] - q[0], stem[index + 1][1] - q[1]]);
+          const side = t < 0.5 ? -1 : 1;
+          const leafDir = unit(add([-side * stemDir[1], side * stemDir[0]], stemDir, 0.46));
+          const len = Math.min(7, size * 0.28);
+          const leaf = drop(q, leafDir, len, len * 0.19);
+          if (leaf.every(v => clear(v) && (Math.hypot(v[0] - q[0], v[1] - q[1]) < pen + 1.65 || vacant(v, 0)))) {
+            put(leaf);
+            leaf.forEach(v => reserve(v, 0));
+          }
+        }
+        break;
+      }
+    }
+    return out;
+  }
+
   const PLATES = {
     minaret: 'Pomegranate Court', quill: 'Penman’s Garden', treasury: 'Treasury Swag',
     margin: 'Illuminated Margin', eagle: 'Laurel & Plume', cameo: 'Regency Cameo',
@@ -689,6 +858,7 @@
   function build(o) {
     const out = [], R = o.root, rand = rng(o.seed || 1), pen = o.pen || 1, band = /^(roman|aztec|beads)$/.test(o.style);
     if (!o.style || o.style === 'none' || R.w < 40 || R.h < 40) return out;
+    if (Object.hasOwn(GARDENS, o.style)) return garden(o, profilePen(o.profile, pen));
     if (Object.hasOwn(PLATES, o.style)) return plate(o, profilePen(o.profile, pen));
     if (o.profile === 'fine' || o.profile === 'thin' || o.profile === 'expanding') {
       return fittedBorder(o, profilePen(o.profile, pen));
@@ -1047,7 +1217,7 @@
     };
     const curve = (n, fn) => paths.push(Array.from({ length: n + 1 }, (_, i) => fn(i / n)));
     const jewel = Math.min(half * 0.24, radius * 1.65);
-    const petals = { flowers: 5, minaret: 6, compass: 8, guilloche: 9, treasury: 7, cameo: 4 };
+    const petals = { eden: 5, wildrose: 7, gothic: 4, manuscript: 6, flowers: 5, minaret: 6, compass: 8, guilloche: 9, treasury: 7, cameo: 4 };
     const lobes = petals[style];
     if (lobes) {
       curve(96, t => {
@@ -1065,7 +1235,7 @@
       const sway = t => 0.37 * Math.sin(2 * Math.PI * t);
       if (style === 'retro' || style === 'treasury') {
         for (const k of [-1, 0, 1]) curve(40, t => at(sway(t) + k * 0.42, t));
-      } else if (style === 'celtic' || style === 'loops' || style === 'guilloche') {
+      } else if (style === 'celtic' || style === 'loops' || style === 'filigree' || style === 'guilloche') {
         for (const k of [-1, 1]) for (let j = 0; j < 3; j++) {
           const lo = j / 3 + (j && k === 1 ? 0.035 : 0);
           const hi = (j + 1) / 3 - (j < 2 && k === -1 ? 0.035 : 0);
@@ -1120,7 +1290,7 @@
     return paths;
   }
 
-  const KitFlourish = { dividers, build: build, title: title, frame: frame, VINES: /^(flowers|leaves|loops)$/, ORNAMENTS, PROFILES, profilePen, GRADIENTS: GRADIENTS, PLATES, STYLES: { none: 'None', ...PLATES, flowers: 'Rose and scrolling vines', celtic: 'Celtic ribbon knot', retro: '1970s coach stripes', guilloche: 'Engraved guilloche', leaves: 'Vine and leaves', loops: 'Twisting vines and spirals', roman: 'Roman arches and columns', aztec: 'Aztec steps', beads: 'Strings of beads' },
+  const KitFlourish = { GARDENS, dividers, build: build, title: title, frame: frame, VINES: /^(flowers|leaves|loops)$/, ORNAMENTS, PROFILES, profilePen, GRADIENTS: GRADIENTS, PLATES, STYLES: { none: 'None', ...GARDENS, ...PLATES, flowers: 'Rose and scrolling vines', celtic: 'Celtic ribbon knot', retro: '1970s coach stripes', guilloche: 'Engraved guilloche', leaves: 'Vine and leaves', loops: 'Twisting vines and spirals', roman: 'Roman arches and columns', aztec: 'Aztec steps', beads: 'Strings of beads' },
     FROM: { all: 'All four edges', top: 'The top, hanging', bottom: 'The bottom, growing up', sides: 'The two sides', topsides: 'The top and the sides', topbottom: 'The top and the bottom' },
     FULL: { corners: 'In the corners', middle: 'In the middle of each side', top: 'At the top', bottom: 'At the bottom', sides: 'At the sides', even: 'The same all round' } };
   if (typeof window !== 'undefined') window.KitFlourish = KitFlourish;
@@ -1136,16 +1306,20 @@
     const titles = ['The Garden', 'Master Penman', 'Certificate', 'Illumination', 'In Recognition', 'With Honour', 'Our Mission', 'True North'];
     styles.forEach((style, i) => sign(style, PLATES[style], titles[i], 'The art of fine writing',
       { style, reach: 40, pen: 0.48, full: 'even', gap: 4, from: style === 'signature' ? 'topbottom' : 'all' }));
+    Object.entries(GARDENS).forEach(([style, name], i) => {
+      sign(style, name, name, 'The botanical collection', { style, reach: 43, pen: 0.46, full: 'even', seed: 17 + i });
+    });
+    // Keep the original sign links and update their artwork.
+    sign('thanks', 'Thank you, with a flourish', 'Thank You', 'for coming', { style: 'filigree' });
+    sign('fiesta', 'Fiesta', 'Fiesta', 'Music and dancing', { style: 'eden' });
+    sign('market', 'Bead market', 'Bead Market', 'Open every Sunday', { style: 'manuscript' });
     sign('garden', 'Garden party', 'Garden Party', 'Saturday at four', { style: 'flowers', title: true, reach: 42, full: 'even' });
     sign('welcome', 'Welcome, in bloom', 'Welcome', 'to our home', { style: 'flowers', from: 'topsides', full: 'top', seed: 11, reach: 38 }, true);
     sign('knot', 'Celtic ribbon plaque', 'Fáilte', 'A warm welcome', { style: 'celtic', reach: 34, full: 'even' });
     sign('coach', 'Scenic route', 'Scenic Route', 'Take the long way', { style: 'retro', reach: 36, full: 'even', mirror: false });
     sign('engraving', 'Engraved certificate', 'Certificate', 'With distinction', { style: 'guilloche', reach: 34, full: 'even', pen: 0.45 });
     sign('ivy', 'Reading room', 'Reading Room', 'Quiet, please', { style: 'leaves', from: 'top', full: 'even', reach: 44, density: 1.4 });
-    sign('thanks', 'Thank you, with a flourish', 'Thank You', 'for coming', { style: 'loops', loops: 0.9, full: 'corners', reach: 46, title: true, seed: 5 });
     sign('forum', 'The forum', 'The Forum', 'Debate at noon', { style: 'roman', from: 'topsides', reach: 42 });
-    sign('fiesta', 'Fiesta', 'Fiesta', 'Music and dancing', { style: 'aztec', reach: 40 });
-    sign('market', 'Bead market', 'Bead Market', 'Open every Sunday', { style: 'beads', full: 'top', reach: 50, density: 1.5, from: 'topsides', seed: 8 });
   }
   if (typeof module !== 'undefined') module.exports = KitFlourish;
 })();

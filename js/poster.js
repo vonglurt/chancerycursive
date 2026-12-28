@@ -80,13 +80,13 @@
   function cleanDesign(o) {
     o = o && typeof o === 'object' ? o : {};
     return { made: !!o.made, orient: o.orient === 'landscape' ? 'landscape' : 'portrait', pw: num(o.pw, 50, 2000, 0), ph: num(o.ph, 50, 2000, 0),
-      tone: TONES[o.tone] ? o.tone : 'black', font: FONTS[o.font] ? o.font : 'inline', line: num(o.line, 0.1, 0.6, 0.22), link: o.link !== false, snap: o.snap !== false,
+      botanical: o.botanical === true, tone: TONES[o.tone] ? o.tone : 'black', font: FONTS[o.font] ? o.font : 'inline', line: num(o.line, 0.1, 0.6, 0.22), link: o.link !== false, snap: o.snap !== false,
       deco: cleanDeco(o.deco), tiles: Array.isArray(o.tiles) ? o.tiles.slice(0, 60).map(cleanTile) : [] };
   }
 
   /* templates (presets, in the code): whole designs to load. The kit's own are in presets.js; the ones you save are kept with the settings. */
   const PRESETS = window.KIT_PRESETS || [];
-  const plateStyles = Object.keys(FL.PLATES);
+  const plateStyles = [...Object.keys(FL.PLATES), ...Object.keys(FL.GARDENS)];
   // Set aside a margin once, after every built-in collection has loaded.
   PRESETS.forEach(({ design, group }, i) => {
     // Keep panel geometry for rotation without printing the layout guides.
@@ -113,7 +113,7 @@
   const cleanPresets = a => (Array.isArray(a) ? a : []).slice(0, 100).filter(o => o && cleanName(o.name)).map(o => ({ name: cleanName(o.name), design: cleanDesign(o.design) }));
   /* a design as short as it can be written: settings at their usual value are left out, and so are pictures */
   function pack(p) {
-    return Object.assign({ orient: p.orient, pw: p.pw, ph: p.ph, tone: p.tone, font: p.font, line: p.line }, keepsDeco(p) ? { deco: p.deco } : {}, { tiles: p.tiles.map(t => {
+    return Object.assign({ orient: p.orient, pw: p.pw, ph: p.ph, tone: p.tone, font: p.font, line: p.line }, p.botanical ? { botanical: true } : {}, keepsDeco(p) ? { deco: p.deco } : {}, { tiles: p.tiles.map(t => {
       const o = { type: t.type }, D = t.type === 'text' ? WORDS : t.type === 'pic' ? PICTURE : {};
       if (t.role) o.role = t.role;
       ['x', 'y', 'w', 'h'].forEach(k => { o[k] = r1(t[k]); });
@@ -267,20 +267,20 @@
 
     /* ---------------- drawing ---------------- */
     const glyphs = new Map(), laid = new Map();
-    function inked(Ps, nib, draft) {           // pen paths in mm -> the track a nib leaves along them, as an inline or solid, or the line down its middle
+    function inked(Ps, nib, draft, botanical = false) {           // pen paths in mm -> the track a nib leaves along them, as an inline or solid, or the line down its middle
       const p = D(), color = TONES[p.tone];
       if (p.font === 'single') return K.centerLine(Ps, color, p.line);
       if (p.font === 'solid') { const H = [].concat(...Ps.map(P => K.nibHulls(P, nib))); return draft ? '<path d="' + K.polyD(H) + '" fill="' + color + '"/>' : K.solid(H, color); }
-      if (!draft) return K.inline([].concat(...Ps.map(P => K.nibHulls(P, nib))), color, p.line);
+      if (!draft) return K.inline([].concat(...Ps.map(P => K.nibHulls(P, nib))), color, p.line, botanical ? { Ps, nib } : null);
       /* while a box is being dragged: the nib's track in ink, then a nib one line smaller all round in white */
       const c = 2 * p.line / nib, part = (k, th) => K.polyD([].concat(...Ps.map(P => K.nibSteps(P, nib, k, th))));
       return '<path d="' + part(1, K.NIB_THICK) + '" fill="' + color + '"/>' + (c < 1 ? '<path d="' + part(1 - c, Math.max(0, K.NIB_THICK - c)) + '" fill="#ffffff"/>' : '');
     }
     function glyphSvg(ch, t, xh, sh, draft) {
-      const p = D(), key = [ch, t.nib, xh, t.tall, t.tail, t.ws, t.slant, p.tone, p.font, p.line, draft, S.angle].join('|');
+      const p = D(), key = [ch, t.nib, xh, t.tall, t.tail, t.ws, t.slant, p.tone, p.font, p.line, p.botanical, draft, S.angle].join('|');
       let s = glyphs.get(key);
       if (s == null) {
-        s = inked(sh.Ps.map(P => P.map(q => [q[0] * t.nib, -q[1] * t.nib])), t.nib, draft);
+        s = inked(sh.Ps.map(P => P.map(q => [q[0] * t.nib, -q[1] * t.nib])), t.nib, draft, p.botanical);
         if (glyphs.size > 900) glyphs.clear();
         glyphs.set(key, s);
       }
@@ -902,6 +902,7 @@
         '<div class="pbtns">' + actBtn('undo', 'Undo') + actBtn('redo', 'Redo') + '</div>';
       const thePage = '<section class="ppage"><h3>The whole page</h3><div class="controls">' + seg('ps-orient', 'Orientation', [['portrait', 'Portrait'], ['landscape', 'Landscape']]) +
           '<label class="field"><span class="label">Font type</span><select id="ps-font">' + Object.keys(FONTS).map(k => '<option value="' + k + '">' + FONTS[k] + '</option>').join('') + '</select></label>' +
+          '<label class="check" id="ps-fill-field"><input type="checkbox" id="ps-botanical"> Botanical inline fill</label>' +
           '<label class="field"><span class="label">Letter color</span><select id="ps-tone"><option value="black">Black</option><option value="gray">Gray</option><option value="light">Light gray</option></select></label>' +
           '<label class="field slider"><span class="label">Line thickness <output id="ps-line-out"></output></span><input type="range" id="ps-line" min="0.1" max="0.6" step="0.02"></label></div>' +
         '<label class="check"><input type="checkbox" id="ps-link"> Boxes that touch resize together</label><label class="check"><input type="checkbox" id="ps-snap"> Snap to edges and centers</label>' +
@@ -976,6 +977,7 @@
       pick('#ps-type', v => { const t = tile(sel); if (!t) return; t.type = v; commit(); mount(); if (v === 'text' && !t.text) $('#ps-text').focus(); });
       pick('#ps-nibs', v => { const t = tile(sel); if (t) { t.nib = +v; redraw(t); } });
       on('#ps-nib', 'change', cur((t, e) => { const v = parseFloat(e.target.value); if (v >= 0.5 && v <= 10) t.nib = r1(v); redraw(t); }));
+      on('#ps-botanical', 'change', e => { D().botanical = e.target.checked; draw(); commit(); });
       on('#ps-font', 'change', e => { setFont(e.target.value); draw(); commit(); syncPage(); });
       on('#ps-tone', 'change', e => { D().tone = e.target.value; draw(); commit(); });
       on('#ps-line', 'input', e => { D().line = +e.target.value; draw(null, true); syncPage(); });
@@ -1114,7 +1116,7 @@
       async copyLink() {
         const p = pack(D()), c = D().deco, base = location.href.split(/[?#]/)[0];
         const plain = !keepsDeco(D()) || !c.title && Object.keys(DECO).every(k => k === 'style' || k === 'from' || c[k] === DECO[k]);
-        const same = from && PRESETS.some(o => o.id === from.id) && JSON.stringify(p.tiles) === from.tiles && plain;
+        const same = !p.botanical && from && PRESETS.some(o => o.id === from.id) && JSON.stringify(p.tiles) === from.tiles && plain;
         const link = base + '?view=poster' + (same
           ? '&posterPreset=' + encodeURIComponent(from.id) + (from.way ? '&posterOrient=' + from.way : '') + (decorated(D()) ? '&posterBorder=' + c.style + (c.from !== DECO.from ? '&posterBorderFrom=' + c.from : '') : '')
           : '&posterDesign=' + btoa(unescape(encodeURIComponent(JSON.stringify(p)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')) + (same && D().font !== 'inline' && !PRESETS.find(o => o.id === from.id).design.font ? '&posterFont=' + D().font : '');
@@ -1152,7 +1154,12 @@
       const p = D();
       press('#ps-orient', p.orient); $('#ps-font').value = p.font; $('#ps-tone').value = p.tone; $('#ps-line').disabled = p.font === 'solid'; $('#ps-line').value = p.line; $('#ps-line-out').textContent = p.line.toFixed(2) + ' mm';
       $('#ps-link').checked = p.link; $('#ps-snap').checked = p.snap;
+      $('#ps-fill-field').hidden = p.font !== 'inline';
+      $('#ps-botanical').checked = p.botanical;
       const c = p.deco, mmOut = v => v + ' mm';
+      for (const option of $('#ps-dstyle').options) {
+        option.hidden = ['loops', 'aztec', 'beads'].includes(option.value) && option.value !== c.style;
+      }
       $('#ps-dstyle').value = c.style; $('#ps-dink').value = c.ink; $('#ps-dprofile').value = c.profile; $('#ps-dfrom').value = c.from; $('#ps-dfull').value = c.full; $('#ps-dmirror').checked = c.mirror; $('#ps-dtitle').checked = c.title;
       Object.keys(DRANGE).forEach(k => {
         $('#ps-d' + k).value = c[k];
@@ -1165,10 +1172,10 @@
       $('#ps-dink').closest('label').hidden = !hasOrnaments(p);
       const original = c.profile === 'full';
       $('#ps-dloops').closest('label').hidden = !vine || !original;
-      $('#ps-dlayers').closest('label').hidden = !(original && FL.ORNAMENTS.test(c.style) || c.profile === 'expanding' && !Object.hasOwn(FL.PLATES, c.style));
+      $('#ps-dlayers').closest('label').hidden = !(original && FL.ORNAMENTS.test(c.style) || c.profile === 'expanding' && !Object.hasOwn(FL.PLATES, c.style) && !Object.hasOwn(FL.GARDENS, c.style));
       const fixedPattern = original && (c.style === 'celtic' || c.style === 'guilloche');
       $('#ps-dfull').closest('label').hidden = c.style === 'none' || fixedPattern;
-      $('[data-ps="reseed"]').closest('.pbtns').hidden = c.style === 'none' || fixedPattern || !original && !Object.hasOwn(FL.PLATES, c.style);
+      $('[data-ps="reseed"]').closest('.pbtns').hidden = c.style === 'none' || fixedPattern || !original && !Object.hasOwn(FL.PLATES, c.style) && !Object.hasOwn(FL.GARDENS, c.style);
       $('[data-ps="undo"]').disabled = !undo.length; $('[data-ps="redo"]').disabled = !redo.length;
     }
     function syncSize() {

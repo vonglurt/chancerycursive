@@ -204,9 +204,62 @@
   const WIRE = 0.16;         // mm: the inline of a letter to trace
   const MODEL_WIRE = 0.22;   // mm: a black model letter's inline, a little bolder
   const wired = color => color === C.ghost && S.trace !== 'shaded';
-  function inline(polys, color, w) {
+  // Follow the original pen strokes, then intersect the miniature vines with
+  // the inset glyph. The resulting vectors also work in the PDF renderer.
+  function botanicalInk({ Ps, nib }, outline, w, color) {
+    if (nib - 2 * w < 1.05) return '';
+    const paper = inset(outline, w + 0.12);
+    if (!paper.length) return '';
+    const angle = S.angle * Math.PI / 180;
+    const dx = Math.cos(angle), dy = -Math.sin(angle);
+    const radius = (nib - 2 * w) * 0.37;
+    const ink = [];
+    const stroke = P => ink.push(...nibSteps(P, 0.12, 1, 0.62));
+    for (const P of Ps) {
+      let distance = 0;
+      const stem = [];
+      const offset = (p, d) => [p[0] + dx * d, p[1] + dy * d];
+      const at = s => radius * 0.28 * Math.sin(s / radius * 2);
+      let next = radius, sign = 1;
+      for (let i = 1; i < P.length; i++) {
+        const a = P[i - 1], b = P[i], x = b[0] - a[0], y = b[1] - a[1];
+        const len = Math.hypot(x, y);
+        if (!len) continue;
+        const count = Math.ceil(len / (radius * 0.32));
+        for (let j = 0; j < count; j++) {
+          const u = j / count;
+          stem.push(offset([a[0] + x * u, a[1] + y * u], at(distance + u * len)));
+        }
+        while (next <= distance + len) {
+          const u = (next - distance) / len;
+          const p = [a[0] + x * u, a[1] + y * u];
+          if (Math.abs(x * dy - y * dx) > 0.48 * len) {
+            const leaf = [];
+            for (let j = 0; j <= 16; j++) {
+              const t = Math.PI * j / 16, v = Math.sin(t);
+              const d = at(next) * (1 - v) + sign * radius * (v + 0.19 * Math.sin(2 * t));
+              leaf.push(offset([p[0] + x / len * radius * v, p[1] + y / len * radius * v], d));
+            }
+            stroke(leaf);
+            sign *= -1;
+          }
+          next += 1.52 * radius;
+        }
+        distance += len;
+      }
+      if (stem.length) {
+        stem.push(offset(P[P.length - 1], at(distance)));
+        stroke(stem);
+      }
+    }
+    if (!ink.length) return '';
+    const clipped = clipOp(CL.ClipType.ctIntersection, toCL(ink), paper);
+    return clipped.length ? '<path d="' + clD(clipped) + '" fill="' + color + '" fill-rule="evenodd"/>' : '';
+  }
+  function inline(polys, color, w, botanical) {
     const U = union(polys), band = clipOp(CL.ClipType.ctDifference, U, inset(U, w));
-    return '<path d="' + clD(U) + '" fill="#ffffff"/><path d="' + clD(band) + '" fill="' + color + '" fill-rule="evenodd"/>';
+    return '<path d="' + clD(U) + '" fill="#ffffff"/><path d="' + clD(band) + '" fill="' + color + '" fill-rule="evenodd"/>' +
+      (botanical ? botanicalInk(botanical, U, w, color) : '');
   }
   /* split nib: each stroke in the trace tone with a channel two thirds of the nib wide cut down it in white,
      so broad strokes trace as two fine lines and hairlines stay single, like a split pen */
