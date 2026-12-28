@@ -1,0 +1,42 @@
+/* SPDX-License-Identifier: MIT · Copyright (c) 2026 vonglurt
+   Check the decoration layer (js/flourish.js): for every style, edge choice and gradient, on pages with words in
+   different places, nothing is drawn off the page or nearer the words than it should be, the mirrored kind is the
+   same on both sides, and the same seed gives the same pattern.   Usage: node tools/check-flourish.js */
+const F = require('../js/flourish.js');
+const pages = [
+  { name: 'words in the middle', w: 279.4, h: 215.9, rects: [{ x: 70, y: 60, w: 140, h: 90 }] },
+  { name: 'tall, words low', w: 215.9, h: 279.4, rects: [{ x: 30, y: 150, w: 156, h: 100 }] },
+  { name: 'three parts', w: 279.4, h: 215.9, rects: [{ x: 40, y: 40, w: 60, h: 130 }, { x: 110, y: 40, w: 60, h: 130 }, { x: 180, y: 40, w: 60, h: 130 }] },
+  { name: 'a full page', w: 279.4, h: 215.9, rects: [{ x: 10, y: 10, w: 259.4, h: 195.9 }] },
+  { name: 'an empty page', w: 279.4, h: 215.9, rects: [] }
+];
+let bad = 0, runs = 0, least = 1e9;
+const fail = (...a) => { bad++; if (bad < 20) console.log('FAIL', ...a); };
+const far = (p, r) => Math.hypot(Math.max(r.x - p[0], 0, p[0] - r.x - r.w), Math.max(r.y - p[1], 0, p[1] - r.y - r.h));
+for (const pg of pages) for (const style of Object.keys(F.STYLES)) for (const from of Object.keys(F.FROM)) for (const full of Object.keys(F.FULL)) for (const mirror of [true, false]) {
+  const o = Object.assign({ root: { x: 7, y: 7, w: pg.w - 14, h: pg.h - 14 }, style, from, full, mirror, reach: 34, gap: 8, density: 1.2, loops: 0.6, pen: 1, seed: 7 }, pg);
+  const t0 = Date.now(), A = F.build(o), ms = Date.now() - t0; runs++;
+  const tag = [pg.name, style, from, full, mirror ? 'mirrored' : 'free'].join(' / ');
+  if (style === 'none') { if (A.length) fail(tag, 'drew something'); continue; }
+  if (ms > 400) fail(tag, 'slow', ms);
+  if (JSON.stringify(A) !== JSON.stringify(F.build(o))) fail(tag, 'not the same twice');
+  if (pg.name === 'an empty page' && !A.length) fail(tag, 'drew nothing');
+  let near = 1e9;
+  for (const P of A) for (const p of P) {
+    if (!(p[0] >= 6 && p[0] <= pg.w - 6 && p[1] >= 6 && p[1] <= pg.h - 6)) { fail(tag, 'off the page', p); break; }
+    for (const r of pg.rects) near = Math.min(near, far(p, r));
+  }
+  /* on a full page there is no room: only a line at the margin is allowed. Elsewhere all keeps well away */
+  if (pg.name !== 'a full page' && near < o.gap - 2.5) fail(tag, 'too near the words', near.toFixed(1));
+  if (pg.name === 'a full page' && A.some(P => P.some(p => far(p, pg.rects[0]) === 0 && Math.min(p[0] - 10, p[1] - 10, pg.w - 10 - p[0], pg.h - 10 - p[1]) > 2.5))) fail(tag, 'grew over a full page');
+  if (pg.rects.length && pg.name !== 'a full page') least = Math.min(least, near);
+  if (mirror) {
+    const same = (P, Q) => P.length === Q.length && P.every((p, i) => Math.abs(pg.w - p[0] - Q[i][0]) < 0.03 && Math.abs(p[1] - Q[i][1]) < 0.03);
+    if (!A.every(P => A.some(Q => same(P, Q)))) fail(tag, 'the two sides differ');
+  }
+}
+const t = F.title({ ink: { x: 100, y: 20, w: 80, h: 20 }, box: { x: 20, y: 14, w: 240, h: 32 } }), u = F.title({ ink: { x: 22, y: 20, w: 236, h: 20 }, box: { x: 20, y: 14, w: 240, h: 40 } });
+if (t.paths.length < 4 || u.paths.length < 3) fail('title flourish missing');
+for (const P of t.paths.concat(u.paths)) for (const p of P) if (p[0] > 100 && p[0] < 180 && p[1] > 20 && p[1] < 40 && P.length) { fail('title flourish over its words', p); break; }
+console.log(bad ? bad + ' problems in ' + runs + ' patterns' : 'OK: ' + runs + ' patterns; nothing nearer the words than ' + least.toFixed(1) + ' mm with 8 mm asked for');
+process.exit(bad ? 1 : 0);

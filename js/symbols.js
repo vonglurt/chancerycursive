@@ -35,6 +35,13 @@ window.KIT.symbols = [
   { name: 'Arrows and brackets', items: [
     ['→', 'to | implies, right arrow', 'to then rightarrow longrightarrow'], ['←', 'from | left arrow', 'gets leftarrow'], ['↔', 'left and right arrow | if and only if, implies both ways', 'bothways leftrightarrow'], ['↦', 'maps to', 'mapsto'], ['↑', 'up arrow | increases', 'up uparrow'], ['↓', 'down arrow | decreases', 'down downarrow'],
     ['⌊', 'left floor', 'lfloor'], ['⌋', 'right floor', 'rfloor'], ['⌈', 'left ceiling', 'lceil'], ['⌉', 'right ceiling', 'rceil'], ['⟨', 'left angle bracket', 'langle'], ['⟩', 'right angle bracket', 'rangle'], ['‖', 'norm | parallel', 'norm parallel lVert rVert'] ] },
+  { name: 'Astronomy', items: [
+    ['☉', 'sun', 'sun'], ['☽', 'moon | first quarter moon', 'moon'], ['☾', 'waning moon | last quarter moon', 'lastmoon'], ['☿', 'Mercury', 'mercury'], ['♀', 'Venus', 'venus'], ['♁', 'Earth', 'terra'], ['♂', 'Mars', 'mars'],
+    ['♃', 'Jupiter', 'jupiter'], ['♄', 'Saturn', 'saturn'], ['☄', 'comet', 'comet'], ['☆', 'star', 'star'], ['☌', 'conjunction', 'conjunction'], ['☍', 'opposition', 'opposition'], ['☊', 'ascending node', 'ascnode'], ['\ue025', 'orbit | ellipse and its focus', 'orbit'] ] },
+  { name: 'Geometry, music and quanta', items: [
+    ['△', 'triangle', 'triangle'], ['○', 'circle', 'circle'], ['∟', 'right angle', 'rightangle'], ['∡', 'measured angle', 'measuredangle'], ['⌒', 'arc', 'arc'], ['⟂', 'is perpendicular to', 'perpto'], ['∶', 'is to | ratio', 'ratio'], ['∷', 'as | proportion', 'as propor'],
+    ['\ue020', 'tetrahedron | regular solid of 4 faces', 'tetrahedron'], ['\ue021', 'cube | regular solid of 6 faces', 'cube'], ['\ue022', 'octahedron | regular solid of 8 faces', 'octahedron'], ['\ue023', 'dodecahedron | regular solid of 12 faces', 'dodecahedron'], ['\ue024', 'icosahedron | regular solid of 20 faces', 'icosahedron'],
+    ['ℏ', 'reduced Planck constant | h-bar', 'hbar'], ['ħ', 'h with stroke', 'hstroke'], ['ℓ', 'script l | length', 'ell'], ['♭', 'flat', 'flat'], ['♯', 'sharp', 'sharp'] ] },
   { name: 'Electrical parts', items: [
     ['\ue000', 'wire', 'wire'], ['\ue001', 'resistor', 'resistor'], ['\ue002', 'capacitor', 'capacitor'], ['\ue003', 'inductor | coil', 'inductor coil'], ['\ue004', 'diode', 'diode'], ['\ue005', 'light-emitting diode | LED', 'led'],
     ['\ue006', 'battery | cell', 'battery cell'], ['\ue007', 'switch', 'switch'], ['\ue008', 'AC source', 'acsource'], ['\ue009', 'voltage source | DC source', 'vsource'], ['\ue00a', 'current source', 'isource'],

@@ -6,17 +6,17 @@ FamilyName Chancery Cursive Inline
 Weight Regular
 ItalicAngle -7.0
 IsFixedPitch false
-FontBBox -170 -303 848 850
+FontBBox -170 -303 1000 850
 UnderlinePosition -150
 UnderlineThickness 50
-Version 1.800
+Version 1.900
 Notice Copyright (c) 2026 vonglurt. MIT License or SIL Open Font License 1.1.
 EncodingScheme FontSpecific
 CapHeight 675
 XHeight 375
 Ascender 675
 Descender -300
-StartCharMetrics 421
+StartCharMetrics 454
 C 33 ; WX 150 ; N exclam ; B 8 1 184 678 ;
 C 34 ; WX 202 ; N quotedbl ; B 57 489 262 674 ;
 C 35 ; WX 330 ; N numbersign ; B 0 -3 355 528 ;
@@ -438,5 +438,38 @@ C -1 ; WX 450 ; N uni223F ; B 23 22 475 368 ;
 C -1 ; WX 405 ; N uni2393 ; B 8 91 422 299 ;
 C -1 ; WX 495 ; N uni238D ; B -25 1 528 389 ;
 C -1 ; WX 495 ; N uni2127 ; B 42 -3 551 675 ;
+C -1 ; WX 495 ; N uni2609 ; B 31 -3 489 452 ;
+C -1 ; WX 405 ; N uni263D ; B 25 -15 404 480 ;
+C -1 ; WX 405 ; N uni263E ; B 36 -15 414 480 ;
+C -1 ; WX 450 ; N uni263F ; B 77 -149 444 599 ;
+C -1 ; WX 450 ; N female ; B 57 -149 447 539 ;
+C -1 ; WX 450 ; N uni2641 ; B 36 -21 426 659 ;
+C -1 ; WX 540 ; N male ; B 29 -14 539 520 ;
+C -1 ; WX 465 ; N uni2643 ; B 21 -134 454 569 ;
+C -1 ; WX 435 ; N uni2644 ; B 65 -84 389 651 ;
+C -1 ; WX 630 ; N uni2604 ; B 17 1 639 599 ;
+C -1 ; WX 720 ; N uni2606 ; B 33 -53 746 629 ;
+C -1 ; WX 510 ; N uni260C ; B 28 -14 532 524 ;
+C -1 ; WX 570 ; N uni260D ; B 10 -18 603 558 ;
+C -1 ; WX 510 ; N uni260A ; B 8 -10 494 539 ;
+C -1 ; WX 398 ; N uni210F ; B -8 -3 398 678 ;
+C -1 ; WX 398 ; N hbar ; B -8 -3 398 678 ;
+C -1 ; WX 315 ; N uni2113 ; B 7 4 344 662 ;
+C -1 ; WX 480 ; N uni25B3 ; B 5 1 468 449 ;
+C -1 ; WX 465 ; N circle ; B 39 -14 459 403 ;
+C -1 ; WX 345 ; N orthogonal ; B 27 0 340 378 ;
+C -1 ; WX 375 ; N uni2221 ; B 5 -74 377 434 ;
+C -1 ; WX 480 ; N uni2312 ; B 16 91 479 318 ;
+C -1 ; WX 142 ; N uni2236 ; B 29 48 135 342 ;
+C -1 ; WX 285 ; N uni2237 ; B 29 48 270 342 ;
+C -1 ; WX 330 ; N uni27C2 ; B -3 0 325 378 ;
+C -1 ; WX 300 ; N uni266D ; B 28 9 298 659 ;
+C -1 ; WX 375 ; N uni266F ; B 5 -119 410 554 ;
+C -1 ; WX 570 ; N uniE020 ; B 17 -29 563 599 ;
+C -1 ; WX 585 ; N uniE021 ; B 12 1 611 554 ;
+C -1 ; WX 630 ; N uniE022 ; B 36 -149 615 659 ;
+C -1 ; WX 870 ; N uniE023 ; B 36 -164 866 674 ;
+C -1 ; WX 990 ; N uniE024 ; B 23 -269 1000 779 ;
+C -1 ; WX 885 ; N uniE025 ; B 27 -44 868 494 ;
 EndCharMetrics
 EndFontMetrics

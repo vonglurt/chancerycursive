@@ -42,7 +42,7 @@
   .wrap { max-width: 880px; margin: 0 auto; }
   .masthead { padding-block: 32px 20px; }
   .masthead .wrap { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 24px; }
-  .masthead .wrap, .wrap.dash, .wrap.more { max-width: 1080px; }
+  .masthead .wrap, .wrap.part { max-width: 1080px; }
   h1 { margin: 0; font: 500 clamp(34px, 6vw, 52px)/1.05 var(--font-display); letter-spacing: -.01em; text-wrap: balance; }
   h1 em { font-style: italic; color: var(--accent); }
   .lede { margin: 8px 0 0; max-width: 62ch; color: var(--muted); }
@@ -96,17 +96,19 @@
   .spec-note { grid-column: 1 / -1; margin: 0; font-size: 13px; color: var(--muted); }
   .status { margin: 8px 0 14px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
-  /* dashboard: three ways in, then a quiet row of other sheets */
-  .dash { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-  .card.is-active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-  .card-main, .card-wide { grid-column: 1 / -1; }
-  .card h2 { margin: 0; font: italic 500 24px/1.2 var(--font-display); }
-  .card-main h2 { font-size: 30px; }
-  .card p { margin: 0; max-width: 64ch; }
+  /* the sections: one under another, full width, each hung on the red line that runs down from the map */
+  .part { text-align: center; scroll-margin-top: 12px; }
+  .part::before { content: ""; display: block; width: 0; height: 56px; margin: 0 auto 10px; border-left: 2px solid var(--rose); }
+  .part-title { margin: 0 0 14px; font: italic 500 34px/1.2 var(--font-display); }
+  .rows { text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+  .card { padding: 24px 28px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .card + .card { border-top: 1px solid var(--line); }
+  .card h3 { margin: 0; font: italic 500 24px/1.2 var(--font-display); }
+  .card p { margin: 0; max-width: 68ch; }
+  @media (max-width: 640px) { .card { padding: 18px 16px; } }
   .card-designer { gap: 16px; }
   .ex-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px 32px; }
-  .ex-head > div { flex: 1 1 380px; } .ex-head h2 { margin-bottom: 6px; }
+  .ex-head > div { flex: 1 1 380px; } .ex-head h3 { margin-bottom: 6px; }
   #ex-kind { font-size: 16px; padding: 10px 12px; min-width: 250px; border-color: var(--accent); }
   .ex-cards { display: grid; grid-auto-flow: column; grid-auto-columns: 172px; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; padding: 2px 2px 10px; }
   .ex-cards .tcard { align-content: start; }
@@ -118,16 +120,15 @@
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chips button { font: 500 13px var(--font-ui); color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
   .chips button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
-  .more { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 18px auto 0; }
+  .more { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; }
   .more .label { margin-right: 4px; }
   .more [data-view] { font: 500 13px var(--font-ui); color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
   .more [data-view]:hover { color: var(--fg); border-color: var(--fg); }
   .more [data-view][aria-current="true"] { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
   .more [data-view].is-printed::after { content: " \2713"; color: var(--accent); }
-  @media (max-width: 720px) { .dash { grid-template-columns: minmax(0, 1fr); } }
 
   /* the map: you are here, then three ways to go, each a link to its section */
-  .map { max-width: 1080px; margin-bottom: 28px; text-align: center; }
+  .map { max-width: 1080px; text-align: center; }
   .masthead .wrap { position: relative; display: flex; flex-direction: column; align-items: center; }
   .masthead { padding-bottom: 0; }
   .masthead .ghost-btn { position: absolute; top: 0; right: 0; }
@@ -159,14 +160,32 @@
   .stop-steps { display: flex; flex-wrap: wrap; justify-content: center; font-size: 13px; font-weight: 500; }
   .stop-steps span + span::before { content: "\2192"; margin-inline: 7px; color: var(--rose); }
   .stop-go { margin-top: auto; padding-top: 4px; color: var(--accent); font-weight: 600; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
-  .dash [id], .dash-title { scroll-margin-top: 16px; }
-  .dash-title { grid-column: 1 / -1; margin: 14px 0 -4px; font: italic 500 30px/1.2 var(--font-display); }
   a.act { text-decoration: none; }
   @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
   @media (max-width: 640px) {
     .stops { grid-template-columns: minmax(0, 1fr); padding-top: var(--drop); }
     .stops li::before, .stops li::after { display: none; }
     .stop svg { max-width: 150px; }
+  }
+
+  /* the great works on a line of time: a stop for each, in the order of the book */
+  .times { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .times li { position: relative; }
+  .times li::before { content: ""; position: absolute; top: 31px; left: 0; right: 0; border-top: 2px solid var(--rose); }
+  .times li:first-child::before { left: 50%; } .times li:last-child::before { right: 50%; }
+  .times button { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 0 8px 10px; background: none; border: 0; border-radius: 10px; color: var(--fg); font: 400 13px/1.4 var(--font-ui); cursor: pointer; }
+  .times .disc { width: 62px; height: 62px; border-radius: 50%; background: var(--surface); border: 2px solid var(--rose); display: grid; place-items: center; margin-bottom: 4px; }
+  .times .disc svg { width: 40px; height: 40px; fill: var(--fg); }
+  .times button:hover .disc, .times button[aria-pressed="true"] .disc { background: var(--accent-soft); border-color: var(--accent); }
+  .times strong { font: italic 500 20px/1.2 var(--font-display); }
+  .times .when { font-weight: 600; font-variant-numeric: tabular-nums; } .times .about { color: var(--muted); }
+  .times .many { color: var(--accent); font-weight: 600; }
+  @media (max-width: 760px) {
+    .times { grid-template-columns: minmax(0, 1fr); }
+    .times li::before { top: 0; bottom: 0; left: 30px; right: auto; border-top: 0; border-left: 2px solid var(--rose); }
+    .times li:first-child::before { left: 30px; top: 31px; } .times li:last-child::before { right: auto; bottom: calc(100% - 31px); }
+    .times button { display: grid; grid-template-columns: 62px 1fr; column-gap: 14px; text-align: left; justify-items: start; }
+    .times .disc { grid-row: 1 / span 5; }
   }
 
   /* settings screen */
@@ -201,23 +220,37 @@
   .foot a { color: var(--accent); }
   .settings .spec { margin: 14px 0 0; background: var(--bg); }
 
-  /* page designer: the page on the left, its boxes drawn over it, the panel on the right */
+  /* page designer: it takes over the window. Its bar on top; under it the templates, the page with its boxes, and the panel */
   @media screen {
-    .is-poster .studio { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 24px; align-items: start; padding-bottom: 56px; }
-    .is-poster .sheets { position: sticky; top: 16px; padding: 4px 0 0; }
-    .poster-sheet { position: relative; width: min(100%, calc((100vh - 40px) * var(--ratio))); max-width: none; }
-    .poster-panel { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
-    @media (max-width: 960px) {
-      .is-poster .studio { grid-template-columns: minmax(0, 1fr); gap: 14px; }
-      .is-poster .poster-bar { grid-template-columns: minmax(0, 1fr); }
-      .is-poster .sheets { top: 0; z-index: 4; background: var(--bg); padding-block: 8px; }
-      .poster-sheet { width: min(100%, calc(52vh * var(--ratio))); }
-      .poster-panel { position: static; max-height: none; }
+    .is-poster .masthead, .is-poster .map, .is-poster .part, .is-poster .foot { display: none; }
+    .is-poster .preview { max-width: none; margin: 0; padding: 0; border: 0; }
+    .is-poster .pv-bar { padding: 10px 0; border-bottom: 1px solid var(--line); flex-wrap: nowrap; }
+    .is-poster .pv-bar h2 { flex: 0 0 auto; } .is-poster .pv-bar .status { order: 0; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .is-poster .studio { display: grid; grid-template: "start tools panel" auto "start page panel" minmax(0, 1fr) / 292px minmax(0, 1fr) 340px; column-gap: 18px; height: calc(100vh - 62px); }
+    .poster-bar { grid-area: start; } .poster-tools { grid-area: tools; } .is-poster .sheets { grid-area: page; } .poster-panel { grid-area: panel; }
+    .is-poster .sheets { min-height: 0; padding: 0 0 14px; overflow: auto; }
+    .poster-sheet { position: relative; width: min(100%, calc((100vh - 142px) * var(--ratio))); max-width: none; }
+    .poster-bar { min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 14px 0; }
+    .poster-bar .tcards { flex: 1 1 0; min-height: 0; max-height: none; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
+    .poster-bar .tpage { height: 92px; } .poster-bar .tpage canvas { max-height: 92px; }
+    .poster-panel { overflow: auto; overscroll-behavior: contain; padding: 14px 4px 24px 18px; border-left: 1px solid var(--line); }
+    .poster-tools { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 14px 0 10px; }
+    @media (max-width: 1060px) {
+      .is-poster .pv-bar { flex-wrap: wrap; } .is-poster .pv-bar h2 { flex: 1 1 auto; } .is-poster .pv-bar .status { flex: 1 1 100%; order: 3; white-space: normal; }
+      .is-poster .studio { display: flex; flex-direction: column; height: auto; }
+      .is-poster .sheets { position: static; overflow: visible; }
+      .poster-bar { order: -1; padding-bottom: 0; }
+      .poster-bar .tcards { flex: none; display: grid; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 132px; overflow-x: auto; }
+      .poster-sheet { width: min(100%, calc(70vh * var(--ratio))); }
+      .poster-panel { border-left: 0; border-top: 1px solid var(--line); padding: 14px 0 24px; }
     }
   }
-  .poster-bar { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 28px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
-  .pbar { display: grid; gap: 10px; }
-  .pbar .checks { gap: 0 18px; } .pbar .check { padding-block: 0; }
+  .poster-bar h3 { margin: 0; font: 600 12px var(--font-ui); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+  .poster-bar select, .poster-bar input { width: 100%; }
+  .is-poster .pv-bar #save-pdf, .is-poster .pv-bar #print { order: 1; }
+  .ppage { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); display: grid; gap: 10px; justify-items: start; }
+  .ppage .psliders, .ppage .controls { width: 100%; }
+  .ppage h3 + input { margin-top: -4px; } .ppage .check + h3 { margin-top: 14px; }
   .poster-panel h3 { margin: 0 0 10px; font: 600 12px var(--font-ui); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
   .poster-panel #ps-say:empty { display: none; }
   .poster-panel #ps-words, .poster-panel #ps-pic { display: grid; gap: 12px; margin-top: 12px; }
@@ -227,19 +260,6 @@
   .poster-panel #ps-words .pbtns, .poster-panel #ps-pic .pbtns { margin-top: 0; }
   .poster-panel .check { padding-block: 4px; }
   .studio button:disabled { opacity: .45; cursor: default; }
-  .pthumbs { display: grid; grid-template-columns: repeat(auto-fit, minmax(66px, 1fr)); gap: 6px; }
-  .pthumbs button { font: 500 11px/1.25 var(--font-ui); color: var(--fg); background: none; border: 1px solid transparent; border-radius: 8px; padding: 6px 2px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 5px; }
-  .pthumbs button:hover { border-color: var(--accent); color: var(--accent); }
-  .pthumbs svg { width: 34px; height: 44px; fill: none; stroke: var(--muted); }
-  .pthumbs .p { fill: var(--line); stroke: none; }
-  .pthumbs .t { stroke: var(--accent); stroke-width: 3; stroke-linecap: round; }
-  .ppresets { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; border-top: 1px solid var(--line); padding-top: 14px; }
-  .thead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
-  .thead h3 { margin: 0; font: 500 24px/1.2 var(--font-display); }
-  .thead .seg { flex-wrap: wrap; }
-  .thead small { font-size: 12px; opacity: .75; }
-  #ps-tway { margin-left: auto; } #ps-tway button { font-size: 13px; padding: 6px 10px; }
-  #ps-tfind { flex: 0 1 200px; min-width: 150px; }
   /* a little over two rows show, so the page itself stays near; the rest scroll */
   .tcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(156px, 45%), 1fr)); gap: 10px; max-height: 400px; overflow-y: auto; overscroll-behavior: contain; padding: 2px; }
   .tcards > div { position: relative; display: grid; }
@@ -247,11 +267,11 @@
   .tcard:hover { border-color: var(--accent); color: var(--accent); }
   .tpage { display: grid; place-items: center; width: 100%; height: 116px; }
   .tpage svg { display: block; max-width: 100%; height: 100%; background: var(--surface); border-radius: 2px; box-shadow: 0 0 0 1px var(--line); fill: none; stroke: var(--fg); stroke-linecap: round; stroke-linejoin: round; }
+  .tpage canvas { display: block; max-width: 100%; max-height: 116px; border-radius: 2px; box-shadow: 0 0 0 1px var(--line); }
   .tpage .p { fill: var(--accent-soft); stroke: none; }
-  .tpage .b { stroke: var(--muted); stroke-width: 1.2; }
+  .tpage .t { stroke: var(--accent); stroke-width: 3; }
   .tcards .pdel { position: absolute; top: 3px; right: 3px; font: 500 13px/1.2 var(--font-ui); padding: 3px 7px; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
   .tcards .pdel[data-del="1"] { color: var(--rose); border-color: var(--rose); }
-  .ppresets .pbtns { align-items: center; }
   #ps-name { width: 200px; font-size: 13px; padding: 6px 10px; }
   .pbtns { display: flex; flex-wrap: wrap; gap: 6px; }
   .pbtns .ghost-btn, .pquote .ghost-btn { font-size: 13px; padding: 6px 10px; }
@@ -353,12 +373,14 @@
   </ul>
 </nav>
 
-<section class="wrap ui dash" aria-label="Dashboard">
-  <article class="card card-main card-designer" data-card="poster" id="make-a-sign">
+<section class="wrap ui part" id="make-a-sign" aria-labelledby="make-t">
+  <h2 class="part-title" id="make-t">Make a sign</h2>
+  <div class="rows">
+  <article class="card card-designer" data-card="poster">
     <div class="ex-head">
       <div>
-        <h2>Design a sign or a page</h2>
-        <p>Pick a page below and change the words, or start with your own. Drag the boxes, add a picture, and print it solid, as an outline to ink, or as a single line.</p>
+        <h3>Pick a page, then change the words</h3>
+        <p>A page opens in the designer. Type your own words, drag the boxes, add a picture, and print it solid, as an outline to ink, or as a single line.</p>
       </div>
       <label class="field"><span class="label">What would you like to make?</span>
         <select id="ex-kind"></select></label>
@@ -366,15 +388,25 @@
     <div class="ex-cards" id="ex-cards" role="group" aria-label="Pages to start from"></div>
     <div class="card-actions">
       <button type="button" class="act act-primary act-big" data-preview="poster">Open the designer</button>
-      <button type="button" class="act" data-print="poster">Print my page&hellip;</button>
-      <button type="button" class="act" data-pdf="poster">Save as PDF</button>
-      <span class="card-status" data-status="poster" aria-live="polite"></span>
+      <span class="note">Your page is kept as you left it.</span>
     </div>
   </article>
 
-  <article class="card card-wide" id="get-the-font">
-    <h2>Get the font</h2>
-    <p>Chancery Cursive for your own computer: solid, inline and split nib, each upright and italic, 420 characters. Free to use, for Mac, Windows and Linux.</p>
+  <article class="card" id="great-works">
+    <h3>The great works of physics and astronomy</h3>
+    <p>Signs from five books that changed how we see the sky, in the order Stephen Hawking gathered them in <cite>On the Shoulders of Giants</cite>: quotes, proofs and points to take home. Pick one to see its pages above.</p>
+    <ol class="times" id="times"></ol>
+  </article>
+
+  </div>
+</section>
+
+<section class="wrap ui part" id="get-the-font" aria-labelledby="font-t">
+  <h2 class="part-title" id="font-t">Get the font</h2>
+  <div class="rows">
+  <article class="card">
+    <h3>Chancery Cursive, for your own computer</h3>
+    <p>Solid, inline and split nib, each upright and italic, 420 characters. Free to use, for Mac, Windows and Linux.</p>
     <div class="card-actions">
       <a class="act act-primary" href="https://github.com/vonglurt/chancerycursive/releases/download/v1.19.0/chancery-cursive-fonts-v1.19.0.zip">Download the fonts (.zip, 6&nbsp;MB)</a>
       <a class="act" href="https://github.com/vonglurt/chancerycursive/blob/main/fonts/INSTALL.md">How to install</a>
@@ -382,10 +414,15 @@
     </div>
   </article>
 
-  <h2 class="dash-title" id="practice">Practice the hand</h2>
+  </div>
+</section>
+
+<section class="wrap ui part" id="practice" aria-labelledby="practice-t">
+  <h2 class="part-title" id="practice-t">Practice the hand</h2>
+  <div class="rows">
 
   <article class="card" data-card="abc">
-    <h2>The alphabet, on two pages</h2>
+    <h3>The alphabet, on two pages</h3>
     <p>Capitals, then small letters, each with a black model, a trace, and a space to write your own. Two pages at 2.0&nbsp;mm; the larger 3.0&nbsp;mm letters need six.</p>
     <div class="card-actions">
       <button type="button" class="act act-primary" data-print-pen="2" data-target="abc"><span class="lbl">Print for a 2.0 mm pen</span></button>
@@ -397,7 +434,7 @@
   </article>
 
   <article class="card" data-card="workbook">
-    <h2>The full workbook</h2>
+    <h3>The full workbook</h3>
     <p>Every lesson in order: the alphabet, the 14 strokes, each letter, joins, quotes, and a final piece to display.</p>
     <p class="card-meta" id="wb-meta"></p>
     <div class="card-actions">
@@ -410,7 +447,7 @@
   </article>
 
   <article class="card" data-card="letters">
-    <h2>Review letters</h2>
+    <h3>Review letters</h3>
     <p>Pick the letters to work on. Each sheet builds a letter stroke by stroke, then gives you lines to trace and write.</p>
     <div class="chips" role="group" aria-label="Letters">
       <button type="button" data-set="all">Everything</button>
@@ -435,7 +472,7 @@
   </article>
 
   <article class="card" data-card="compose">
-    <h2>Write your own text</h2>
+    <h3>Write your own text</h3>
     <p>A quote, a name, a greeting: a trial area to trace, then a clean area for the real piece. Settings can add a title and guides.</p>
     <label class="field comp-text"><span class="label">Your text (Enter starts a new line)</span>
       <textarea id="comp-text" rows="3" spellcheck="true"></textarea></label>
@@ -449,8 +486,8 @@
     </div>
   </article>
 
-  <article class="card card-wide" data-card="tournament">
-    <h2>Chess tournament</h2>
+  <article class="card" data-card="tournament">
+    <h3>Chess tournament</h3>
     <p>A sheet to fill in on the night: a plaque for each name, the rules of play around the border, and arrows to the champion. A page of stroke directions comes first.</p>
     <div class="chips" role="group" aria-label="Tournament format">
       <button type="button" data-tn="rr">Round robin</button>
@@ -486,18 +523,18 @@
     </div>
   </article>
 
+  <nav class="card more" aria-label="More sheets">
+    <span class="label">More sheets</span>
+    <button type="button" data-view="alphabet">The whole alphabet, every script</button>
+    <button type="button" data-view="charmap">Character map</button>
+    <button type="button" data-view="strokes">Basic strokes</button>
+    <button type="button" data-view="order">Stroke order</button>
+    <button type="button" data-view="words">Quotes</button>
+    <button type="button" data-view="study">Random quote</button>
+    <button type="button" data-view="paper">Ruled paper</button>
+  </nav>
+  </div>
 </section>
-
-<nav class="wrap ui more" aria-label="More sheets">
-  <span class="label">More sheets</span>
-  <button type="button" data-view="alphabet">The whole alphabet, every script</button>
-  <button type="button" data-view="charmap">Character map</button>
-  <button type="button" data-view="strokes">Basic strokes</button>
-  <button type="button" data-view="order">Stroke order</button>
-  <button type="button" data-view="words">Quotes</button>
-  <button type="button" data-view="study">Random quote</button>
-  <button type="button" data-view="paper">Ruled paper</button>
-</nav>
 
 <dialog class="settings" id="settings" aria-labelledby="settings-title">
   <div class="settings-head">
@@ -617,6 +654,7 @@
 
 <section class="wrap ui preview" id="preview" aria-labelledby="pv-title">
   <div class="pv-bar">
+    <button type="button" id="leave" class="ghost-btn" hidden>&larr; Back to the kit</button>
     <h2 id="pv-title">Preview</h2>
     <button type="button" id="save-pdf" class="act">Save as PDF</button>
     <button type="button" id="print" class="act act-primary">Print&hellip;</button>
@@ -652,6 +690,7 @@
 
 <div class="studio">
   <div class="poster-bar ui" id="poster-bar" role="group" aria-label="Page" hidden></div>
+  <div class="poster-tools ui" id="poster-tools" role="group" aria-label="Add to the page" hidden></div>
   <main class="sheets" id="sheets"></main>
   <aside class="poster-panel ui" id="poster-panel" aria-label="Page designer" hidden></aside>
 </div>
@@ -663,13 +702,16 @@
   <p class="license">Calligraphy for all. Free and open source: the kit under the <a href="https://github.com/vonglurt/chancerycursive/blob/main/LICENSE">MIT License</a>, the font under <a href="https://github.com/vonglurt/chancerycursive/blob/main/fonts/LICENSE.md">MIT or the SIL Open Font License</a>. Copyright &copy; 2026 vonglurt. Source on <a href="https://github.com/vonglurt/chancerycursive">GitHub</a>. Version <span id="kit-version"></span>.</p>
 </footer>
 
-<script src="js/letters.js?v=93cdd88f72"></script>
-<script src="js/symbols.js?v=4d3006f437"></script>
+<script src="js/letters.js?v=7548cb24d5"></script>
+<script src="js/symbols.js?v=690d264c16"></script>
 <script src="js/quotes.js?v=d973db53f7"></script>
 <script src="js/vendor/clipper.js?v=a650c69466"></script>
-<script src="js/math.js?v=e2ee0ff9b6"></script>
+<script src="js/math.js?v=3c570fcd2c"></script>
 <script src="js/presets.js?v=cb7a6d68ba"></script>
-<script src="js/poster.js?v=60bbc1d833"></script>
-<script src="js/kit.js?v=07bb5f60d3"></script>
+<script src="js/giants.js?v=d7fd72d8e2"></script>
+<script src="js/flourish.js?v=dfedbbffe8"></script>
+<script src="js/compare.js?v=0763665b09"></script>
+<script src="js/poster.js?v=fcaa22ffde"></script>
+<script src="js/kit.js?v=56fde44ed8"></script>
 </body>
 </html>

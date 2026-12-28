@@ -10,7 +10,7 @@ The map at the top, **You are here**, leads to three sections: **Make a sign**, 
 
 | Card | What you get |
 | --- | --- |
-| **Design a sign or a page** | The page designer, with a list of everything it can start from: signs, quotes, room for a painting, formulas and proofs. Pick a kind to see its pages, and press one to open it and change the words. Only the letters, borders and pictures print. |
+| **Make a sign** | The page designer, with a list of everything it can start from: signs, quotes, the great works, engineering side by side, proofs in Lean, formulas and blank layouts. Pick a kind to see its pages, and press one to open it and change the words. Only the letters, borders and pictures print. |
 | **Get the font** | The newest font package to download, with the install steps for each computer. |
 | **The alphabet, on two pages** | One press prints the capitals and the small letters: two pages for a 2.0 mm pen, six for a 3.0 mm pen. The whole alphabet, with every script and symbol, is under **More sheets**. |
 | **The full workbook** | Every lesson in one printout: the alphabet, a contents page that doubles as a kata plan, then strokes, letters, stroke order, quotes and a final composition. |
@@ -39,6 +39,8 @@ Letters are drawn as an **inline** by default: white inside, so your pen has cle
 
 ## The page designer
 
+The designer takes over the window: what to start from on the left, the page in the middle, and the box you chose on the right, with the settings of the whole page below it. **Back to the kit**, or the browser’s Back button, returns to the front page, and your page is kept.
+
 Lay words around a painting or a picture, the way a meme or a T-shirt is made. Nothing prints but the letters and any picture you add: no ruling, no nib ladder, no marks.
 
 **Font type** sets how every letter on the page is drawn. All three have the same shapes, sizes and places, and print and save as PDF as vectors:
@@ -49,7 +51,7 @@ Lay words around a painting or a picture, the way a meme or a T-shirt is made. N
 
 **Line thickness** sets the line of the last two. The font type stays as you load templates, and a design you save keeps its own.
 
-1. **Pick a layout:** header and footer, header, footer, words beside, up both sides, all around, over a picture, or words only. Portrait or landscape. Changing the layout keeps your words, as long as it has a box for them.
+1. **Pick a template, or a layout:** choose **Blank layouts** in the list for header and footer, header, footer, words beside, up both sides, all around, over a picture, two parts, triptych, or words only. Portrait or landscape. Changing the layout keeps your words, as long as it has a box for them.
 2. **Drag the boxes.** Drag a box to move it and its edges to resize it. Boxes that touch resize together, and edges snap to the margins, the center and each other (hold Alt to place freely). Arrow keys move a box 1 mm, or 5 mm with Shift. Type an exact width and height to match a painting.
 3. **Fill each box** with words, a picture or nothing. Type your own words, or pick a quote from the lists.
 4. **Fit the letters to your pen.** Each box has its own pen. The sliders change the letter size, the height of the tall letters, the tails, the width, the slant and the spacing; none of them changes the nib, so every stroke stays exactly one nib wide. Put the cursor between two letters to move just that pair closer or wider.
@@ -79,15 +81,34 @@ Press **Add math**, or tick **Math** in any box of words. Pick one of 48 formula
 
 Each line you type is a line on the page. Brackets, roots and integrals grow to fit what they hold; the nib does not change. Powers and indices are drawn for a finer pen, three quarters of the box's: 1.5 mm beside 2.0 mm, and 1.1 mm for a power of a power.
 
+### Decoration
+
+An optional layer that grows a border from the edges of the page into its white space. It is drawn with the same broad nib as the letters, held at 45°, so every line of it can be written with a pen, and it follows the font type: solid to print, inner line or single line to ink yourself. Find it in the panel under **The whole page**.
+
+| Setting | What it does |
+| --- | --- |
+| **Border** | **Vine and flowers**, **Vine and leaves** or **Loops and curls**: one line runs along the edge and joins all it carries. Flowers stand away from the edge, almost square to it, toward the words, and tip upward on the sides. **Roman columns**: a fret across the top, fluted shafts down the sides, a scroll in each top corner. **Aztec steps**: a stepped fret all round. **Strings of beads**: a string along the edge with strands that hang inward. |
+| **Grows from** | All four edges, the top (hanging), the bottom (growing up), the two sides, the top and the sides, or the top and the bottom. |
+| **Fullest** | Where the growth is thickest and reaches farthest: the corners, the middle of each side, the top, the bottom, the sides, or the same all round. |
+| **Reach into the page** | How far it may grow, in millimeters. |
+| **Space kept around the words** | The white space it leaves around everything on the page. |
+| **How much**, **Loops and curls**, **Pen** | How closely leaves, flowers and beads are set; how often the vine curls; the nib it is drawn with. |
+| **The same on the left and the right** | Draws the left half and mirrors it. |
+| **A flourish on each side of the title** | A swash at each end of the largest words, or a rule under them where there is no room beside. |
+| **Another pattern** | Grows a different one with the same settings. |
+
+The words, pictures and parts already on the page are the mask: the decoration is laid out around them and moves as you type or drag. On a page of two or three parts it keeps to the margins around all of them, and on a page with no room it is only a line at the edge. A page with a border around the whole of it is decorated just inside that border. The decoration stays as you try templates, and a design you save keeps its own. A link can add one to any template: `?view=poster&posterPreset=quote&posterBorder=flowers&posterBorderFrom=top`.
+
 ### Templates
 
-A template is a whole design: its boxes, words, pens, letter settings, orientation and line. Loading one replaces the page; **Undo** brings the old page back. The templates are filed under tabs (Signs, Quotes, Mark Twain, Formulas, Proofs, Impulse proofs, Communication proofs, Circuit proofs, Statics, Dynamics, Mechanics of materials, Thermodynamics, Electromagnetics, Control systems, Worked pages, and Yours once you save one), each card shows its page in small, and the search field finds one by its name or its words.
+A template is a whole design: its boxes, words, pens, letter settings, orientation and line. Loading one replaces the page; **Undo** brings the old page back. The templates are filed by kind in the list under **Start from** (Signs, Quotes, Mark Twain, Formulas, Proofs, Impulse proofs, Communication proofs, Circuit proofs, Statics, Dynamics, Mechanics of materials, Thermodynamics, Electromagnetics, Control systems, Worked pages, the five great works, Side by side, the Lean sets, and Yours once you save one), each card shows its page in small, and the search field finds one by its name or its words.
 
 **Edge to edge.** A page design prints with no border, title or page number. Words run to 6 mm from the edge of the paper, about as near as a home printer reaches, and room for a painting runs to the edge itself. To print a line around a box, tick it in the box's panel.
 
-**Landscape or portrait.** Almost every template is designed landscape. Press **Portrait** or **Landscape** beside the tabs to see and load them all that way, or turn the page you are working on with **Orientation**. The boxes are laid out again and the words resized to fit: room for a painting beside the words becomes room above them. Turning straight back restores the page as it was.
+**Landscape or portrait.** Almost every template is designed landscape. Press **Portrait** or **Landscape** above the templates to see and load them all that way, or turn the page you are working on with **Orientation**. The boxes are laid out again and the words resized to fit: room for a painting beside the words becomes room above them. Turning straight back restores the page as it was.
 
 - **Quote and author** sets a quote in large letters with its author below, each sized to fill its box. Pick a quote from the lists, or press **Random**, and both boxes fill. On the Quotes sheets, **Lay it out as a page** opens the quote you are looking at in this design.
+- **Decorated signs**, seven, one for each border: Garden party, Welcome in bloom, Reading room, Thank you with a flourish, The forum, Fiesta and Bead market.
 - **Signs**, 10 in all, in full black with a border: Welcome, Open, Closed, Reserved, Shoes off, Quiet, Happy birthday, Congratulations, Thank you and Art show. Type over the words to make your own.
 - **Quotes**, 33 in all, nearly all with the author in a box below, so any quote from the lists drops into the same design:
   - Large words across the page: Fall seven times, That’s all folks, A better world, To thine own self, Always through, Knowledge is power, Seize the day, With charity for all, The final frontier, Act of kindness, Measure twice, Muddy water, Leave as friends, Love is immortality, Practice makes progress, Do your duty, They have uncrowned Him, Perfection and function, Skookum as frig, Why you no chooch?, Keep it in a vise, Rough seas, Professional Russian, A very bad day, Have a nice day.
@@ -99,7 +120,7 @@ A template is a whole design: its boxes, words, pens, letter settings, orientati
 - **Impulse proofs**, on the Dirac delta: its area, sifting, scaling, the unit step, the doublet, its flat spectrum, a cosine as two impulses, the impulse train, convolution, the transfer function and the impulse response of an RC circuit.
 - **Communication proofs**: a tone through a linear system, the convolution theorem, modulation, demodulation, quadrature (QAM), the sampling theorem, the spectrum of a pulse, Parseval’s theorem, the matched filter, bit errors in noise, greatest entropy, Shannon’s channel capacity and the Shannon limit.
 - **Circuit proofs**: Kirchhoff’s laws, series and parallel, dividers, superposition, the equivalent networks (Thévenin, Norton, delta to wye, two-port), RC and RL transients, AC and three-phase power, the transformer, the op amp, the impedance of a capacitor, RMS voltage, maximum power transfer, resonance and waves on a transmission line.
-- **Engineering review**, for the Fundamentals of Engineering (FE) exam. Circuit proofs and each tab below start with a page of the formulas to know, then prove the main ones in three to five lines:
+- **Engineering review**, for the Fundamentals of Engineering (FE) exam. Circuit proofs and each kind below start with a page of the formulas to know, then prove the main ones in three to five lines:
   - **Statics:** moments, Varignon’s theorem, couples, equilibrium, friction, belts, centroids and second moments of area.
   - **Dynamics:** constant acceleration, projectiles, motion on a curve and in polar coordinates, rotation, relative velocity, work and energy, momentum, angular momentum, rolling and vibration.
   - **Mechanics of materials:** axial and thermal stress, torsion, bending, shear and moment, deflection, buckling, pressure vessels and principal stress.
@@ -107,8 +128,35 @@ A template is a whole design: its boxes, words, pens, letter settings, orientati
   - **Electromagnetics:** Coulomb, Gauss, Ampère and Faraday, conservation of charge, light, capacitance, inductance and stored energy.
   - **Control systems:** the closed loop, poles and stability, holes, second-order poles, overshoot, settling time, the final value theorem, steady-state error, Routh’s test, gain and phase margins and state space.
 - **Worked pages:** **Calculus, Limits, Laplace transform, Inverse matrix, Logic glossary, Logic** and **Circuits** are finished pages of worked math. **A proof** is filed with the proofs.
+- **Two parts** and **Triptych**, among the blank layouts: a title, two or three equal panels, and a line below. A triptych puts one idea in each wing and what they share in the center. Turned upright, the panels stack.
+- **The great works**, 215 pages in five sets. [More below](#the-great-works)
+- **Side by side**, 28 triptychs that set two subjects beside each other with the idea they share between them: a spring and a circuit, current and heat, a wire and a pipe, a lever and a transformer, an engine and a heat pump, statics and dynamics.
+- **Lean**, 47 proofs in six sets: first steps, statics, dynamics, thermodynamics, circuits and physics. Each page says a fact in words, in symbols, and as a theorem in [Lean 4](https://lean-lang.org), a language in which a computer checks the proof. Every program has been compiled as printed. To run one of the engineering proofs yourself, put these lines above it:
+
+  ```lean
+  open Lean.Grind
+  variable {F : Type} [Field F]
+  ```
+
 - **Save your own:** type a name and press **Save as a template**. The same name again saves over it. Saved templates stay in this browser; the × beside one deletes it, after a second press.
 - **Copy as text** copies the design as one line for `js/presets.js`, to build it into the kit for everyone. Pictures are not copied.
+
+### The great works
+
+Five books, in the order of *On the Shoulders of Giants: The Great Works of Physics and Astronomy*, the collection edited by Stephen Hawking (Running Press, 2002). On the front page they stand on a line of time.
+
+| Set | Pages | Quotes | Proofs | Points to take home |
+| :--- | ---: | ---: | ---: | ---: |
+| 1. Copernicus, 1543, *On the Revolutions of Heavenly Spheres* | 33 | 16 | 13 | 4 |
+| 2. Galileo, 1638, *Two New Sciences* | 40 | 20 | 17 | 3 |
+| 3. Kepler, 1619, *Harmonies of the World*, Book V | 42 | 21 | 18 | 3 |
+| 4. Newton, 1687, *Principia* | 53 | 25 | 25 | 3 |
+| 5. Einstein, 1905 to 1917, *The Principle of Relativity* | 47 | 20 | 23 | 4 |
+
+- **The quotes** are the authors' own words, from translations in the public domain, with US spelling and "..." where words are left out. The small line at the foot gives the work and the place in it, and names the source when the author is quoting someone else. Copernicus is quoted from his dedication only. The quotes are also five lists on the Quotes sheets.
+- **The proofs** are written for this kit, in one, two or three panels, with today's symbols and SI units. "After" in the small line means the idea is the author's and the wording is not. Where a modern value or a later correction is used, the line says so.
+- **The points to take home** are the kit's own summaries. Nothing is taken from Hawking's commentary.
+- **The signs** for the planets, the solids and the rest are described [stroke by stroke](SYMBOLS.md).
 
 ## Chess tournament formats
 

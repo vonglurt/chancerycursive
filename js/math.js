@@ -98,6 +98,7 @@
       }
       if (c === 'bar' || c === 'overline') return { k: 'over', sign: 'bar', body: arg() };
       if (c === 'vec') return { k: 'over', sign: 'vec', body: arg() };
+      if (c === 'dot' && is('mark', '{') || c === 'ddot') return { k: 'over', sign: c, body: arg() };      // a rate of change; a bare \dot is the multiplication dot
       if (c === 'hat' || c === 'widehat') return { k: 'over', sign: 'hat', body: arg() };
       if (c === 'text' || c === 'textrm' || c === 'textit' || c === 'mbox') return { k: 'text', s: words() };
       if (c === 'mathbb') { const s = words(); return { k: 'row', items: [...s].map(x => ({ k: 'ch', c: BB[x] || x, cls: 'ord' })) }; }
@@ -277,7 +278,8 @@
     function over(n, lv) {
       const k = K(lv), e = EDGE * pf(lv), body = inner(n.body, lv), b = empty(), y = Math.max(body.h, 5 * k) + 0.7 * k + e;
       const a = 0.2 * k, z = Math.max(a + 1.8 * k, body.w - 0.5 * k), m = (a + z) / 2;
-      const P = n.sign === 'hat' ? [[[m - 0.9 * k, y], [m, y + 1.1 * k]], [[m, y + 1.1 * k], [m + 0.9 * k, y]]] :
+      const spot = x => [[x - 0.18 * k, y + 0.55 * k], [x + 0.18 * k, y + 0.2 * k]];
+      const P = n.sign === 'dot' ? [spot(m)] : n.sign === 'ddot' ? [spot(m - 0.75 * k), spot(m + 0.75 * k)] : n.sign === 'hat' ? [[[m - 0.9 * k, y], [m, y + 1.1 * k]], [[m, y + 1.1 * k], [m + 0.9 * k, y]]] :
         n.sign === 'vec' ? [[[a, y + 0.5 * k], [z, y + 0.5 * k]], [[z - 0.9 * k, y + 1.2 * k], [z, y + 0.5 * k]], [[z, y + 0.5 * k], [z - 0.9 * k, y - 0.2 * k]]] : [[[a, y], [z, y]]];
       put(b, body, 0, 0); put(b, path(P, lv), 0, 0); b.w = Math.max(body.w, z + e);
       return b;

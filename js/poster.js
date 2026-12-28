@@ -14,8 +14,8 @@
   const TYPES = { none: 'Blank', text: 'Words', pic: 'Picture' };
   const TONES = { black: '#000000', gray: '#6b6b6b', light: '#a8a8a8' };
   const FONTS = { solid: 'Full Black Solid', inline: 'Inner Line', single: 'Single Line' };   // single: the path of the middle of the nib
-  const WORDS = { text: '', nib: 2, fit: true, xh: 5, tall: 1, tail: 1, ws: 1, track: 0, wsp: 3.8, gap: 1, slant: 7, align: 'center', valign: 'middle', dir: 'across', math: false };
-  const STYLE = Object.keys(WORDS).filter(k => !['text', 'dir', 'math'].includes(k));
+  const WORDS = { text: '', nib: 2, fit: true, xh: 5, tall: 1, tail: 1, ws: 1, track: 0, wsp: 3.8, gap: 1, slant: 7, align: 'center', valign: 'middle', dir: 'across', math: false, code: false };   // code: a line never wraps, so a program keeps its shape
+  const STYLE = Object.keys(WORDS).filter(k => !['text', 'dir', 'math', 'code'].includes(k));
   const MATH = window.KitMath, PENS = [1, 0.75, 0.56];   // math: the pens for the line, its powers, and powers of powers, as parts of the box's pen
   const PICTURE = { img: '', pfit: 'cover', zoom: 1, px: 0.5, py: 0.5, light: 0 };
   const RANGE = { nib: [0.5, 10], xh: [XH_MIN, XH_MAX], tall: [0.5, 4], tail: [0.5, 3], ws: [0.6, 1.6], track: [-1.5, 6], wsp: [1.5, 10], gap: [-6, 12], slant: [0, 20],
@@ -33,6 +33,8 @@
     frame: { name: 'All around', t: [['text', 0, 0, 1, 0.16], ['text', 0, 0.16, 0.16, 0.68, 'up'], ['none', 0.16, 0.16, 0.68, 0.68], ['text', 0.84, 0.16, 0.16, 0.68, 'down'], ['text', 0, 0.84, 1, 0.16]],
       w: ['Calligraphy', 'One stroke at a time', 'One letter at a time', 'for all'] },
     over: { name: 'Over a picture', t: [['pic', 0, 0, 1, 1], ['text', 0.04, 0.03, 0.92, 0.2], ['text', 0.04, 0.77, 0.92, 0.2]], w: ['Calligraphy', 'for all'] },
+    parts2: { name: 'Two parts', t: [['text', 0, 0, 1, 0.2], ['text', 0, 0.22, 0.49, 0.64], ['text', 0.51, 0.22, 0.49, 0.64], ['text', 0, 0.88, 1, 0.12]], w: ['Calligraphy', 'Part one', 'Part two', 'for all'], box: [1, 2] },
+    triptych: { name: 'Triptych', t: [['text', 0, 0, 1, 0.2], ['text', 0, 0.22, 0.32, 0.64], ['text', 0.34, 0.22, 0.32, 0.64], ['text', 0.68, 0.22, 0.32, 0.64], ['text', 0, 0.88, 1, 0.12]], w: ['Calligraphy', 'Left', 'Shared', 'Right', 'for all'], box: [1, 2, 3] },
     words: { name: 'Words only', t: [['text', 0, 0, 1, 1]], w: ['Calligraphy for all'] }
   };
 
@@ -56,11 +58,22 @@
     if (o.kern && typeof o.kern === 'object') Object.keys(o.kern).slice(0, 400).forEach(k => { const v = num(o.kern[k], -3, 3, 0); if ([...k].length === 2 && v) t.kern[k] = v; });
     return t;
   }
+  /* the decoration layer (js/flourish.js): a border that grows from the edges into the white space of the page */
+  const FL = window.KitFlourish;
+  const DECO = { style: 'none', from: 'all', full: 'corners', reach: 30, gap: 8, density: 1, loops: 0.4, pen: 1, mirror: true, title: false, seed: 1 };
+  const DRANGE = { reach: [8, 80, 1], gap: [3, 30, 0.5], density: [0.3, 2.5, 0.1], loops: [0, 1, 0.05], pen: [0.5, 3, 0.1] };
+  function cleanDeco(o) {
+    o = o && typeof o === 'object' ? o : {};
+    const d = { style: FL.STYLES[o.style] ? o.style : 'none', from: FL.FROM[o.from] ? o.from : DECO.from, full: FL.FULL[o.full] ? o.full : DECO.full, mirror: o.mirror !== false, title: !!o.title, seed: Math.round(num(o.seed, 1, 99999, 1)) };
+    Object.keys(DRANGE).forEach(k => { d[k] = num(o[k], DRANGE[k][0], DRANGE[k][1], DECO[k]); });
+    return d;
+  }
+  const decorated = p => !!p.deco && (p.deco.style !== 'none' || p.deco.title);
   function cleanDesign(o) {
     o = o && typeof o === 'object' ? o : {};
     return { made: !!o.made, orient: o.orient === 'landscape' ? 'landscape' : 'portrait', pw: num(o.pw, 50, 2000, 0), ph: num(o.ph, 50, 2000, 0),
       tone: TONES[o.tone] ? o.tone : 'black', font: FONTS[o.font] ? o.font : 'inline', line: num(o.line, 0.1, 0.6, 0.22), link: o.link !== false, snap: o.snap !== false,
-      tiles: Array.isArray(o.tiles) ? o.tiles.slice(0, 60).map(cleanTile) : [] };
+      deco: cleanDeco(o.deco), tiles: Array.isArray(o.tiles) ? o.tiles.slice(0, 60).map(cleanTile) : [] };
   }
 
   /* templates (presets, in the code): whole designs to load. The kit's own are in presets.js; the ones you save are kept with the settings. */
@@ -69,7 +82,7 @@
   const cleanPresets = a => (Array.isArray(a) ? a : []).slice(0, 100).filter(o => o && cleanName(o.name)).map(o => ({ name: cleanName(o.name), design: cleanDesign(o.design) }));
   /* a design as short as it can be written: settings at their usual value are left out, and so are pictures */
   function pack(p) {
-    return { orient: p.orient, pw: p.pw, ph: p.ph, tone: p.tone, font: p.font, line: p.line, tiles: p.tiles.map(t => {
+    return Object.assign({ orient: p.orient, pw: p.pw, ph: p.ph, tone: p.tone, font: p.font, line: p.line }, decorated(p) ? { deco: p.deco } : {}, { tiles: p.tiles.map(t => {
       const o = { type: t.type }, D = t.type === 'text' ? WORDS : t.type === 'pic' ? PICTURE : {};
       if (t.role) o.role = t.role;
       ['x', 'y', 'w', 'h'].forEach(k => { o[k] = r1(t[k]); });
@@ -77,7 +90,7 @@
       if (t.border) o.border = true;
       if (t.type === 'text' && Object.keys(t.kern).length) o.kern = t.kern;
       return o;
-    }) };
+    }) });
   }
 
   window.KitPoster = function (K) {
@@ -137,6 +150,8 @@
 
     /* ---------------- words -> lines that fit a box ---------------- */
     const plain = text => String(text || '').split(/\r?\n/).map(p => K.normalize(p));
+    /* the spaces a line starts with, for words set from the left: code keeps its steps */
+    const indents = t => String(t.text || '').split(/\r?\n/).map(p => (t.align === 'left' ? p.length - p.trimStart().length : 0));
     /* the box the letters are laid in: its inside, turned when the words run up or down the side */
     const room = t => { const w = Math.max(1, t.w - 2 * PAD), h = Math.max(1, t.h - 2 * PAD); return t.dir === 'across' ? { w: w, h: h } : { w: h, h: w }; };
     /* a box of math (js/math.js): the same letters, with finer pens for powers and indices */
@@ -167,18 +182,21 @@
       };
       const wrap = limit => {
         const lines = [];
-        plain(t.text).forEach(p => {
-          let cur = '';
-          p.split(' ').filter(Boolean).forEach(w => {
+        const step = indents(t);
+        plain(t.text).forEach((p, n) => {
+          const inset = step[n] * t.wsp * k; let cur = '';
+          if (t.code) { lines.push([p, inset]); return; }
+          /* "..." and the sign that ends a proof stay with the word beside them */
+          p.replace(/^\.\.\. /, '...\u00a0').replace(/ (\.\.\.|∎)(?= |$)/g, '\u00a0$1').split(' ').filter(Boolean).forEach(w => {
             const next = cur ? cur + ' ' + w : w;
-            if (cur) { const m = measure(next); if (m.r - m.l > limit) { lines.push(cur); cur = w; return; } }
+            if (cur) { const m = measure(next); if (m.r - m.l > limit - inset) { lines.push([cur, inset]); cur = w; return; } }
             cur = next;
           });
-          lines.push(cur);
+          lines.push([cur, inset]);
         });
-        while (lines.length && !lines[lines.length - 1]) lines.pop();
-        while (lines.length && !lines[0]) lines.shift();
-        return lines.map(measure);
+        while (lines.length && !lines[lines.length - 1][0]) lines.pop();
+        while (lines.length && !lines[0][0]) lines.shift();
+        return lines.map(l => Object.assign(measure(l[0]), { inset: l[1] }));
       };
       let lines, L, Rt, limit = W;
       /* lines that each fit can still stand wider together, one leaning out left and one right: wrap again, tighter */
@@ -187,7 +205,7 @@
         if (!lines.length) return { lines: [], ok: true, xh: xh };
         L = Infinity; Rt = -Infinity;
         lines.forEach(m => {
-          m.x = t.align === 'left' ? 0 : t.align === 'right' ? -m.w : -m.w / 2 - tan * xh / 2;
+          m.x = t.align === 'left' ? m.inset : t.align === 'right' ? -m.w : -m.w / 2 - tan * xh / 2;
           if (m.at.length) { L = Math.min(L, m.x + m.l); Rt = Math.max(Rt, m.x + m.r); }
         });
         if (Rt - L <= W + 0.01) break;
@@ -267,6 +285,38 @@
         '<g clip-path="url(#' + id + ')" data-picture="' + t.id + '">' + (im.alpha ? '' : '<rect ' + at + ' fill="#ffffff"/>') +
         '<image ' + at + ' preserveAspectRatio="none" opacity="' + r2(1 - t.light) + '" href="' + esc(im.src) + '"/></g>';
     }
+    /* ---------------- the decoration layer ----------------
+       The mask is what the page already holds: each line of words where its ink is, each picture, blank and part.
+       A border round the whole page is not in the way: the decoration grows from just inside it. */
+    function decoPaths(p, lay) {
+      const c = p.deco, W = p.pw, H = p.ph, rects = [], paths = [];
+      if (!decorated(p) || !W || !H) return paths;
+      const frames = p.tiles.filter(t => t.type === 'none' && t.border && t.w >= 0.8 * W && t.h >= 0.8 * H).sort((a, b) => a.w * a.h - b.w * b.h), f = frames[0];
+      const root = f ? { x: f.x + 1.5, y: f.y + 1.5, w: f.w - 3, h: f.h - 3 } : { x: MARGIN + 1, y: MARGIN + 1, w: W - 2 * MARGIN - 2, h: H - 2 * MARGIN - 2 };
+      let head = null;
+      p.tiles.forEach(t => {
+        if (frames.includes(t)) return;
+        if (t.type !== 'text') { rects.push({ x: t.x, y: t.y, w: t.w, h: t.h }); return; }
+        if (!t.text.trim()) return;
+        const L = lay(t), n = t.nib, ink = t.math || t.dir !== 'across' ? [] : L.lines.filter(m => m.at.length).map(m => ({ x: t.x + PAD + (m.x + m.l) * n, y: t.y + PAD + (m.y - m.up) * n, w: (m.r - m.l) * n, h: (m.up + m.dn) * n }));
+        if (!ink.length) { rects.push({ x: t.x + PAD, y: t.y + PAD, w: t.w - 2 * PAD, h: t.h - 2 * PAD }); return; }
+        ink.forEach(r => rects.push(r));
+        const x0 = Math.min(...ink.map(r => r.x)), y0 = Math.min(...ink.map(r => r.y)), size = L.xh * n;
+        if (!head || size > head.size) head = { size: size, box: t, ink: { x: x0, y: y0, w: Math.max(...ink.map(r => r.x + r.w)) - x0, h: Math.max(...ink.map(r => r.y + r.h)) - y0 } };
+      });
+      if (c.title && head) { const tf = FL.title(head); paths.push(...tf.paths); rects.push(...tf.rects); }
+      return paths.concat(FL.build(Object.assign({ w: W, h: H, root: root, rects: rects }, c)));
+    }
+    let decoKey = '', decoInk = '', decoTimer = 0;
+    function decoSvg() {
+      const p = D();
+      if (!decorated(p)) return '';
+      const paths = decoPaths(p, t => laid.get(t.id) || layout(t)), key = JSON.stringify([paths, p.deco.pen, p.font, p.tone, p.line, S.angle]);
+      if (key !== decoKey) { decoKey = key; decoInk = paths.map(P => inked([P], p.deco.pen, false)).join(''); }
+      return decoInk;
+    }
+    function decoNow() { clearTimeout(decoTimer); const g = host && host.querySelector('[data-deco]'); if (g) { const s = decoSvg(); if (g.dataset.key !== decoKey || !s) { g.innerHTML = s; g.dataset.key = s ? decoKey : ''; } } }
+    const decoSoon = () => { clearTimeout(decoTimer); decoTimer = setTimeout(decoNow, 220); };
     function tileSvg(t, draft) {
       return (t.type === 'text' ? wordsSvg(t, draft) : t.type === 'pic' ? pictureSvg(t) : '') +
         (t.border ? '<rect x="' + r2(t.x) + '" y="' + r2(t.y) + '" width="' + r2(t.w) + '" height="' + r2(t.h) + '" fill="none" stroke="' + TONES[D().tone] + '" stroke-width="' + D().line + '"/>' : '');
@@ -349,7 +399,7 @@
       let i = 0;
       p.tiles = L.t.map(a => {
         const at = { type: a[0], x: r1(MARGIN + a[1] * W), y: r1(MARGIN + a[2] * H), w: r1(a[3] * W), h: r1(a[4] * H) };
-        if (a[0] === 'text') { const n = i++; return cleanTile(Object.assign({ nib: S.pen, slant: S.slant }, style, { text: own.length ? '' : L.w[n] }, words.get(a), at, { dir: a[5] || 'across', border: false })); }
+        if (a[0] === 'text') { const n = i++; return cleanTile(Object.assign({ nib: S.pen, slant: S.slant }, style, { text: own.length ? '' : L.w[n] }, words.get(a), at, { dir: a[5] || 'across', border: !!(L.box && L.box.includes(L.t.indexOf(a))) })); }
         return bleed(cleanTile(pics.length ? Object.assign({}, pics.shift(), at, { type: 'pic' }) : at), P.w, P.h);
       });
       p.made = true; p.pw = P.w; p.ph = P.h;
@@ -368,7 +418,7 @@
     function applyDesign(d) {
       ensure();
       const font = D().font;
-      S.poster = cleanDesign(Object.assign(copy(d), { made: true, link: D().link, snap: D().snap }));
+      S.poster = cleanDesign(Object.assign(copy(d), { made: true, link: D().link, snap: D().snap, deco: decorated(d) ? d.deco : D().deco }));
       if (D().font === 'inline') setFont(font);   // the font type stays while you try templates, unless a design was saved with its own
       sel = (D().tiles.find(t => t.type === 'text') || D().tiles[0] || { id: '' }).id;
       ensure();
@@ -385,6 +435,7 @@
         t.w = r1(clamp(t.w * kx, MIN, d.pw)); t.h = r1(clamp(t.h * ky, MIN, d.ph));
         t.x = r1(clamp(b.x + (t.x - a.x) * kx, 0, d.pw - t.w)); t.y = r1(clamp(b.y + (t.y - a.y) * ky, 0, d.ph - t.h));
       };
+      if (stackPanels(d, A, B, move)) return thinner(d, true);
       const art = d.tiles.filter(t => t.type !== 'text' && !t.border), words = d.tiles.filter(t => !art.includes(t)), wide = orient === 'portrait';
       const [x, y, w, h] = wide ? ['x', 'y', 'w', 'h'] : ['y', 'x', 'h', 'w'];   // x, w: the way the painting and the words share the old page
       const a = art[0], lo = Math.min(...words.map(t => t[x])), hi = Math.max(...words.map(t => t[x] + t[w]));
@@ -403,7 +454,53 @@
         if (t.gap < 0 && layoutAt(t, t.xh).lines.length > layoutAt(was, was.xh).lines.length) t.gap = WORDS.gap;   // lines set close by eye would run into each other once they break elsewhere
         if (!layoutAt(t, t.xh).ok) t.xh = Math.min(t.xh, layout(Object.assign({}, t, { fit: true })).xh);
       });
+      return thinner(d);
+    }
+    /* words that no longer fit their box at any size this pen can write get a finer pen */
+    function thinner(d, again) {
+      d.tiles.forEach(t => { if (t.type === 'text' && t.text.trim()) {
+        while (t.nib > 0.5 && !layout(t).ok) t.nib = Math.max(0.5, r1(Math.min(t.nib - 0.1, t.nib * 0.88)));
+        if (!t.fit) return;
+        const L = layout(t);
+        if (L.ok && (L.xh < 4 || (again && L.xh > 11))) t.nib = clamp(r1(t.nib * L.xh / 6), 0.5, 10);
+        while (t.nib > 0.5 && !layout(t).ok) t.nib = Math.max(0.5, r1(t.nib - 0.1));
+      } });
       return d;
+    }
+    /* parts that stand side by side, equal and boxed, stack when the page is stood up, and come back beside each other
+       when it is laid down. In a wide part the heading goes to the left of what it heads; in a tall one, above it. */
+    function stackPanels(d, A, B, move) {
+      const same = (a, b) => Math.abs(a - b) < 0.7, up = d.orient === 'portrait', [y, w, h] = up ? ['y', 'w', 'h'] : ['x', 'w', 'h'];
+      const boxed = d.tiles.filter(t => t.border), first = boxed.find(a => boxed.filter(b => same(a[y], b[y]) && same(a.w, b.w) && same(a.h, b.h)).length > 1);
+      if (!first) return false;
+      const row = boxed.filter(b => same(first[y], b[y]) && same(first[w], b[w]) && same(first[h], b[h])), n = row.length;
+      const inside = row.map(p => d.tiles.filter(t => t !== p && !row.includes(t) && t.x + t.w / 2 > p.x && t.x + t.w / 2 < p.x + p.w && t.y + t.h / 2 > p.y && t.y + t.h / 2 < p.y + p.h));
+      const x0 = Math.min(...row.map(p => p.x)), y0 = Math.min(...row.map(p => p.y)), all = { type: 'none', x: x0, y: y0, w: Math.max(...row.map(p => p.x + p.w)) - x0, h: Math.max(...row.map(p => p.y + p.h)) - y0 };
+      const order = row.map((p, i) => i).sort((a, b) => row[a].x - row[b].x || row[a].y - row[b].y), was = row.map(p => ({ x: p.x, y: p.y, w: p.w, h: p.h })), held = new Set([].concat(row, ...inside));
+      d.tiles.forEach(t => { if (!held.has(t)) move(t, A, B); });
+      move(all, A, B);
+      const gap = 5, lw = up ? all.w : (all.w - gap * (n - 1)) / n, lh = up ? (all.h - gap * (n - 1)) / n : all.h;
+      order.forEach((i, at) => {
+        const to = { x: all.x + (up ? 0 : at * (lw + gap)), y: all.y + (up ? at * (lh + gap) : 0), w: lw, h: lh }, W2 = inside[i].filter(t => t.type === 'text');
+        const put = (t, X, Y, wd, ht) => Object.assign(t, { x: r1(X), y: r1(Y), w: r1(wd), h: r1(ht) });
+        const hd = W2.sort((a, b) => (Math.abs(a.y - b.y) > 0.7 ? a.y - b.y : a.x - b.x))[0], bodies = W2.slice(1);
+        if (bodies.length && inside[i].length === W2.length) {
+          const from = { x: Math.min(...bodies.map(b => b.x)), y: Math.min(...bodies.map(b => b.y)) };
+          from.w = Math.max(...bodies.map(b => b.x + b.w)) - from.x; from.h = Math.max(...bodies.map(b => b.y + b.h)) - from.y;
+          const column = bodies.length > 1 && bodies.every(b => same(b.x, bodies[0].x) && same(b.w, bodies[0].w));
+          /* boxes one under another share the height by what they hold, at the new width: a formula by its lines, words by where they wrap */
+          const holds = b => (b.math ? b.text.split('\n').reduce((s, l) => s + (/\\(frac|int|lim|sum)/.test(l) ? 2.1 : 1.15), 0) : Math.ceil(b.text.length / (body.w / 5.2)) * 0.75);
+          const body = {}, spread = () => {
+            if (!column) { bodies.forEach(b => move(b, from, body)); return; }
+            const all = bodies.reduce((s, b) => s + holds(b), 0); let y = body.y;
+            bodies.forEach(b => { const ht = body.h * holds(b) / all; put(b, body.x, y, body.w, ht); y += ht; });
+          };
+          if (lw > lh * 1.5) { put(hd, to.x + 2, to.y + 2, lw * 0.3 - 2, lh - 4); put(body, to.x + lw * 0.3, to.y + 2, lw * 0.7 - 2, lh - 4); spread(); }
+          else { put(hd, to.x + 2, to.y + 2, lw - 4, lh * 0.15); put(body, to.x + 2, to.y + 3 + lh * 0.15, lw - 4, lh * 0.85 - 5); spread(); }
+        } else inside[i].forEach(t => move(t, was[i], to));
+        put(row[i], to.x, to.y, to.w, to.h);
+      });
+      return true;
     }
     /* a template each way, made once */
     const turns = new WeakMap();
@@ -448,7 +545,7 @@
       const P = size();
       return '<div class="sheet poster-sheet" style="--pw:' + P.w + 'mm;--ph:' + P.h + 'mm;--ratio:' + P.w / P.h + '"><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ' + P.w + ' ' + P.h +
         '" width="' + P.w + 'mm" height="' + P.h + 'mm" role="img" aria-label="Your page design"><rect width="' + P.w + '" height="' + P.h + '" fill="#ffffff"/>' +
-        D().tiles.map(t => '<g data-tile="' + t.id + '">' + tileSvg(t, false) + '</g>').join('') + '</svg></div>';
+        (tiles => '<g data-deco="">' + decoSvg() + '</g>' + tiles)(D().tiles.map(t => '<g data-tile="' + t.id + '">' + tileSvg(t, false) + '</g>').join('')) + '</svg></div>';
     }
 
     /* ---------------- history ---------------- */
@@ -472,7 +569,8 @@
     const say = s => { const n = $('#ps-say'); if (n) n.textContent = s; };
     const pct = (v, all) => (100 * v / all) + '%';
     function put(el, t) { const P = size(); el.style.left = pct(t.x, P.w); el.style.top = pct(t.y, P.h); el.style.width = pct(t.w, P.w); el.style.height = pct(t.h, P.h); }
-    const boxLabel = t => (t.type === 'none' ? 'Blank, ' + mm(t.w) + ' × ' + mm(t.h) : t.type === 'pic' && !images.has(t.img) ? 'Choose or drop a picture' : t.type === 'text' && !t.text.trim() ? 'Type your words' : '');
+    const covered = t => D().tiles.some(o => o !== t && o.type !== 'none' && o.x + o.w / 2 > t.x && o.x + o.w / 2 < t.x + t.w && o.y + o.h / 2 > t.y && o.y + o.h / 2 < t.y + t.h);
+    const boxLabel = t => (t.type === 'none' ? covered(t) ? '' : 'Blank, ' + mm(t.w) + ' × ' + mm(t.h) : t.type === 'pic' && !images.has(t.img) ? 'Choose or drop a picture' : t.type === 'text' && !t.text.trim() ? 'Type your words' : '');
     function boxes() {
       layer.querySelectorAll('.pbox').forEach(b => b.remove());
       D().tiles.forEach((t, i) => {
@@ -494,6 +592,7 @@
     function draw(list, draft) {
       (list || D().tiles).forEach(t => { const g = host.querySelector('[data-tile="' + t.id + '"]'); if (g) g.innerHTML = tileSvg(t, draft); });
       place();
+      if (!draft && decorated(D())) decoSoon();   // the decoration follows the words, a moment after them
     }
     function select(id) { if (sel !== id) { sel = id; place(); sync(); } }
     /* after a box is added, removed or restacked the page is drawn again; the focus stays on the box */
@@ -508,7 +607,7 @@
       layer.innerHTML = '<div class="pguides"></div><div class="pframe" hidden><b class="psize"></b>' +
         ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'].map(h => '<i data-h="' + h + '"></i>').join('') + '</div>';
       host.appendChild(layer);
-      if (!tab) fillPresets();                 // drawn when the designer is first opened, not with every page of the kit
+      if (!$('#ps-kind').options.length) fillPresets();                 // drawn when the designer is first opened, not with every page of the kit
       guides = layer.querySelector('.pguides'); frame = layer.querySelector('.pframe');
       layer.addEventListener('pointerdown', startDrag);
       layer.addEventListener('focusin', e => { const b = e.target.closest('.pbox'); if (b) select(b.dataset.box); });
@@ -650,38 +749,75 @@
       return tallBox ? '<path class="t" d="M' + (x + w / 2) + ' ' + (y + 2) + 'v' + (h - 4) + '"/>' :
         Array.from({ length: n }, (_, i) => '<path class="t" d="M' + (x + 3) + ' ' + (y + h * (i + 1) / (n + 1)) + 'h' + (w - 6) + '"/>').join('');
     }).join('') + '</svg>';
-    /* a template's own page, small: its words as a single pen line where they will print, and its empty boxes */
-    const thumbs = new WeakMap();
+    /* a template's own page, small, written with the same broad nib as the page itself: thick and thin at 45 degrees.
+       Each is painted when it comes into view, so a long list opens at once. */
+    const waiting = [], painted = new WeakMap(), SHARP = 2.4;      // SHARP: canvas dots for each dot of the picture
+    let watcher = null;
     function presetThumb(raw) {
-      if (thumbs.has(raw)) return thumbs.get(raw);
-      const d = cleanDesign(raw);
-      const svg = '<svg viewBox="0 0 ' + d.pw + ' ' + d.ph + '" style="aspect-ratio:' + d.pw + '/' + d.ph + '" aria-hidden="true">' + d.tiles.map(t => {
-        if (t.type !== 'text') return '<rect class="' + (t.border ? 'b' : 'p') + '" x="' + t.x + '" y="' + t.y + '" width="' + t.w + '" height="' + t.h + '"/>';
-        const L = layout(t), n = t.nib; let path = '';
-        const line = (P, k, x, y, up) => { path += 'M' + P.map(q => r1(x + q[0] * k) + ' ' + r1(y + up * q[1] * k)).join('L'); };
-        L.lines.forEach(m => m.at.forEach(a => L.shapes.get(a[0]).Ps.forEach(P => line(P, n, (m.x + a[1]) * n, m.y * n, -1))));
+      const id = waiting.push(raw) - 1, wide = raw.pw || (raw.orient === 'portrait' ? 215.9 : 279.4), tall = raw.ph || (raw.orient === 'portrait' ? 279.4 : 215.9);
+      return '<canvas data-thumb="' + id + '" width="' + Math.round(116 * SHARP * wide / tall) + '" height="' + Math.round(116 * SHARP) + '" aria-hidden="true"></canvas>';
+    }
+    function paintThumb(c) {
+      const raw = waiting[+c.dataset.thumb]; if (!raw) return;
+      let d = painted.get(raw); if (!d) painted.set(raw, d = cleanDesign(raw));
+      const g = c.getContext('2d'), z = c.width / d.pw;
+      g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height);
+      d.tiles.forEach(t => {
+        g.setTransform(z, 0, 0, z, 0, 0);
+        if (t.type !== 'text') {
+          if (t.border) { g.strokeStyle = '#4a4756'; g.lineWidth = 1.3 / z; g.strokeRect(t.x, t.y, t.w, t.h); } else { g.fillStyle = '#e7e3fb'; g.fillRect(t.x, t.y, t.w, t.h); }
+          return;
+        }
+        if (t.border) { g.strokeStyle = '#4a4756'; g.lineWidth = 1.3 / z; g.strokeRect(t.x, t.y, t.w, t.h); }
+        if (t.dir === 'up') { g.translate(t.x + PAD, t.y + t.h - PAD); g.rotate(-Math.PI / 2); } else if (t.dir === 'down') { g.translate(t.x + t.w - PAD, t.y + PAD); g.rotate(Math.PI / 2); } else g.translate(t.x + PAD, t.y + PAD);
+        const L = layout(t), n = t.nib; g.fillStyle = '#111111'; g.beginPath();
+        /* the nib's track; a hairline too fine for the screen is kept at about a dot */
+        const ink = (P, k, x, y, up, pen) => K.nibSteps(P.map(q => [x + q[0] * k, y + up * q[1] * k]), pen, 1, clamp(0.9 / (pen * z), K.NIB_THICK, 0.4)).forEach(H => { H.forEach((v, i) => (i ? g.lineTo(v[0], v[1]) : g.moveTo(v[0], v[1]))); g.closePath(); });
+        L.lines.forEach(m => m.at.forEach(a => L.shapes.get(a[0]).Ps.forEach(P => ink(P, n, (m.x + a[1]) * n, m.y * n, -1, n))));
         (L.math || []).forEach(a => {
-          const x = (L.x + a.x) * n, y = (L.y + a.y) * n;
-          if (a.polys) a.polys.forEach(P => line(P, n, x, y, 1)); else L.shapes.get(a.ch).Ps.forEach(P => line(P, penAt(t, a.lv), x, y, -1));
+          const x = (L.x + a.x) * n, y = (L.y + a.y) * n, pen = penAt(t, a.lv);
+          if (a.polys) a.polys.forEach(P => ink(P, n, x, y, 1, pen)); else L.shapes.get(a.ch).Ps.forEach(P => ink(P, a.k || n, x, y, -1, pen));
         });
-        return '<path transform="' + turnOf(t) + '" stroke-width="' + r1(Math.max(1.8, n)) + '" d="' + path + '"/>';
-      }).join('') + '</svg>';
-      thumbs.set(raw, svg);
-      return svg;
+        g.fill();
+      });
+      if (decorated(d)) {
+        g.setTransform(z, 0, 0, z, 0, 0); g.fillStyle = '#111111'; g.beginPath();
+        decoPaths(d, layout).forEach(P => K.nibSteps(P, d.deco.pen, 1, clamp(0.9 / (d.deco.pen * z), K.NIB_THICK, 0.5)).forEach(Hh => { Hh.forEach((v, i) => (i ? g.lineTo(v[0], v[1]) : g.moveTo(v[0], v[1]))); g.closePath(); }));
+        g.fill();
+      }
+    }
+    function paint(where) {
+      const all = where.querySelectorAll('canvas[data-thumb]');
+      if (watcher == null) watcher = window.IntersectionObserver ? new IntersectionObserver(list => list.forEach(e => { if (e.isIntersecting) { watcher.unobserve(e.target); paintThumb(e.target); } }), { rootMargin: '300px' }) : false;
+      all.forEach(c => (watcher ? watcher.observe(c) : paintThumb(c)));
     }
     /* the templates, filed under tabs: the kit's groups in the order they come in presets.js, then yours, then all of them */
-    const ALL = 'All', YOURS = 'Yours', ROOM = 'Room for a painting', groupOf = p => p.group || 'More';
+    const ALL = 'All', YOURS = 'Yours', ROOM = 'Blank layouts', groupOf = p => p.group || 'More';
+    /* the kinds of page, for the list on the front page and the one in the designer */
+    const SHELVES = [['Signs, quotes and art', /^(Signs|Decorated signs|Quotes|Mark Twain|Blank layouts|Yours)$/], ['The great works', /^\d\. /], ['Side by side, and Lean', /^(Side by side|Lean)/], ['Formulas and proofs', /./]];
+    const kinds = () => [...new Set(PRESETS.map(groupOf))].map(g => ({ name: g, n: PRESETS.filter(p => groupOf(p) === g).length })).concat({ name: ROOM, n: Object.keys(LAYOUTS).length }, S.presets.length ? { name: YOURS, n: S.presets.length } : []);
+    function kindOptions(all) {
+      const left = kinds();
+      return SHELVES.map(([label, is]) => {
+        const here = left.filter(k => is.test(k.name)); here.forEach(k => left.splice(left.indexOf(k), 1));
+        return '<optgroup label="' + label + '">' + here.map(k => '<option value="' + esc(k.name) + '">' + esc(k.name) + ' (' + k.n + ')</option>').join('') + '</optgroup>';
+      }).join('') + (all ? '<option value="' + ALL + '">Everything (' + (PRESETS.length + S.presets.length) + ')</option>' : '');
+    }
     let tab = '', way = '';                    // way: '' shows each template as designed, or all of them 'landscape' or 'portrait'
+    /* the main words, ready to change */
+    function chooseMain() { const W = D().tiles.filter(t => t.type === 'text'), area = t => t.w * t.h; if (W.length) sel = W.reduce((a, b) => (area(b) > area(a) ? b : a)).id; }
     function fillPresets() {
       const all = PRESETS.map((p, i) => ({ p: p, i: i, own: false, g: groupOf(p) })).concat(S.presets.map((p, i) => ({ p: p, i: i, own: true, g: YOURS })));
-      const tabs = [...new Set(all.map(o => o.g))].concat(ALL), find = $('#ps-tfind').value.trim().toLowerCase();
+      const tabs = [...new Set(all.map(o => o.g))].concat(ALL, ROOM), find = $('#ps-tfind').value.trim().toLowerCase();
       if (!tabs.includes(tab)) tab = tabs[0];
       const words = o => [o.p.name, o.g].concat(o.p.design.tiles.map(t => t.text || '')).join(' ').replace(/’/g, "'").replace(/\s+/g, ' ').toLowerCase();
       const shown = all.filter(o => (find ? words(o).includes(find.replace(/’/g, "'")) : tab === ALL || o.g === tab));
-      $('#ps-tabs').innerHTML = tabs.map(g => '<button type="button" data-tab="' + esc(g) + '" aria-pressed="' + (!find && g === tab) + '">' + esc(g) + ' <small>' + (g === ALL ? all : all.filter(o => o.g === g)).length + '</small></button>').join('');
-      $('#ps-presets').innerHTML = shown.map(o => '<div><button type="button" class="tcard" data-i="' + o.i + '"' + (o.own ? ' data-own="1"' : '') + '><span class="tpage">' + presetThumb(facingWay(o.p.design, way)) + '</span><span>' + esc(o.p.name) + '</span></button>' +
+      $('#ps-kind').innerHTML = kindOptions(true); $('#ps-kind').value = tab;
+      $('#ps-presets').innerHTML = !find && tab === ROOM ? Object.keys(LAYOUTS).map(k => '<div><button type="button" class="tcard" data-layout="' + k + '"><span class="tpage">' + thumb(LAYOUTS[k]) + '</span><span>' + LAYOUTS[k].name + '</span></button></div>').join('') :
+        shown.map(o => '<div><button type="button" class="tcard" data-i="' + o.i + '"' + (o.own ? ' data-own="1"' : '') + '><span class="tpage">' + presetThumb(facingWay(o.p.design, way)) + '</span><span>' + esc(o.p.name) + '</span></button>' +
         (o.own ? '<button type="button" class="pdel" data-del="" data-i="' + o.i + '" aria-label="Delete ' + esc(o.p.name) + '">×</button>' : '') + '</div>').join('') ||
         '<p class="note">No template has those words.</p>';
+      paint($('#ps-presets'));
     }
     const saved = s => { $('#ps-saved').textContent = s; };
     const seg = (id, label, opts) => '<div class="field"><span class="label" id="' + id + '-l">' + label + '</span><div class="seg" role="group" aria-labelledby="' + id + '-l" id="' + id + '">' +
@@ -691,21 +827,27 @@
 
     function build() {
       const bar = $('#poster-bar'), panel = $('#poster-panel');
+      /* left: what to start from. Over the page: what to add. Right: the box you chose, then the whole page */
       bar.innerHTML =
-        '<div class="pthumbs" role="group" aria-label="Start from a layout">' +
-          Object.keys(LAYOUTS).map(k => '<button type="button" data-layout="' + k + '">' + thumb(LAYOUTS[k]) + '<span>' + LAYOUTS[k].name + '</span></button>').join('') + '</div>' +
-        '<div class="pbar"><div class="controls">' + seg('ps-orient', 'Orientation', [['portrait', 'Portrait'], ['landscape', 'Landscape']]) +
+        '<h3>Start from</h3><select id="ps-kind" aria-label="Kind of page"></select>' +
+        '<input type="search" id="ps-tfind" placeholder="Find by name or words" aria-label="Find a template by its name or words" autocomplete="off">' +
+        '<div class="seg" id="ps-tway" role="group" aria-label="Which way the templates face"><button type="button" data-v="">As designed</button><button type="button" data-v="landscape">Landscape</button><button type="button" data-v="portrait">Portrait</button></div>' +
+        '<div class="tcards" id="ps-presets" role="group" aria-label="Templates"></div>';
+      $('#poster-tools').innerHTML = '<div class="pbtns">' + actBtn('addText', 'Add words') + actBtn('addMath', 'Add math') + actBtn('addPic', 'Add a picture') + actBtn('addNone', 'Add a blank') + '</div>' +
+        '<div class="pbtns">' + actBtn('undo', 'Undo') + actBtn('redo', 'Redo') + '</div>';
+      const thePage = '<section class="ppage"><h3>The whole page</h3><div class="controls">' + seg('ps-orient', 'Orientation', [['portrait', 'Portrait'], ['landscape', 'Landscape']]) +
           '<label class="field"><span class="label">Font type</span><select id="ps-font">' + Object.keys(FONTS).map(k => '<option value="' + k + '">' + FONTS[k] + '</option>').join('') + '</select></label>' +
           '<label class="field"><span class="label">Letter color</span><select id="ps-tone"><option value="black">Black</option><option value="gray">Gray</option><option value="light">Light gray</option></select></label>' +
           '<label class="field slider"><span class="label">Line thickness <output id="ps-line-out"></output></span><input type="range" id="ps-line" min="0.1" max="0.6" step="0.02"></label></div>' +
-        '<div class="checks"><label class="check"><input type="checkbox" id="ps-link"> Boxes that touch resize together</label><label class="check"><input type="checkbox" id="ps-snap"> Snap to edges and centers</label></div>' +
-        '<div class="pbtns">' + actBtn('addText', 'Add words') + actBtn('addMath', 'Add math') + actBtn('addNone', 'Add a blank') + actBtn('addPic', 'Add a picture') + actBtn('undo', 'Undo') + actBtn('redo', 'Redo') + '</div></div>' +
-        '<section class="ppresets" aria-labelledby="ps-presets-l"><div class="thead"><h3 id="ps-presets-l">Templates</h3><div class="seg" id="ps-tabs" role="group" aria-label="Kind of template"></div>' +
-          '<div class="seg" id="ps-tway" role="group" aria-label="Which way the templates face"><button type="button" data-v="">As designed</button><button type="button" data-v="landscape">Landscape</button><button type="button" data-v="portrait">Portrait</button></div>' +
-          '<input type="search" id="ps-tfind" placeholder="Find a template" aria-label="Find a template by its name or words" autocomplete="off"></div>' +
-          '<div class="tcards" id="ps-presets" role="group" aria-labelledby="ps-presets-l"></div>' +
-          '<div class="pbtns"><input type="text" id="ps-name" maxlength="40" autocomplete="off" placeholder="Name this design" aria-label="Name for this design">' +
-          actBtn('savePreset', 'Save as a template') + actBtn('copyPreset', 'Copy as text') + '<span class="note" id="ps-saved" aria-live="polite"></span></div></section>';
+        '<label class="check"><input type="checkbox" id="ps-link"> Boxes that touch resize together</label><label class="check"><input type="checkbox" id="ps-snap"> Snap to edges and centers</label>' +
+        '<h3>Decoration</h3><div class="controls">' +
+          [['dstyle', 'Border', FL.STYLES], ['dfrom', 'Grows from', FL.FROM], ['dfull', 'Fullest', FL.FULL]].map(a => '<label class="field"' + (a[0] === 'dstyle' ? '' : ' data-deco-more') + '><span class="label">' + a[1] + '</span><select id="ps-' + a[0] + '">' + Object.keys(a[2]).map(k => '<option value="' + k + '">' + a[2][k] + '</option>').join('') + '</select></label>').join('') + '</div>' +
+        '<div class="psliders" data-deco-more>' + [['reach', 'Reach into the page'], ['gap', 'Space kept around the words'], ['density', 'How much'], ['loops', 'Loops and curls'], ['pen', 'Pen']].map(a => '<label class="field slider"><span class="label">' + a[1] + ' <output id="ps-d' + a[0] + '-out"></output></span><input type="range" id="ps-d' + a[0] + '" min="' + DRANGE[a[0]][0] + '" max="' + DRANGE[a[0]][1] + '" step="' + DRANGE[a[0]][2] + '"></label>').join('') + '</div>' +
+        '<label class="check" data-deco-more><input type="checkbox" id="ps-dmirror"> The same on the left and the right</label>' +
+        '<label class="check"><input type="checkbox" id="ps-dtitle"> A flourish on each side of the title</label>' +
+        '<div class="pbtns" data-deco-more>' + actBtn('reseed', 'Another pattern') + '</div>' +
+        '<h3>Keep this design</h3><input type="text" id="ps-name" maxlength="40" autocomplete="off" placeholder="Name this design" aria-label="Name for this design"><div class="pbtns">' +
+          actBtn('savePreset', 'Save as a template') + actBtn('copyPreset', 'Copy as text') + '</div><p class="note" id="ps-saved" aria-live="polite"></p></section>';
       panel.innerHTML =
         '<p class="note" id="ps-say" aria-live="polite"></p>' +
         '<p class="note" id="ps-empty">Click a box on the page to change it. Drag it to move it; drag its edges to resize it.</p>' +
@@ -739,20 +881,16 @@
           '<p class="note" id="ps-none">Nothing prints here: the space is for your painting. Type its size below to match it.</p>' +
           '<div class="pgeo">' + [['x', 'Left'], ['y', 'Top'], ['w', 'Width'], ['h', 'Height']].map(a => '<label class="field"><span class="label">' + a[1] + ', mm</span><input type="number" id="ps-g' + a[0] + '" step="0.5" min="0"></label>').join('') + '</div>' +
           '<label class="check"><input type="checkbox" id="ps-border"> Print a line around this box</label>' +
-          '<div class="pbtns">' + actBtn('splitH', 'Split side by side') + actBtn('splitV', 'Split top and bottom') + actBtn('twin', 'Duplicate') + actBtn('front', 'To front') + actBtn('back', 'To back') + actBtn('remove', 'Delete') + '</div></section>';
+          '<div class="pbtns">' + actBtn('splitH', 'Split side by side') + actBtn('splitV', 'Split top and bottom') + actBtn('twin', 'Duplicate') + actBtn('front', 'To front') + actBtn('back', 'To back') + actBtn('remove', 'Delete') + '</div></section>' + thePage;
 
       const on = (id, ev, fn) => $(id).addEventListener(ev, fn);
       const cur = fn => e => { const t = tile(sel); if (t) fn(t, e); };
       const redraw = t => { draw([t]); commit(); sync(); };
-      bar.querySelectorAll('[data-layout]').forEach(b => b.addEventListener('click', () => { applyLayout(b.dataset.layout); commit(); mount(); }));
-      on('#ps-tabs', 'click', e => {
-        const b = e.target.closest('button'); if (!b) return;
-        tab = b.dataset.tab; $('#ps-tfind').value = ''; fillPresets(); $('#ps-presets').scrollTop = 0;
-        $('#ps-tabs [aria-pressed="true"]').focus();
-      });
+      on('#ps-kind', 'change', e => { tab = e.target.value; $('#ps-tfind').value = ''; fillPresets(); $('#ps-presets').scrollTop = $('#ps-presets').scrollLeft = 0; });
       on('#ps-tfind', 'input', fillPresets);
       on('#ps-presets', 'click', e => {
         const b = e.target.closest('button'); if (!b) return;
+        if (b.dataset.layout) { applyLayout(b.dataset.layout); commit(); mount(); return; }
         const i = +b.dataset.i;
         if (b.dataset.del == null) {
           const p = (b.dataset.own ? S.presets : PRESETS)[i];
@@ -777,6 +915,11 @@
       on('#ps-tone', 'change', e => { D().tone = e.target.value; draw(); commit(); });
       on('#ps-line', 'input', e => { D().line = +e.target.value; draw(null, true); syncPage(); });
       on('#ps-line', 'change', () => { draw(); commit(); });
+      /* the decoration */
+      const deco = () => D().deco;
+      [['dstyle', 'style'], ['dfrom', 'from'], ['dfull', 'full']].forEach(a => on('#ps-' + a[0], 'change', e => { deco()[a[1]] = e.target.value; decoNow(); commit(); syncPage(); }));
+      Object.keys(DRANGE).forEach(k => { on('#ps-d' + k, 'input', e => { deco()[k] = +e.target.value; syncPage(); decoSoon(); }); on('#ps-d' + k, 'change', () => { decoNow(); commit(); }); });
+      [['dmirror', 'mirror'], ['dtitle', 'title']].forEach(a => on('#ps-' + a[0], 'change', e => { deco()[a[1]] = e.target.checked; decoNow(); commit(); syncPage(); }));
       on('#ps-link', 'change', e => { D().link = e.target.checked; commit(); });
       on('#ps-snap', 'change', e => { D().snap = e.target.checked; commit(); });
       let tm;
@@ -892,6 +1035,7 @@
       addNone() { sel = newTile('none').id; commit(); mount(); },
       addPic() { sel = newTile('pic').id; commit(); mount(); $('#ps-file').click(); },
       undo() { travel(undo, redo); }, redo() { travel(redo, undo); },
+      reseed() { D().deco.seed = 1 + Math.floor(Math.random() * 99998); decoNow(); commit(); },
       choose() { $('#ps-file').click(); },
       /* the same name again replaces the one you saved before */
       savePreset() {
@@ -931,6 +1075,12 @@
       const p = D();
       press('#ps-orient', p.orient); $('#ps-font').value = p.font; $('#ps-tone').value = p.tone; $('#ps-line').disabled = p.font === 'solid'; $('#ps-line').value = p.line; $('#ps-line-out').textContent = p.line.toFixed(2) + ' mm';
       $('#ps-link').checked = p.link; $('#ps-snap').checked = p.snap;
+      const c = p.deco, mmOut = v => v + ' mm';
+      $('#ps-dstyle').value = c.style; $('#ps-dfrom').value = c.from; $('#ps-dfull').value = c.full; $('#ps-dmirror').checked = c.mirror; $('#ps-dtitle').checked = c.title;
+      Object.keys(DRANGE).forEach(k => { $('#ps-d' + k).value = c[k]; $('#ps-d' + k + '-out').textContent = k === 'density' || k === 'loops' ? Math.round(c[k] * 100) + '%' : mmOut(c[k]); });
+      const vine = /^(flowers|leaves|loops)$/.test(c.style);
+      document.querySelectorAll('[data-deco-more]').forEach(n => { n.hidden = c.style === 'none'; });
+      $('#ps-dloops').closest('label').hidden = !vine;
       $('[data-ps="undo"]').disabled = !undo.length; $('[data-ps="redo"]').disabled = !redo.length;
     }
     function syncSize() {
@@ -975,12 +1125,12 @@
 
     return {
       clean: cleanDesign, cleanPresets: cleanPresets, sheet: sheet, attach: attach, start: () => { build(); loadPictures(); }, flattenPictures: flattenPictures,
-      layout: key => { if (LAYOUTS[key]) applyLayout(key); }, layoutAt: layoutAt,
-      preset: (id, orient) => { const p = PRESETS.find(o => o.id === id); if (p) applyDesign(facingWay(p.design, orient === 'landscape' || orient === 'portrait' ? orient : '')); },
+      layout: key => { if (LAYOUTS[key]) applyLayout(key); }, layoutAt: layoutAt, fit: layout, thumbOf: presetThumb, face: (raw, orient) => cleanDesign(facingWay(raw, orient)),
+      preset: (id, orient) => { const p = PRESETS.find(o => o.id === id); if (p) { applyDesign(facingWay(p.design, orient === 'landscape' || orient === 'portrait' ? orient : '')); tab = groupOf(p); chooseMain(); } },
       font: setFont,
+      border(style, from) { ensure(); S.poster.deco = cleanDeco(Object.assign({}, D().deco, { style: style }, from ? { from: from } : {})); },
       /* the dashboard's tile: every kind of page the designer can start from, a card for each page of a kind, and opening one */
-      kinds: () => [...new Set(PRESETS.map(groupOf))].map(g => ({ name: g, n: PRESETS.filter(p => groupOf(p) === g).length })).concat({ name: ROOM, n: Object.keys(LAYOUTS).length },
-        S.presets.length ? { name: YOURS, n: S.presets.length } : []),
+      kindOptions: kindOptions, paint: paint,
       cards(kind) {
         const card = (key, svg, name) => '<button type="button" class="tcard" data-open="' + esc(key) + '"><span class="tpage">' + svg + '</span><span>' + esc(name) + '</span></button>';
         if (kind === ROOM) return Object.keys(LAYOUTS).map(k => card(k, thumb(LAYOUTS[k]), LAYOUTS[k].name)).join('');
@@ -989,8 +1139,9 @@
       open(kind, key) {
         ensure();
         if (kind === ROOM) applyLayout(key);
-        else { const p = (kind === YOURS ? S.presets : PRESETS.filter(o => groupOf(o) === kind))[+key]; if (!p) return; applyDesign(p.design); tab = kind; }
-        commit(); if (kind !== ROOM) { way = ''; press('#ps-tway', way); $('#ps-tfind').value = ''; fillPresets(); }
+        else { const p = (kind === YOURS ? S.presets : PRESETS.filter(o => groupOf(o) === kind))[+key]; if (!p) return; applyDesign(p.design); }
+        chooseMain();
+        tab = kind; commit(); way = ''; press('#ps-tway', way); $('#ps-tfind').value = ''; fillPresets();
       },
       /* a quote from the Quotes sheets: into this page if it has boxes for a quote and its author, else into that preset */
       useQuote(text, by) {

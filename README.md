@@ -54,13 +54,13 @@
 
 1. **[Open the sign maker](https://vonglurt.github.io/chancerycursive/#poster)** and pick a sign.
 2. Type over the words to make them yours.
-3. Press **Print my page**, and print at **100% (Actual size)**.
+3. Press **Print**, and print at **100% (Actual size)**.
 
 Or start from one of these. Each opens in place of the page you last designed:
 
 [Welcome](https://vonglurt.github.io/chancerycursive/?view=poster&posterPreset=sign-welcome) · [Open](https://vonglurt.github.io/chancerycursive/?view=poster&posterPreset=sign-open) · [Closed](https://vonglurt.github.io/chancerycursive/?view=poster&posterPreset=sign-closed) · [Reserved](https://vonglurt.github.io/chancerycursive/?view=poster&posterPreset=sign-reserved) · [Shoes off](https://vonglurt.github.io/chancerycursive/?view=poster&posterPreset=sign-shoes) · [Quiet](https://vonglurt.github.io/chancerycursive/?view=poster&posterPreset=sign-quiet) · [Happy birthday](https://vonglurt.github.io/chancerycursive/?view=poster&posterPreset=sign-birthday) · [Congratulations](https://vonglurt.github.io/chancerycursive/?view=poster&posterPreset=sign-congratulations) · [Thank you](https://vonglurt.github.io/chancerycursive/?view=poster&posterPreset=sign-thanks) · [Art show](https://vonglurt.github.io/chancerycursive/?view=poster&posterPreset=sign-gallery)
 
-The same designer lays out quotes, words around a painting, and formulas and proofs. [All it can do](docs/WORKSHEETS.md#the-page-designer)
+The same designer lays out quotes, words around a painting, and formulas and proofs. It can grow a [border](docs/WORKSHEETS.md#decoration) into the white space around your words, drawn with the same nib: vines and flowers, loops, Roman columns, Aztec steps or strings of beads. Among its templates are 215 pages from [the great works of physics and astronomy](docs/WORKSHEETS.md#the-great-works), 28 triptychs that set two engineering subjects side by side, and 47 proofs in Lean. [All it can do](docs/WORKSHEETS.md#the-page-designer)
 
 ---
 

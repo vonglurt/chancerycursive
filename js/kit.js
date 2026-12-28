@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '1.21.1';   // printed on every sheet, so a page shows which release it came from
+  const VERSION = '1.22.0';   // printed on every sheet, so a page shows which release it came from
   const KIT = window.KIT;
   const QUOTES = window.KIT_QUOTES || [];
   const PAPER = {
@@ -2835,6 +2835,7 @@
     const h = location.hash.slice(1) === 'extended' ? 'alphabet' : location.hash.slice(1);
     if (S.view === 'extended') S.view = 'alphabet';
     if (VIEWS.includes(h)) S.view = h;
+    else if (S.view === 'poster' && q.get('view') !== 'poster') S.view = 'workbook';      // a visit starts on the front page, not inside the designer
     if (!VIEWS.includes(S.view)) S.view = 'workbook';
     /* a link can open the page designer on a layout or a preset: ?view=poster&posterLayout=frame&posterOrient=landscape
        or ?view=poster&posterPreset=quote, which takes posterOrient too. posterFont=solid, inline or single sets the font type */
@@ -2842,6 +2843,7 @@
     if (q.get('posterLayout') && S.view === 'poster') POSTER.layout(q.get('posterLayout'));
     if (q.get('posterPreset') && S.view === 'poster') POSTER.preset(q.get('posterPreset'), q.get('posterOrient'));
     if (q.get('posterFont') && S.view === 'poster') POSTER.font(q.get('posterFont'));
+    if (q.get('posterBorder') && S.view === 'poster') POSTER.border(q.get('posterBorder'), q.get('posterBorderFrom'));   // posterBorder=flowers, leaves, loops, roman, aztec or beads
     if (S.coll !== 'custom' && !collection()) S.coll = QUOTES.length ? QUOTES[0].id : 'custom';
     if (S.compText === COMP_OLD_DEFAULT) S.compText = COMP_DEFAULT;
     /* the outline became an inline in v1.6.0: saved settings and old links that ask for 'outline' get the inline */
@@ -2952,7 +2954,7 @@
     syncSpacing();
     const P = paper();
     document.body.classList.toggle('is-poster', S.view === 'poster');
-    $('#poster-panel').hidden = $('#poster-bar').hidden = S.view !== 'poster';
+    $('#poster-panel').hidden = $('#poster-bar').hidden = $('#poster-tools').hidden = $('#leave').hidden = S.view !== 'poster';
     $('#page-size').textContent = '@page { size: ' + P.w + 'mm ' + P.h + 'mm; margin: 0; }';
 
     /* dashboard */
@@ -2989,7 +2991,7 @@
     $('#spec-figure').innerHTML = specFigure();
 
     /* preview: its title, print buttons and the few controls that belong to this kind of sheet */
-    $('#pv-title').textContent = 'Preview: ' + VIEW_NAMES[S.view];
+    $('#pv-title').textContent = S.view === 'poster' ? 'Page designer' : 'Preview: ' + VIEW_NAMES[S.view];
     $('#print').textContent = S.view === 'workbook' ? 'Print the workbook\u2026' : 'Print\u2026';
     $('#strokes-field').hidden = S.view !== 'strokes';
     if (S.view === 'strokes') fillStrokeControls();
@@ -3057,9 +3059,13 @@
     const soon = fn => { clearTimeout(st); st = setTimeout(fn, 160); };
     const later = fn => { clearTimeout(tm); tm = setTimeout(fn, 350); };
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
-    const show = v => { if (S.view !== v) { S.view = v; if (location.hash !== '#' + v) location.hash = v; } };
+    /* the designer takes over the window; leaving it, by its button or the browser's Back, returns to the front page */
+    let before = 'workbook';
+    const leave = () => { if (S.view !== 'poster') return; S.view = before; render(); const at = $('#make-a-sign'); if (location.hash !== '#make-a-sign') history.replaceState(null, '', '#make-a-sign'); at.scrollIntoView({ block: 'start' }); };
+    $('#leave').addEventListener('click', leave);
+    const show = v => { if (S.view !== v) { if (v === 'poster') before = S.view; S.view = v; if (location.hash !== '#' + v) location.hash = v; } };
     const toPreview = () => $('#preview').scrollIntoView({ behavior: calm, block: 'start' });
-    const go = v => { show(v); render(); toPreview(); };
+    const go = v => { show(v); render(); if (v === 'poster') window.scrollTo(0, 0); else toPreview(); };
 
     /* dashboard: each card previews, prints or saves its own sheets */
     document.querySelectorAll('[data-preview]').forEach(b => b.addEventListener('click', () => go(b.dataset.preview)));
@@ -3095,14 +3101,23 @@
     $('#comp-design').addEventListener('click', () => { clearTimeout(tm); show('poster'); POSTER.useText(S.compText); go('poster'); });
 
     /* the designer's tile: the list says what it can make, the row shows those pages, and a page opens in the designer */
-    const kind = $('#ex-kind'), EVERYDAY = ['Signs', 'Quotes', 'Mark Twain', 'Room for a painting', 'Yours'];
-    const listKinds = () => {
-      const was = kind.value || 'Signs', all = POSTER.kinds(), opts = keep => all.filter(k => keep === EVERYDAY.includes(k.name)).map(k => '<option value="' + esc(k.name) + '">' + esc(k.name) + ' (' + k.n + ')</option>').join('');
-      kind.innerHTML = '<optgroup label="Signs, quotes and art">' + opts(true) + '</optgroup><optgroup label="Formulas and proofs">' + opts(false) + '</optgroup>';
-      kind.value = all.some(k => k.name === was) ? was : 'Signs';
-    };
-    const showKind = () => { $('#ex-cards').innerHTML = POSTER.cards(kind.value); $('#ex-cards').scrollLeft = 0; };
+    const kind = $('#ex-kind');
+    const listKinds = () => { const was = kind.value || 'Signs'; kind.innerHTML = POSTER.kindOptions(); kind.value = was; if (!kind.value) kind.value = 'Signs'; };
+    const showKind = () => { const c = $('#ex-cards'); c.innerHTML = POSTER.cards(kind.value); c.scrollLeft = 0; POSTER.paint(c); };
     listKinds(); showKind();
+    /* the line of time: each stop shows its signs in the tile above */
+    const G = window.KIT_GIANTS;
+    if (G && $('#times')) {
+      $('#times').innerHTML = G.works.map(w => {
+        const g = KIT.glyphs[w.sign], P = g.s.map(st => centreline(st[1])), xs = [].concat(...P).map(p => p[0]), ys = [].concat(...P).map(p => -p[1]);
+        const x = Math.min(...xs) - 0.6, y = Math.min(...ys) - 0.6;
+        const mark = '<svg viewBox="' + [x, y, Math.max(...xs) + 0.6 - x, Math.max(...ys) + 0.6 - y].map(r2).join(' ') + '" aria-hidden="true"><path d="' + polyD([].concat(...P.map(p => nibHulls(p.map(a => [a[0], -a[1]]), 1)))) + '"/></svg>';
+        return '<li><button type="button" data-kind="' + esc(w.group) + '"><span class="disc">' + mark + '</span><span class="when">' + esc(w.year) + '</span><strong>' + esc(w.by) + '</strong><span class="about">' + esc(w.line) + '</span><span class="many">' + w.count + ' signs</span></button></li>';
+      }).join('');
+      const mark = () => document.querySelectorAll('#times button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.kind === kind.value)));
+      $('#times').addEventListener('click', e => { const b = e.target.closest('[data-kind]'); if (!b) return; listKinds(); kind.value = b.dataset.kind; showKind(); mark(); $('#make-a-sign').scrollIntoView({ behavior: calm, block: 'start' }); });
+      kind.addEventListener('change', mark); mark();
+    }
     kind.addEventListener('pointerdown', listKinds); kind.addEventListener('focus', listKinds);      // your own templates may have been added since
     kind.addEventListener('change', showKind);
     $('#ex-cards').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) { clearTimeout(tm); show('poster'); POSTER.open(kind.value, b.dataset.open); go('poster'); } });
@@ -3179,7 +3194,7 @@
     $('#save-pdf').addEventListener('click', () => savePdf());
 
     window.addEventListener('beforeprint', () => markProgress('printed', S.view));
-    window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (VIEWS.includes(h) && h !== S.view) { S.view = h; render(); } });
+    window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (VIEWS.includes(h)) { if (h !== S.view) { if (h === 'poster') before = S.view; S.view = h; render(); if (h === 'poster') window.scrollTo(0, 0); } } else leave(); });
     $('#kit-version').textContent = VERSION;
     updateActions();
     /* inside the Claude viewer, files are handed over through the downloads capability */
