@@ -35,6 +35,24 @@ for (const pg of pages) for (const style of Object.keys(F.STYLES)) for (const fr
     if (!A.every(P => A.some(Q => same(P, Q)))) fail(tag, 'the two sides differ');
   }
 }
+// A full-page heading can interrupt several nested tracks at once.
+const plaque = { w: 279.4, h: 215.9, root: { x: 7, y: 7, w: 265.4, h: 201.9 },
+  rects: [{ x: 105, y: 12, w: 65, h: 43 }], reach: 60, gap: 8, pen: 0.6,
+  from: 'all', full: 'even', density: 1, loops: 0.6, mirror: true, seed: 3 };
+for (const style of Object.keys(F.STYLES).filter(s => F.ORNAMENTS.test(s))) {
+  const one = F.build({ ...plaque, style, layers: 1 });
+  const four = F.build({ ...plaque, style, layers: 4 });
+  if (!one.length || !four.length || JSON.stringify(one) === JSON.stringify(four)) fail(style, 'nested bands missing');
+  for (const P of four) for (const p of P) {
+    const { x, y, w, h } = plaque.root;
+    const depth = Math.min(p[0] - x, x + w - p[0], p[1] - y, y + h - p[1]);
+    if (depth > plaque.reach || far(p, plaque.rects[0]) < plaque.gap + plaque.pen / 2) {
+      fail(style, 'nested band exceeded reach or ink clearance', p);
+      break;
+    }
+  }
+  if (!F.build({ ...plaque, style, layers: 4, reach: 8, pen: 3 }).length) fail(style, 'no fallback for shallow reach');
+}
 const t = F.title({ ink: { x: 100, y: 20, w: 80, h: 20 }, box: { x: 20, y: 14, w: 240, h: 32 } }), u = F.title({ ink: { x: 22, y: 20, w: 236, h: 20 }, box: { x: 20, y: 14, w: 240, h: 40 } });
 if (t.paths.length < 4 || u.paths.length < 3) fail('title flourish missing');
 for (const P of t.paths.concat(u.paths)) for (const p of P) if (p[0] > 100 && p[0] < 180 && p[1] > 20 && p[1] < 40 && P.length) { fail('title flourish over its words', p); break; }

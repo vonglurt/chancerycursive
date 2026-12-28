@@ -8,8 +8,10 @@
      o.w, o.h      the page
      o.root        {x, y, w, h}: where it grows from, the margin of the page or the inside of its border
      o.rects       [{x, y, w, h}]: what is already on the page. This is the mask: nothing comes nearer than o.gap
-     o.style       flowers | leaves | loops    a vine along the edge: one line that joins all it carries
+     o.style       flowers | celtic | retro | guilloche: nested ornamental bands
+                   leaves | loops              a vine along the edge
                    roman | aztec | beads       a band built of one cell, repeated, with a piece for each corner
+     o.layers      1 to 4 nested bands for the ornamental styles
      o.from        all | top | bottom | sides | topsides | topbottom: the edges it grows from
      o.reach       how far into the page it may grow, mm        o.gap     the space kept around the words, mm
      o.density     how much of it, 1 is usual                   o.loops   0 to 1: how often the vine curls
@@ -95,9 +97,319 @@
   }
   function bezier(a, c, b, n) { const P = []; for (let i = 0; i <= n; i++) { const u = i / n, v = 1 - u; P.push([v * v * a[0] + 2 * u * v * c[0] + u * u * b[0], v * v * a[1] + 2 * u * v * c[1] + u * u * b[1]]); } return P; }
 
+  const ORNAMENTS = /^(flowers|celtic|retro|guilloche)$/;
+
+  // Each nested band gets its own rounded perimeter. Offsetting a single perimeter
+  // past its corner radius would fold the inner tracks back over themselves.
+  function ornament(o) {
+    const { root: R, pen, gap, rects } = o, out = [], rand = rng(o.seed || 1);
+    const selected = EDGES[o.from] || EDGES.all, grade = GRADIENTS[o.full] || GRADIENTS.even;
+    const reach = Math.min(o.reach, Math.min(R.w, R.h) / 2 - 2 * pen);
+    const spacing = pen + 0.65;
+    const capacity = Math.max(1, Math.floor((reach + spacing) / (3 * spacing)));
+    const count = clamp(Math.round(o.layers || 1), 1, Math.min(4, capacity));
+    const width = (reach - spacing * (count - 1)) / count;
+    const cx = R.x + R.w / 2;
+    const reflect = p => [2 * cx - p[0], p[1]];
+    const depth = ([x, y]) => Math.min(x - R.x, R.x + R.w - x, y - R.y, R.y + R.h - y);
+    const clear = ([x, y]) => rects.every(r => Math.hypot(
+      Math.max(r.x - x, 0, x - r.x - r.w), Math.max(r.y - y, 0, y - r.y - r.h)
+    ) >= gap + pen / 2 + 0.02);
+
+    function emit(points, valid, mirror = o.mirror) {
+      let path = [];
+      const flush = () => {
+        if (path.length > 1) {
+          out.push(path.map(p => p.map(r2)));
+          if (mirror) out.push(path.map(p => reflect(p).map(r2)));
+        }
+        path = [];
+      };
+      // Check both vertices and intermediate points. Keep the extra points
+      // only at a clipped endpoint so long strokes stay compact in the SVG.
+      let previous = null;
+      const visit = (p, vertex) => {
+        if (valid(p)) {
+          if (!previous || vertex) path.push(p);
+          previous = p;
+        } else if (previous) {
+          if (path[path.length - 1] !== previous) path.push(previous);
+          flush();
+          previous = null;
+        }
+      };
+      points.forEach((p, i) => {
+        if (i) {
+          const a = points[i - 1], d = [p[0] - a[0], p[1] - a[1]];
+          const steps = Math.ceil(Math.hypot(...d) / 0.65);
+          for (let j = 1; j < steps; j++) visit(add(a, d, j / steps), false);
+        }
+        visit(p, true);
+      });
+      flush();
+    }
+
+    const sample = (a, b, step, fn) => {
+      const n = Math.max(1, Math.ceil((b - a) / step));
+      return Array.from({ length: n + 1 }, (_, i) => fn(a + (b - a) * i / n));
+    };
+    const direction = a => [Math.cos(a), Math.sin(a)];
+    for (let layer = 0; layer < count && width > pen + 0.5; layer++) {
+      const inset = layer * (width + spacing);
+      const box = { x: R.x + inset, y: R.y + inset, w: R.w - 2 * inset, h: R.h - 2 * inset };
+      const radius = Math.min(width * 0.86 + 5, box.w / 4, box.h / 4, 29);
+      const E = edge(box, radius), { half: H, top: T, bottom: B } = E;
+      const runs = [];
+      if (selected === 'TLBR') runs.push(o.mirror ? [0, H] : [-H, H]);
+      else {
+        const top = selected.includes('T'), sides = selected.includes('L');
+        if (top) runs.push([o.mirror ? 0 : sides ? -B : -T, sides ? B : T]);
+        if (sides && !top) {
+          runs.push([T, B]);
+          if (!o.mirror) runs.push([-B, -T]);
+        }
+        if (selected.includes('B')) runs.push([B, o.mirror ? H : 2 * H - B]);
+      }
+      const bandClear = p => depth(p) >= inset + pen / 2 && depth(p) <= inset + width - pen / 2
+        && clear(p) && (!o.mirror || clear(reflect(p)));
+      const keep = (p, pad = 0) => bandClear(p) && depth(p) >= inset + pen / 2 + pad
+        && depth(p) <= inset + width - pen / 2 - pad
+        && (!o.mirror || p[0] <= cx + 0.0001);
+      const track = (s, d) => { const f = E.at(s); return add(f.p, f.n, d); };
+      const fullness = f => {
+        const x = (f.p[0] - box.x) / box.w, y = (f.p[1] - box.y) / box.h;
+        return grade({ x, y, corner: clamp(Math.hypot(Math.min(x, 1 - x) * box.w,
+          Math.min(y, 1 - y) * box.h) / (Math.min(box.w, box.h) / 2), 0, 1) });
+      };
+      const occupied = [];
+      const keepPoint = p => keep(p);
+      const neat = P => emit(P, keepPoint);
+      const fits = (c, r) => {
+        const margin = r + 0.5;
+        return keep(c, margin) && rects.every(rect => {
+          const distance = ([x, y]) => Math.hypot(Math.max(rect.x - x, 0, x - rect.x - rect.w),
+            Math.max(rect.y - y, 0, y - rect.y - rect.h));
+          return distance(c) >= gap + pen / 2 + margin &&
+            (!o.mirror || distance(reflect(c)) >= gap + pen / 2 + margin);
+        }) && occupied.every(([p, size]) => Math.hypot(c[0] - p[0], c[1] - p[1]) > r + size + spacing);
+      };
+
+      function rose(c, r, rotation, focal) {
+        occupied.push([c, r]);
+        const draw = neat;
+        // Each tier is a set of overlapping-looking cup shapes with open
+        // shoulders. The stroke tips stop before the next petal's shoulder.
+        const tiers = focal ? [[7, 0.97], [5, 0.72], [4, 0.49], [3, 0.29]] : [[5, 0.97], [4, 0.63]];
+        tiers.forEach(([petals, scale], j) => {
+          for (let i = 0; i < petals; i++) {
+            const a = rotation + (i + j * 0.45) * 2 * Math.PI / petals;
+            draw(sample(0, 1, 0.042, t => {
+              const theta = a + (t - 0.5) * (2 * Math.PI / petals) * 1.26;
+              return add(c, direction(theta), r * scale * (0.55 + 0.45 * Math.sin(Math.PI * t) ** 0.7));
+            }));
+            if (focal && j === 0) draw(sample(0.27, 0.75, 0.045, t => {
+              const theta = a + (t - 0.5) * (2 * Math.PI / petals) * 1.26;
+              return add(c, direction(theta), r * (0.43 + 0.45 * Math.sin(Math.PI * t) ** 0.7));
+            }));
+          }
+        });
+        if (focal) draw(curl(add(c, direction(rotation), r * 0.16), direction(rotation + Math.PI),
+          direction(rotation + Math.PI / 2), r * 0.16, 1.25));
+        else draw(ring(c, r * 0.19, 16));
+      }
+
+      function sprigLeaf(p, dir, length) {
+        neat(drop(p, dir, length, length * 0.24));
+        neat(bezier(p, add(add(p, dir, length * 0.45), [-dir[1], dir[0]], length * 0.065),
+          add(p, dir, length * 0.88), 10));
+      }
+
+      if (o.style === 'flowers' && layer === 0 && width >= 12) {
+        // Anchor one rose to a horizontal centerline so mirroring the vines
+        // cannot produce a duplicate focal flower.
+        const s = selected.includes('T') ? 0 : selected.includes('B') ? H : T + (B - T) * 0.28;
+        for (const scale of [1, 0.77, 0.59]) {
+          const r = Math.min(15, width * 0.36) * scale, c = track(s, width * 0.57);
+          if (r < 3 || !fits(c, r)) continue;
+          rose(c, r, -Math.PI / 2 + rand() * 0.5, true);
+          const f = E.at(s);
+          const start = track(s, spacing * 1.5);
+          emit(bezier(start, add(start, f.t, r * 0.4), add(c, f.n, -r * 0.63), 16),
+            keepPoint);
+          break;
+        }
+      }
+
+      // Give the repeating tracks a place to end at each insert. The insert is
+      // drawn in a local tangent plane so its shape survives a rounded corner.
+      const emblems = [];
+      function emblem(s, horizontal, size) {
+        const f = E.at(s), center = track(s, width * 0.48);
+        const ry = Math.min(13, width * 0.33) * size;
+        const rx = ry * (horizontal ? o.style === 'retro' ? 2.25 : 1.5 : 1);
+        const point = (u, v) => add(add(center, f.t, u * rx), f.n, v * ry);
+        const reserve = ([x, y]) => {
+          const dx = x - center[0], dy = y - center[1];
+          const u = (dx * f.t[0] + dy * f.t[1]) / rx;
+          const v = (dx * f.n[0] + dy * f.n[1]) / ry;
+          return Math.hypot(u, v) < 1.1;
+        };
+        const draw = P => neat(P.map(([u, v]) => point(u, v)));
+        const curve = (start, end, fn) => draw(sample(start, end, 0.065, fn));
+        const oval = (r, lobes = 0, ripple = 0, phase = 0) => curve(0, 2 * Math.PI, t => {
+          const h = r + ripple * Math.cos(t * lobes + phase);
+          return [h * Math.cos(t), h * Math.sin(t)];
+        });
+        if (ry < 3.4 || !sample(0, 2 * Math.PI, 0.25,
+          t => point(Math.cos(t), Math.sin(t))).every(bandClear)) return;
+        emblems.push(reserve);
+
+        if (o.style === 'celtic') {
+          oval(0.94, 4, 0.05); oval(0.82, 4, 0.04);
+          // Three open ribbon loops form a trefoil within the medallion.
+          for (const offset of [0, 0.09]) for (let i = 0; i < 3; i++) {
+            const a = i * 2 * Math.PI / 3 - Math.PI / 2;
+            curve(0.05, 3.93, t => {
+              const u = (0.42 - offset * 0.45) * Math.sin(t);
+              const v = (0.38 - offset) * (1 - Math.cos(t)) - 0.07;
+              return [v * Math.cos(a) - u * Math.sin(a), v * Math.sin(a) + u * Math.cos(a)];
+            });
+          }
+          oval(0.115);
+        } else if (o.style === 'guilloche') {
+          oval(0.96, 8, 0.035);
+          for (let i = 0; i < 7; i++) oval(0.65 - i * 0.046, 8, 0.16 - i * 0.012, i * 0.33);
+          oval(0.16); oval(0.09, 4, 0.017);
+        } else {
+          // A sunset badge with terraced horizon strokes and cut-off rays.
+          oval(0.96);
+          curve(Math.PI, 2 * Math.PI, t => [0.38 * Math.cos(t), 0.52 * Math.sin(t) + 0.22]);
+          for (let i = 0; i < 5; i++) {
+            const a = Math.PI + (i + 1) * Math.PI / 6;
+            draw([[0.45 * Math.cos(a), 0.60 * Math.sin(a) + 0.22],
+              [0.60 * Math.cos(a), 0.83 * Math.sin(a) + 0.22]]);
+          }
+          draw([[-0.89, 0.22], [-0.69, 0.15], [-0.53, -0.08], [-0.34, 0.22],
+            [0.34, 0.22], [0.53, -0.08], [0.69, 0.15], [0.89, 0.22]]);
+          for (const y of [0.36, 0.50, 0.64, 0.76]) {
+            const span = 0.9 * Math.sqrt(1 - y * y);
+            draw([[-span, y], [span, y]]);
+          }
+        }
+      }
+
+      if (o.style !== 'flowers' && layer === 0) {
+        if (selected.includes('T')) emblem(0, true, 1);
+        if (selected.includes('B')) emblem(H, true, selected.includes('T') ? 0.88 : 1);
+        if (selected.includes('L')) {
+          const points = [T + Math.min(15, width * 0.7), B - Math.min(15, width * 0.7)];
+          points.forEach(s => { emblem(s, false, 0.77); if (!o.mirror) emblem(-s, false, 0.77); });
+        }
+      }
+      const patterned = P => emit(P, p => keep(p) && !emblems.some(reserve => reserve(p)));
+
+      runs.forEach(([a, b]) => {
+        const len = b - a;
+        const rail = (d, start = a, end = b) => patterned(sample(start, end, 1, s => track(s, d)));
+        if (o.style === 'flowers') {
+          const cycle = len / Math.max(1, Math.round(len / 48));
+          const vineDepth = s => spacing * 1.55 + Math.min(width * 0.14, 3.7) * (1 - Math.cos(2 * Math.PI * (s - a) / cycle));
+          rail(pen / 2 + 0.25);
+          neat(sample(a, b, 0.85, s => track(s, vineDepth(s))));
+          for (let s = a + 5 + rand() * 4; s < b - 5;) {
+            const f = E.at(s), g = fullness(f), way = rand() < 0.5 ? -1 : 1;
+            const room = width - vineDepth(s);
+            const corner = Math.abs(f.n[0] * f.n[1]) * 2;
+            const length = room * (0.52 + 0.39 * rand()) * (0.55 + 0.45 * g) * (1 - 0.36 * corner);
+            const lean = way * (5 + 0.63 * length) * (0.7 + 0.6 * rand());
+            const p = track(s, vineDepth(s)), tip = add(add(p, f.n, length), f.t, lean);
+            const r = Math.min(5.7, length * (0.17 + 0.13 * rand()));
+            const blooms = length >= 7 && r >= 1.65 && rand() < 0.52 && fits(tip, r)
+              && (!o.mirror || tip[0] + r + spacing <= cx);
+            const end = blooms ? add(tip, unit([p[0] - tip[0], p[1] - tip[1]]), r * 0.55) : tip;
+            const stem = bezier(p, add(add(p, f.t, lean * 0.86), f.n, length * 0.12), end, 24);
+            if (length > spacing && stem.every(keepPoint) && occupied.every(([c, size]) =>
+              stem.every(q => Math.hypot(c[0] - q[0], c[1] - q[1]) >= size * 0.82))) {
+              neat(stem);
+              const leafSize = clamp(length * 0.43, 2.2, 8.5);
+              sprigLeaf(stem[8], unit(add(f.n, f.t, -way * 0.85)), leafSize);
+              if (length > 8) sprigLeaf(stem[16], unit(add(f.n, f.t, way * 1.65)), leafSize * 0.82);
+              if (blooms) rose(tip, r, rand() * 2 * Math.PI, false);
+              else if (o.loops > rand() && length > 6) {
+                const rho = Math.min(3.9, length * 0.21), tangent = unit([end[0] - stem[23][0], end[1] - stem[23][1]]);
+                const coil = curl(end, [-tangent[1] * way, tangent[0] * way], tangent, rho, 1.45);
+                if (coil.every(keepPoint)) neat(coil);
+              } else sprigLeaf(stem[21], unit(add(f.n, f.t, way * 0.4)), leafSize * 0.78);
+            }
+            s += (9 + rand() * 10) / Math.max(0.25, Math.sqrt(o.density) * (0.52 + 0.48 * g));
+          }
+        } else if (o.style === 'celtic') {
+          const margin = spacing * 0.65, mid = width * 0.45;
+          const amp = Math.min(width * 0.26, radius - mid - margin);
+          if (amp < spacing * 0.85) { rail(pen / 2 + 0.25); return; }
+          const cells = Math.max(1, Math.round(len / (5.6 * amp) * Math.sqrt(o.density)));
+          const pitch = len / cells, step = pitch / 2;
+          const slope = 2 * Math.PI * amp / pitch, twin = spacing * 0.54;
+          const opening = Math.min(step * 0.35, (twin + pen * 0.75 + 0.5) * Math.hypot(1, slope) / slope);
+          rail(pen / 2 + 0.25);
+          rail(mid + amp + margin);
+          for (const strand of [-1, 1]) for (const side of [-1, 1]) {
+            const path = (from, to) => {
+              if (to <= from) return;
+              patterned(sample(from, to, 0.65, s => {
+                const phase = 2 * Math.PI * (s - a) / pitch;
+                // Perpendicular offsets in the unrolled band keep the two
+                // outlines of a ribbon parallel through the crossing.
+                const derivative = -strand * slope * Math.sin(phase), norm = Math.hypot(1, derivative);
+                return track(s - side * twin * derivative / norm, mid + strand * amp * Math.cos(phase) + side * twin / norm);
+              }));
+            };
+            let start = a;
+            for (let k = strand === 1 ? 0 : 1; k < cells * 2; k += 2) {
+              const crossing = a + (k + 0.5) * step;
+              path(start, crossing - opening);
+              start = crossing + opening;
+            }
+            path(start, b);
+          }
+        } else if (o.style === 'guilloche') {
+          const base = pen / 2 + 0.25, mid = width * 0.42;
+          const amp = Math.min(width * 0.25, radius - mid - spacing);
+          rail(base);
+          if (amp < spacing) return;
+          rail(mid + amp + spacing * 0.8);
+          const cells = Math.max(1, Math.round(len / (4.9 * amp) * Math.sqrt(o.density)));
+          const strands = clamp(Math.floor(amp / spacing) + 2, 3, 7);
+          for (const direction of [-1, 1]) {
+            for (let i = 0; i < strands; i++) patterned(sample(a, b, 1.05, s => {
+              const phase = 2 * Math.PI * cells * (s - a) / len;
+              const fan = (i / (strands - 1) - 0.5) * 1.65;
+              return track(s, mid + amp * Math.cos(phase + direction * fan *
+                (0.65 + 0.35 * Math.cos(phase))) * direction);
+            }));
+          }
+        } else {
+          const base = pen / 2 + 0.3;
+          const lines = clamp(Math.floor((width * 0.38 - base) / spacing) + 1, 1, 6);
+          const height = Math.max(0, Math.min(width * 0.51, radius - base - spacing * lines));
+          const cycles = Math.max(1, Math.round(len / 190 * Math.sqrt(o.density)));
+          const phase = rand() * 0.12;
+          for (let i = 0; i < lines; i++) patterned(sample(a, b, 0.85, s => {
+            const t = ((s - a) / len * cycles + phase) % 1;
+            const ramp = clamp(Math.min((t - 0.14) / 0.23, (0.88 - t) / 0.23), 0, 1);
+            const lift = height * (0.52 + 0.48 * fullness(E.at(s))) * ramp * ramp * (3 - 2 * ramp);
+            return track(s, base + i * spacing * 1.12 + lift);
+          }));
+        }
+      });
+    }
+    return out;
+  }
+
   function build(o) {
     const out = [], R = o.root, rand = rng(o.seed || 1), pen = o.pen || 1, band = /^(roman|aztec|beads)$/.test(o.style);
     if (!o.style || o.style === 'none' || R.w < 40 || R.h < 40) return out;
+    if (ORNAMENTS.test(o.style)) return ornament(Object.assign({}, o, { pen }));
     const far = field(o.w, o.h, o.rects);
     const want = EDGES[o.from] || EDGES.all, grade = GRADIENTS[o.full] || GRADIENTS.even;
     /* the corners of a vine are as round as the page has room for */
@@ -142,7 +454,7 @@
         else { if (has('T')) runs.push([-T, T, 1, 1]); if (has('L')) { runs.push([T, B, 1, 1]); runs.push([-B, -T, 1, 1]); } }
         if (has('B')) runs.push([B, 2 * H - B, 1, 1]);
       }
-      const wave = H / Math.max(1, Math.round(H / 46)), heads = [], obs = [], main = [], twin = o.style === 'loops';
+      const wave = H / Math.max(1, Math.round(H / 46)), obs = [], main = [], twin = o.style === 'loops';
       /* the vine is never a ruled line: even where the page is full it waves a little */
       const swing = f => (twin ? clamp(0.1 * f.r, 0.9, 3.2) : clamp(0.13 * f.r, 0.7, 4.5));
       const mid = (s, f) => pen * 0.8 + Math.min(0.1 * f.r, 3) + swing(f) * (twin ? 1 : 1 - Math.cos(2 * Math.PI * s / wave));
@@ -189,12 +501,11 @@
         for (let s = s0 + 4 + 6 * rand(); s < s1 - 3;) {
           const f = on(s), step = 11 / Math.max(0.1, o.density * (0.3 + 0.7 * f.g));
           if (!loops.some(l => Math.abs(l[0] + l[1] * 0.6 - s) < l[1] * 1.6 + 2)) {
-            if (o.style === 'flowers' && f.r >= 9 && rand() < 0.62) flower(f, heads); else if (f.r >= 2.5) { leaf(f, side); side = -side; }
+            if (f.r >= 2.5) { leaf(f, side); side = -side; }
           }
           s += step * (0.7 + 0.6 * rand());
         }
       });
-      heads.forEach(h => obs.push([h[0], h[1], h[2] + 0.8]));
       spirals(main, obs, twin);
     }
     /* fill the white space: spirals, the largest that fit first, each on a stem from the vine or from a spiral
@@ -221,20 +532,26 @@
         live = live.filter(c => c[2] >= 2);
         live.forEach(c => { const v = Math.min(c[2], c[3]) * c[4]; if (v > score) { score = v; best = c; } });
         if (!best) break;
-        const leafy = !twin && o.style !== 'flowers' || !twin && Math.min(best[2], best[3]) < 5.5, x = best[0], y = best[1], r = Math.min(best[2], best[3]) * (0.84 + 0.16 * rand()) * (leafy ? 0.7 : 1), c = [x, y], w = placed.length % 2 ? 1 : -1;
+        const leafy = !twin, x = best[0], y = best[1], r = Math.min(best[2], best[3]) * (0.84 + 0.16 * rand()) * (leafy ? 0.7 : 1), c = [x, y], w = placed.length % 2 ? 1 : -1;
         /* the stem: from the nearest of the vine, or from the rim of a spiral nearer still */
         let A = null, dA = 1e9, src = null;
         main.forEach(p => { const d = Math.hypot(p[0] - x, p[1] - y); if (d < dA) { dA = d; A = p; } });
         placed.forEach(q => { const d = Math.hypot(q[0] - x, q[1] - y) - q[2]; if (d < dA - 1) { dA = d; src = q; A = add(q, unit([x - q[0], y - q[1]]), q[2]); } });
         const toA = unit([A[0] - x, A[1] - y]), a0 = Math.atan2(toA[1], toA[0]) + w * 0.9, u = [Math.cos(a0), Math.sin(a0)], Tn = [-u[1] * w, u[0] * w], En = add(c, u, r);
         const stem = bezier(A, add(En, Tn, -Math.min(Math.hypot(A[0] - En[0], A[1] - En[1]) * 0.6, r * 1.5 + 3)), En, 14);
-        const P = stem.slice(), bloom = o.style === 'flowers' && !leafy, turns = bloom ? 1.2 : clamp(1.2 + r / 6, 1.5, 2.7), N = Math.ceil(turns * 26);
-        for (let i = 1; i <= N; i++) { const q = i / N, a = a0 + w * 2 * Math.PI * turns * q, rad = r * (1 - (bloom ? 0.55 : 0.86) * Math.pow(q, 0.9)); P.push([x + rad * Math.cos(a), y + rad * Math.sin(a)]); }
+        const P = stem.slice(), turns = clamp(1.2 + r / 6, 1.5, 2.7), N = Math.ceil(turns * 26);
+        for (let i = 1; i <= N; i++) { const q = i / N, a = a0 + w * 2 * Math.PI * turns * q, rad = r * (1 - 0.86 * Math.pow(q, 0.9)); P.push([x + rad * Math.cos(a), y + rad * Math.sin(a)]); }
         best[2] = 0;
         if (dA > 1.5 * r + 7 || !clearPath(stem.slice(1, -1), src)) continue;                 // no way to it: leave the space
         put(P);
-        if (bloom) for (let i = 0; i < 5; i++) { const a = a0 + i * 2 * Math.PI / 5, d = [Math.cos(a), Math.sin(a)]; put(drop(add(c, d, r * 0.05), d, r * 0.36, r * 0.11)); }
-        else if (leafy && r >= 2.4) { const a = a0 + w * 1.7, d = [Math.cos(a), Math.sin(a)]; put(drop(add(c, d, r), unit([d[0] + Tn[0] * 0.3, d[1] + Tn[1] * 0.3 - 0.2]), clamp(r * 0.4, 1.4, 3.6), clamp(r * 0.12, 0.4, 1))); }
+        if (twin && r >= 4 && clearPath(stem, src)) {
+          const accent = stem.slice(4, 12).map((p, i) => {
+            const t = unit([stem[i + 5][0] - p[0], stem[i + 5][1] - p[1]]);
+            return add(p, [-t[1], t[0]], w * pen * 1.15 * Math.sin(Math.PI * i / 7));
+          });
+          if (clearPath(accent, src)) put(accent);
+        }
+        if (leafy && r >= 2.4) { const a = a0 + w * 1.7, d = [Math.cos(a), Math.sin(a)]; put(drop(add(c, d, r), unit([d[0] + Tn[0] * 0.3, d[1] + Tn[1] * 0.3 - 0.2]), clamp(r * 0.4, 1.4, 3.6), clamp(r * 0.12, 0.4, 1))); }
         placed.push([x, y, r]);
         live.forEach(q => { if (q[2] > 0) q[2] = Math.min(q[2], Math.hypot(q[0] - x, q[1] - y) - r * (leafy ? 1.45 : 1) - 1.3); });
       }
@@ -243,27 +560,18 @@
     function leaf(f, side) {
       const L = clamp(0.32 * f.r, 1.8, 6.5), dir = unit([f.t[0] * side + f.n[0] * 0.9, f.t[1] * side + f.n[1] * 0.9 - 0.25]);
       put(drop(f.v, dir, L, L * 0.28));
-    }
-    /* a flower stands away from the edge, almost square to it, on a stem from the vine; on the sides it tips upward */
-    function flower(f, heads) {
-      const lean = 0.32 * (1 - Math.abs(f.n[1])), D = unit([f.n[0], f.n[1] - lean]);
-      let len = f.r * (0.62 + 0.36 * rand()) - (pen * 0.8 + Math.min(0.16 * f.r, 5)), hr, tip;
-      for (let i = 0; i < 5; i++) {
-        hr = clamp(len * 0.3, 1.8, 5.2); tip = add(f.v, D, len);
-        if (far(tip[0], tip[1]) >= o.gap + hr * 1.5 - 1 && !heads.some(h => Math.hypot(h[0] - tip[0], h[1] - tip[1]) < h[2] + hr + 1)) break;
-        len *= 0.78; tip = null;
+      if (L >= 3.6) {
+        put(bezier(f.v, add(add(f.v, dir, L * 0.45), [-dir[1], dir[0]], L * 0.08), add(f.v, dir, L * 0.9), 10));
+        if (L >= 5.5) {
+          const side = [-dir[1], dir[0]];
+          for (const t of [0.26, 0.47, 0.65]) {
+            const start = add(f.v, dir, L * t);
+            for (const sign of [-1, 1]) put([start, add(add(start, dir, L * 0.13), side, sign * L * 0.13)]);
+          }
+        }
+        if (f.r > 13) put(drop(add(f.v, dir, L * 0.28), unit(add(dir, f.n, -0.85)), L * 0.48, L * 0.12));
       }
-      if (!tip || len < 5) { leaf(f, rand() < 0.5 ? 1 : -1); return; }
-      heads.push([tip[0], tip[1], hr]);
-      if (o.mirror) heads.push([2 * E.cx - tip[0], tip[1], hr]);
-      const bend = (rand() - 0.5) * len * 0.5, mid = add(add(f.v, f.n, len * 0.5), f.t, bend);
-      put(bezier(f.v, mid, add(tip, D, -hr * 0.25), 12));
-      if (len > 13) { const m = bezier(f.v, mid, tip, 12)[6]; put(drop(m, unit([f.t[0] + D[0] * 0.8, f.t[1] + D[1] * 0.8 - 0.2]), len * 0.2, len * 0.055)); }
-      const a0 = Math.atan2(D[1], D[0]);
-      if (hr >= 3) for (let i = 0; i < 5; i++) { const a = a0 + i * 2 * Math.PI / 5, d = [Math.cos(a), Math.sin(a)]; put(drop(add(tip, d, hr * 0.14), d, hr, hr * 0.3)); }
-      else [-0.62, 0, 0.62].forEach(da => { const d = [Math.cos(a0 + da), Math.sin(a0 + da)]; put(drop(tip, d, hr * (da ? 1.15 : 1.45), hr * 0.3)); });
     }
-
     /* ---------- a band: one cell repeated along each edge, between two lines, with a piece in each corner ---------- */
     function bands() {
       const S = { roman: [0.45, 16, 1.6], aztec: [0.4, 14, 1.5], beads: [0.22, 7.5, 1] }[o.style], o0 = pen * 0.8, a = E.a, b = E.b;
@@ -290,27 +598,106 @@
         const cell = (i, pts) => pts.map(p => spot(from + (i + p[0]) * cw, p[1] * h));
         if (o.style !== 'beads') { put([spot(from, 0), spot(from + len, 0)]); put([spot(from, h), spot(from + len, h)]); }
         if (o.style === 'aztec') for (let i = 0; i < n; i++) {
+          if (h >= 7 && (i + 1) % 4 === 2) {
+            const center = [[0.12, 0.5], [0.5, 0.12], [0.88, 0.5], [0.5, 0.88], [0.12, 0.5]];
+            for (const scale of [1, 0.68, 0.34]) put(cell(i, center.map(([x, y]) =>
+              [0.5 + (x - 0.5) * scale, 0.5 + (y - 0.5) * scale])));
+            put(cell(i, [[0.05, 0.77], [0.19, 0.77], [0.19, 0.89], [0.36, 0.89]]));
+            put(cell(i, [[0.64, 0.11], [0.81, 0.11], [0.81, 0.23], [0.95, 0.23]]));
+            continue;
+          }
           put(cell(i, [[0, 0.85], [0.25, 0.85], [0.25, 0.62], [0.5, 0.62], [0.5, 0.39], [0.75, 0.39], [0.75, 0.16], [1, 0.16], [1, 0.85]]));
-          put(cell(i, [[0.42, 0.16], [0.1, 0.16], [0.1, 0.45], [0.3, 0.45]]));
+          put(cell(i, [[0.40, 0.12], [0.10, 0.12], [0.10, 0.47], [0.31, 0.47]]));
+          if (h >= 7) {
+            put(cell(i, [[0.34, 0.73], [0.59, 0.73], [0.59, 0.5], [0.84, 0.5], [0.84, 0.27], [0.93, 0.27]]));
+            put(cell(i, [[0.69, 0.7], [0.79, 0.59], [0.89, 0.7], [0.79, 0.81], [0.69, 0.7]]));
+          }
         } else if (o.style === 'roman') {
-          if (e[0] === 'T') for (let i = 0; i < n; i++) put(cell(i, [[0, 0.82], [0, 0.18], [0.75, 0.18], [0.75, 0.6], [0.5, 0.6], [0.5, 0.4], [0.25, 0.4], [0.25, 0.82], [1, 0.82]]));
-          else [0.2, 0.4, 0.6, 0.8].slice(e[0] === 'B' ? 2 : 0, e[0] === 'B' ? 3 : 4).forEach(v => put([spot(from, v * h), spot(from + len, v * h)]));   // the flutes of a shaft; the bottom is a plain step
+          if (e[0] === 'T' || e[0] === 'B') {
+            const arch = (i, rx, rise) => {
+              const arc = [[0.5 - rx, 0.85]];
+              for (let j = 0; j <= 24; j++) {
+                const a = Math.PI * j / 24;
+                arc.push([0.5 - rx * Math.cos(a), 0.57 - rise * Math.sin(a)]);
+              }
+              arc.push([0.5 + rx, 0.85]);
+              put(cell(i, arc));
+            };
+            for (let i = 0; i < n; i++) {
+              arch(i, 0.39, 0.45);
+              arch(i, 0.28, 0.31);
+              put(cell(i, [[0.14, 0.86], [0.86, 0.86]]));
+              if (h >= 7) put(cell(i, [[0.45, 0.22], [0.43, 0.09], [0.57, 0.09], [0.55, 0.22]]));
+            }
+          } else {
+            [0.2, 0.35, 0.5, 0.65, 0.8].forEach(v => put([spot(from, v * h), spot(from + len, v * h)]));
+            for (const i of [0, n - 1]) put(cell(i, [[0.07, 0.1], [0.18, 0.2], [0.18, 0.8], [0.07, 0.9]]));
+          }
         } else {
           /* beads on a string: round ones, larger where the page is fuller, a long one between, and strands that hang inward */
           put([spot(from, h / 2), spot(from + len, h / 2)]);
           for (let i = 0; i < n; i++) {
             const s = from + (i + 0.5) * cw, f = where(s), c = spot(s, h / 2), r = Math.min(cw, h) * 0.5 * (0.5 + 0.42 * f.g);
-            if (i % 3 === 1) put([add(c, f.t, -r), add(c, f.n, -r * 0.6), add(c, f.t, r), add(c, f.n, r * 0.6), add(c, f.t, -r)]); else put(ring(c, r * 0.85));
+            if (i % 3 === 1) put([add(c, f.t, -r), add(c, f.n, -r * 0.6), add(c, f.t, r), add(c, f.n, r * 0.6), add(c, f.t, -r)]);
+            else {
+              put(ring(c, r * 0.85));
+              if (r >= 2.4) put(bezier(add(c, f.n, -r * 0.53), add(c, f.t, r * 0.68), add(c, f.n, r * 0.53), 12));
+            }
             const hang = Math.min((free(s) - h - o0 - 1) * (0.3 + 0.7 * f.g) * (0.55 + 0.45 * rand()), Math.min(s - e[1], e[2] - s) * 0.8 - h);
             if (i % 2 === 0 && hang > 6 && rand() < 0.5 + 0.5 * o.density * f.g) {
               const end = add(c, f.n, h / 2 + hang - 3), small = clamp(h * 0.16, 0.9, 1.4);
               put([add(c, f.n, r * 0.85), end]);
               for (let d = h / 2 + 3; d < h / 2 + hang - 5; d += 4.5) put(ring(add(c, f.n, d), small, 10));
               put(drop(end, f.n, 3.2, 0.9));
+              if (hang > 11) {
+                for (const side of [-1, 1]) {
+                  const tip = add(add(end, f.t, side * 2.3), f.n, 0.35);
+                  put(bezier(add(end, f.n, -3.4), add(tip, f.n, -3.3), tip, 12));
+                  put(drop(tip, f.n, 2.4, 0.62));
+                }
+              }
             }
           }
         }
       });
+      // The central ornament hangs below the frieze when the lettering
+      // leaves enough room. Check the full footprint before committing it.
+      if (has('T') && /^(roman|aztec)$/.test(o.style) && tall.T >= 7) {
+        const rise = Math.min(21, most - tall.T - o0 - 2), span = Math.min(R.w * 0.22, rise * 1.7);
+        const y = R.y + o0 + tall.T;
+        const point = ([u, v]) => [E.cx - u * span, y + v * rise];
+        const draw = P => {
+          const left = P.map(point);
+          put(left);
+          if (!o.mirror) out.push(mirrored(left));
+        };
+        if (rise >= 9 && [-1, 1].every(side => {
+          for (let u = 0; u <= span; u += 2) {
+            for (let v = 0; v <= rise; v += 2) if (far(E.cx + side * u, y + v) < o.gap + pen) return false;
+          }
+          return true;
+        })) {
+          if (o.style === 'roman') {
+            draw([[0, 0.08], [0.99, 0.42], [0.99, 0.48], [0, 0.48]]);
+            draw([[0, 0.19], [0.70, 0.4], [0, 0.4]]);
+            for (const x of [0.24, 0.53, 0.82]) {
+              draw([[x - 0.07, 0.52], [x + 0.07, 0.52], [x + 0.045, 0.59],
+                [x + 0.035, 0.84], [x + 0.065, 0.88], [x - 0.065, 0.88],
+                [x - 0.035, 0.84], [x - 0.045, 0.59], [x - 0.07, 0.52]]);
+              draw([[x, 0.62], [x, 0.82]]);
+            }
+            draw([[0, 0.9], [0.96, 0.9], [0.96, 0.97], [0, 0.97]]);
+          } else {
+            for (const scale of [1, 0.72, 0.4]) draw([[0, 0.07], [0.28, 0.07], [0.28, 0.22],
+              [0.54, 0.22], [0.54, 0.4], [0.75, 0.4], [0.75, 0.57], [0.54, 0.57],
+              [0.54, 0.75], [0.28, 0.75], [0.28, 0.93], [0, 0.93]].map(([x, y]) =>
+                [x * scale, 0.5 + (y - 0.5) * scale]));
+            for (const [x, y] of [[0.47, 0.07], [0.72, 0.25], [0.91, 0.48], [0.72, 0.72], [0.47, 0.91]]) {
+              draw([[x - 0.065, y], [x, y - 0.08], [x + 0.065, y], [x, y + 0.08], [x - 0.065, y]]);
+            }
+          }
+        }
+      }
       /* the corners: u runs along the top or bottom edge away from the corner, v inward from it */
       [['TL', 1, 1], ['BL', 1, -1], ['TR', -1, 1], ['BR', -1, -1]].forEach(([c, sx, sy]) => {
         const k = block[c]; if (!k || o.mirror && sx < 0) return;
@@ -357,7 +744,7 @@
     return { paths: out, rects: rects };
   }
 
-  const KitFlourish = { build: build, title: title, frame: frame, VINES: /^(flowers|leaves|loops)$/, GRADIENTS: GRADIENTS, STYLES: { none: 'None', flowers: 'Vine and flowers', leaves: 'Vine and leaves', loops: 'Twisting vines and spirals', roman: 'Roman columns', aztec: 'Aztec steps', beads: 'Strings of beads' },
+  const KitFlourish = { build: build, title: title, frame: frame, VINES: /^(flowers|leaves|loops)$/, ORNAMENTS, GRADIENTS: GRADIENTS, STYLES: { none: 'None', flowers: 'Rose and scrolling vines', celtic: 'Celtic ribbon knot', retro: '1970s coach stripes', guilloche: 'Engraved guilloche', leaves: 'Vine and leaves', loops: 'Twisting vines and spirals', roman: 'Roman arches and columns', aztec: 'Aztec steps', beads: 'Strings of beads' },
     FROM: { all: 'All four edges', top: 'The top, hanging', bottom: 'The bottom, growing up', sides: 'The two sides', topsides: 'The top and the sides', topbottom: 'The top and the bottom' },
     FULL: { corners: 'In the corners', middle: 'In the middle of each side', top: 'At the top', bottom: 'At the bottom', sides: 'At the sides', even: 'The same all round' } };
   if (typeof window !== 'undefined') window.KitFlourish = KitFlourish;
@@ -369,12 +756,15 @@
         deco: Object.assign({ reach: 34, gap: 9, density: 1.1, loops: 0.45, pen: /^(roman|aztec|beads)$/.test(deco.style) ? 0.8 : 0.6, mirror: true, full: 'corners', from: 'all', seed: 3 }, deco),
         tiles: [{ type: 'text', x: x, y: y, w: w, h: H * 0.24, text: big, nib: 3, role: 'quote' }, { type: 'text', x: x + w * 0.1, y: y + H * 0.25, w: w * 0.8, h: H * 0.1, text: small, nib: 1.5, role: 'by' }] } });
     };
-    sign('garden', 'Garden party', 'Garden Party', 'Saturday at four', { style: 'flowers', title: true });
-    sign('welcome', 'Welcome, in bloom', 'Welcome', 'to our home', { style: 'flowers', from: 'topsides', full: 'top', seed: 11 }, true);
+    sign('garden', 'Garden party', 'Garden Party', 'Saturday at four', { style: 'flowers', title: true, reach: 42, full: 'even' });
+    sign('welcome', 'Welcome, in bloom', 'Welcome', 'to our home', { style: 'flowers', from: 'topsides', full: 'top', seed: 11, reach: 38 }, true);
+    sign('knot', 'Celtic ribbon plaque', 'Fáilte', 'A warm welcome', { style: 'celtic', reach: 34, full: 'even' });
+    sign('coach', 'Scenic route', 'Scenic Route', 'Take the long way', { style: 'retro', reach: 36, full: 'even', mirror: false });
+    sign('engraving', 'Engraved certificate', 'Certificate', 'With distinction', { style: 'guilloche', reach: 34, full: 'even', pen: 0.45 });
     sign('ivy', 'Reading room', 'Reading Room', 'Quiet, please', { style: 'leaves', from: 'top', full: 'even', reach: 44, density: 1.4 });
     sign('thanks', 'Thank you, with a flourish', 'Thank You', 'for coming', { style: 'loops', loops: 0.9, full: 'corners', reach: 46, title: true, seed: 5 });
-    sign('forum', 'The forum', 'The Forum', 'Debate at noon', { style: 'roman', from: 'topsides', reach: 30 });
-    sign('fiesta', 'Fiesta', 'Fiesta', 'Music and dancing', { style: 'aztec', reach: 30 });
+    sign('forum', 'The forum', 'The Forum', 'Debate at noon', { style: 'roman', from: 'topsides', reach: 42 });
+    sign('fiesta', 'Fiesta', 'Fiesta', 'Music and dancing', { style: 'aztec', reach: 40 });
     sign('market', 'Bead market', 'Bead Market', 'Open every Sunday', { style: 'beads', full: 'top', reach: 50, density: 1.5, from: 'topsides', seed: 8 });
   }
   if (typeof module !== 'undefined') module.exports = KitFlourish;

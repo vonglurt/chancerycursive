@@ -83,11 +83,13 @@ Each line you type is a line on the page. Brackets, roots and integrals grow to 
 
 ### Decoration
 
-An optional layer that grows a border from the edges of the page into its white space. It is drawn with the same broad nib as the letters, held at 45°, so every line of it can be written with a pen, and it follows the font type: solid to print, inner line or single line to ink yourself. Find it in the panel under **The whole page**.
+An optional layer that grows a border from the edges of the page into its white space. It is drawn with the same broad nib as the letters, held at 45°, so every line of it can be written with a pen, and has its own ink setting. Find it in the panel under **The whole page**.
 
 | Setting | What it does |
 | --- | --- |
-| **Border** | **Vine and flowers**, **Vine and leaves** or **Twisting vines and spirals**: a vine runs along the edge, and spirals on stems fill the white space, the largest that fit first, turning one way then the other. The twisting kind is two strands wound round each other, one passing under the other at each crossing. With a vine no box has a ruled line: the lines round the boxes wave, as if drawn by hand. Flowers stand away from the edge, almost square to it, toward the words, and tip upward on the sides. **Roman columns**: a fret across the top, fluted shafts down the sides, a scroll in each top corner. **Aztec steps**: a stepped fret all round. **Strings of beads**: a string along the edge with strands that hang inward. |
+| **Border** | **Rose and scrolling vines** grows veined leaves, tendrils and staggered blossoms from a plaque border, with a large layered rose where there is room. **Celtic ribbon knot** draws paired lines that alternate over and under, with trefoil medallions. **1970s coach stripes** sweeps parallel lines through rises and falls around sunset badges. **Engraved guilloche** interlaces fine curves around engraved rosettes. The other styles draw ivy, twisting vines, Roman arcades with a small temple, stepped frets with a radiant crest, or strings of beads with tassels. |
+| **Border ink** | **Match lettering** is the default and keeps the existing font type and tone. **Very faint** shows a pale 0.1 mm centerline to trace by hand. **Full black** prints the entire decoration nib stroke in solid black. |
+| **Nested bands** | Choose one to four bands for the rose, knot, coach stripe, and guilloche styles. They share the available reach. A shallow reach or wide pen can reduce the number the page can fit. |
 | **Grows from** | All four edges, the top (hanging), the bottom (growing up), the two sides, the top and the sides, or the top and the bottom. |
 | **Fullest** | Where the growth is thickest and reaches farthest: the corners, the middle of each side, the top, the bottom, the sides, or the same all round. |
 | **Reach into the page** | How far it may grow, in millimeters. |
@@ -97,7 +99,7 @@ An optional layer that grows a border from the edges of the page into its white 
 | **A flourish on each side of the title** | A swash at each end of the largest words, or a rule under them where there is no room beside. |
 | **Another pattern** | Grows a different one with the same settings. |
 
-The words, pictures and parts already on the page are the mask: the decoration is laid out around them and moves as you type or drag. On a page of two or three parts it keeps to the margins around all of them, and on a page with no room it is only a line at the edge. A page with a border around the whole of it is decorated just inside that border. The decoration stays as you try templates, and a design you save keeps its own. A link can add one to any template: `?view=poster&posterPreset=quote&posterBorder=flowers&posterBorderFrom=top`.
+The words, pictures and parts already on the page are the mask: the decoration is laid out around them and moves as you type or drag. On a page of two or three parts it keeps to the margins around all of them, and with very little room, parts of a band can disappear. Move or resize the lettering to open up the border. For the largest rose and clearest engraved detail, start with one wide band and a fine decoration pen. The decoration pen is independent of each text box’s nib. A page with a border around the whole of it is decorated just inside that border. The decoration stays as you try templates, and a design you save keeps its own. A link can add one to any template: `?view=poster&posterPreset=quote&posterBorder=flowers&posterBorderFrom=top`.
 
 ### Templates
 
