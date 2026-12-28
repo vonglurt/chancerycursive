@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '1.22.0';   // printed on every sheet, so a page shows which release it came from
+  const VERSION = '1.23.0';   // printed on every sheet, so a page shows which release it came from
   const KIT = window.KIT;
   const QUOTES = window.KIT_QUOTES || [];
   const PAPER = {
@@ -2842,6 +2842,7 @@
     if (q.get('posterOrient')) S.poster.orient = q.get('posterOrient') === 'landscape' ? 'landscape' : 'portrait';
     if (q.get('posterLayout') && S.view === 'poster') POSTER.layout(q.get('posterLayout'));
     if (q.get('posterPreset') && S.view === 'poster') POSTER.preset(q.get('posterPreset'), q.get('posterOrient'));
+    if (q.get('posterDesign') && S.view === 'poster') POSTER.design(q.get('posterDesign'));   // a whole design, as Copy a link writes it
     if (q.get('posterFont') && S.view === 'poster') POSTER.font(q.get('posterFont'));
     if (q.get('posterBorder') && S.view === 'poster') POSTER.border(q.get('posterBorder'), q.get('posterBorderFrom'));   // posterBorder=flowers, leaves, loops, roman, aztec or beads
     if (S.coll !== 'custom' && !collection()) S.coll = QUOTES.length ? QUOTES[0].id : 'custom';

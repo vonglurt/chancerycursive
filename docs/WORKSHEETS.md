@@ -87,12 +87,12 @@ An optional layer that grows a border from the edges of the page into its white 
 
 | Setting | What it does |
 | --- | --- |
-| **Border** | **Vine and flowers**, **Vine and leaves** or **Loops and curls**: one line runs along the edge and joins all it carries. Flowers stand away from the edge, almost square to it, toward the words, and tip upward on the sides. **Roman columns**: a fret across the top, fluted shafts down the sides, a scroll in each top corner. **Aztec steps**: a stepped fret all round. **Strings of beads**: a string along the edge with strands that hang inward. |
+| **Border** | **Vine and flowers**, **Vine and leaves** or **Twisting vines and spirals**: a vine runs along the edge, and spirals on stems fill the white space, the largest that fit first, turning one way then the other. The twisting kind is two strands wound round each other, one passing under the other at each crossing. With a vine no box has a ruled line: the lines round the boxes wave, as if drawn by hand. Flowers stand away from the edge, almost square to it, toward the words, and tip upward on the sides. **Roman columns**: a fret across the top, fluted shafts down the sides, a scroll in each top corner. **Aztec steps**: a stepped fret all round. **Strings of beads**: a string along the edge with strands that hang inward. |
 | **Grows from** | All four edges, the top (hanging), the bottom (growing up), the two sides, the top and the sides, or the top and the bottom. |
 | **Fullest** | Where the growth is thickest and reaches farthest: the corners, the middle of each side, the top, the bottom, the sides, or the same all round. |
 | **Reach into the page** | How far it may grow, in millimeters. |
 | **Space kept around the words** | The white space it leaves around everything on the page. |
-| **How much**, **Loops and curls**, **Pen** | How closely leaves, flowers and beads are set; how often the vine curls; the nib it is drawn with. |
+| **How much**, **Loops and curls**, **Pen** | How closely leaves, flowers and beads are set; how many spirals and curls; the nib it is drawn with. |
 | **The same on the left and the right** | Draws the left half and mirrors it. |
 | **A flourish on each side of the title** | A swash at each end of the largest words, or a rule under them where there is no room beside. |
 | **Another pattern** | Grows a different one with the same settings. |
@@ -100,6 +100,8 @@ An optional layer that grows a border from the edges of the page into its white 
 The words, pictures and parts already on the page are the mask: the decoration is laid out around them and moves as you type or drag. On a page of two or three parts it keeps to the margins around all of them, and on a page with no room it is only a line at the edge. A page with a border around the whole of it is decorated just inside that border. The decoration stays as you try templates, and a design you save keeps its own. A link can add one to any template: `?view=poster&posterPreset=quote&posterBorder=flowers&posterBorderFrom=top`.
 
 ### Templates
+
+**Copy a link**, under **Keep this design**, copies a link that opens the page you see. For one of the kit's templates it is short, such as `?view=poster&posterPreset=sagan-evidence`; once you change the page, the whole design is written into the link. Pictures stay in your browser and are not in it.
 
 A template is a whole design: its boxes, words, pens, letter settings, orientation and line. Loading one replaces the page; **Undo** brings the old page back. The templates are filed by kind in the list under **Start from** (Signs, Quotes, Mark Twain, Formulas, Proofs, Impulse proofs, Communication proofs, Circuit proofs, Statics, Dynamics, Mechanics of materials, Thermodynamics, Electromagnetics, Control systems, Worked pages, the five great works, Side by side, the Lean sets, and Yours once you save one), each card shows its page in small, and the search field finds one by its name or its words.
 
@@ -110,7 +112,7 @@ A template is a whole design: its boxes, words, pens, letter settings, orientati
 - **Quote and author** sets a quote in large letters with its author below, each sized to fill its box. Pick a quote from the lists, or press **Random**, and both boxes fill. On the Quotes sheets, **Lay it out as a page** opens the quote you are looking at in this design.
 - **Decorated signs**, seven, one for each border: Garden party, Welcome in bloom, Reading room, Thank you with a flourish, The forum, Fiesta and Bead market.
 - **Signs**, 10 in all, in full black with a border: Welcome, Open, Closed, Reserved, Shoes off, Quiet, Happy birthday, Congratulations, Thank you and Art show. Type over the words to make your own.
-- **Quotes**, 33 in all, nearly all with the author in a box below, so any quote from the lists drops into the same design:
+- **Quotes**, 34 in all, nearly all with the author in a box below, so any quote from the lists drops into the same design:
   - Large words across the page: Fall seven times, That’s all folks, A better world, To thine own self, Always through, Knowledge is power, Seize the day, With charity for all, The final frontier, Act of kindness, Measure twice, Muddy water, Leave as friends, Love is immortality, Practice makes progress, Do your duty, They have uncrowned Him, Perfection and function, Skookum as frig, Why you no chooch?, Keep it in a vise, Rough seas, Professional Russian, A very bad day, Have a nice day.
   - With no author, the words filling the page: Shortest path to happiness, Free speech and an audience, A place for Cantor.
   - With room for a painting: Slow and steady and Here comes the sun (beside the words), Bloom and A single step (above them).

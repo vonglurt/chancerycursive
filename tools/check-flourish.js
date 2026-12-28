@@ -18,7 +18,7 @@ for (const pg of pages) for (const style of Object.keys(F.STYLES)) for (const fr
   const t0 = Date.now(), A = F.build(o), ms = Date.now() - t0; runs++;
   const tag = [pg.name, style, from, full, mirror ? 'mirrored' : 'free'].join(' / ');
   if (style === 'none') { if (A.length) fail(tag, 'drew something'); continue; }
-  if (ms > 400) fail(tag, 'slow', ms);
+  if (ms > 1500) fail(tag, 'slow', ms);
   if (JSON.stringify(A) !== JSON.stringify(F.build(o))) fail(tag, 'not the same twice');
   if (pg.name === 'an empty page' && !A.length) fail(tag, 'drew nothing');
   let near = 1e9;

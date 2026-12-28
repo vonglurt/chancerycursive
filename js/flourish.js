@@ -98,8 +98,13 @@
   function build(o) {
     const out = [], R = o.root, rand = rng(o.seed || 1), pen = o.pen || 1, band = /^(roman|aztec|beads)$/.test(o.style);
     if (!o.style || o.style === 'none' || R.w < 40 || R.h < 40) return out;
-    const far = field(o.w, o.h, o.rects), want = EDGES[o.from] || EDGES.all, grade = GRADIENTS[o.full] || GRADIENTS.even;
-    const E = edge(R, band ? 0 : Math.min(14, R.w / 6, R.h / 6)), H = E.half, most = Math.min(o.reach, Math.min(R.w, R.h) / 2 - 3);
+    const far = field(o.w, o.h, o.rects);
+    const want = EDGES[o.from] || EDGES.all, grade = GRADIENTS[o.full] || GRADIENTS.even;
+    /* the corners of a vine are as round as the page has room for */
+    let rc = band ? 0 : Math.min(24, R.w / 5, R.h / 5);
+    const cut = r => { const k = r * 0.293 + 2; return [[R.x + k, R.y + k], [R.x + R.w - k, R.y + k], [R.x + k, R.y + R.h - k], [R.x + R.w - k, R.y + R.h - k]].every(p => far(p[0], p[1]) >= o.gap * 0.6); };
+    while (rc > 3 && !cut(rc)) rc -= 3;
+    const E = edge(R, rc), H = E.half, most = Math.min(o.reach, Math.min(R.w, R.h) / 2 - 3);
     /* how far inward it is clear at each millimeter of the edge, then evened out so the growth does not jump */
     const N = Math.ceil(2 * H), raw = new Float32Array(N), room = new Float32Array(N);
     const clear = s => { const f = E.at(s); let d = 0; while (d < most && far(f.p[0] + f.n[0] * (d + 1), f.p[1] + f.n[1] * (d + 1)) >= o.gap) d++; return d; };
@@ -137,30 +142,48 @@
         else { if (has('T')) runs.push([-T, T, 1, 1]); if (has('L')) { runs.push([T, B, 1, 1]); runs.push([-B, -T, 1, 1]); } }
         if (has('B')) runs.push([B, 2 * H - B, 1, 1]);
       }
-      const wave = H / Math.max(1, Math.round(H / 46)), heads = [];
-      const off = s => { const f = where(s), amp = Math.min(0.13 * f.r, 3.6); return pen * 0.8 + Math.min(0.16 * f.r, 5) + amp * (1 - Math.cos(2 * Math.PI * s / wave)); };
-      const on = s => { const f = where(s); f.v = add(f.p, f.n, off(s)); return f; };
+      const wave = H / Math.max(1, Math.round(H / 46)), heads = [], obs = [], main = [], twin = o.style === 'loops';
+      /* the vine is never a ruled line: even where the page is full it waves a little */
+      const swing = f => (twin ? clamp(0.1 * f.r, 0.9, 3.2) : clamp(0.13 * f.r, 0.7, 4.5));
+      const mid = (s, f) => pen * 0.8 + Math.min(0.1 * f.r, 3) + swing(f) * (twin ? 1 : 1 - Math.cos(2 * Math.PI * s / wave));
+      const off = s => mid(s, where(s));
+      const on = s => { const f = where(s); f.v = add(f.p, f.n, mid(s, f)); return f; };
       runs.forEach(([s0, s1, curl0, curl1]) => {
+        for (let s = s0; s <= s1; s += 2) main.push(on(s).v);
+        if (twin) {
+          /* two strands that twist round each other. Where they cross, one passes under and is broken, turn about */
+          const turn = wave / 2, gapw = pen * 1.1 + 0.7;
+          [1, -1].forEach(k => {
+            let P = [];
+            for (let s = s0; s <= s1 + 0.01; s += 0.7) {
+              const j = Math.round(s / (turn / 2)), sj = j * turn / 2, under = (((j % 2) + 2) % 2 ? 1 : -1) === k, end = o.mirror && (Math.abs(sj - s0) < 1 || Math.abs(sj - s1) < 1);
+              if (under && !end && Math.abs(s - sj) < gapw) { put(P); P = []; continue; }
+              const f = where(s); P.push(add(f.p, f.n, mid(s, f) + k * swing(f) * Math.sin(2 * Math.PI * s / turn)));
+            }
+            put(P);
+          });
+          return;
+        }
         /* where the vine curls into a loop */
-        const loops = [], bold = o.style === 'loops';
+        const loops = [];
         if (o.loops > 0) for (let s = s0 + 8 + 10 * rand(); s < s1 - 8;) {
-          const f = where(s), rho = clamp(0.2 * f.r, 1.4, bold ? 8 : 4.5) * (bold ? 0.7 + 0.6 * rand() : 1);
+          const f = where(s), rho = clamp(0.2 * f.r, 1.4, 4.5);
           if (f.r >= 7) loops.push([s, rho]);
-          s += Math.max(2.6 * rho + 3, (bold ? 15 : 34) / Math.max(0.08, o.loops * o.density * (0.25 + 0.75 * f.g))) * (0.8 + 0.4 * rand());
+          s += Math.max(2.6 * rho + 3, 34 / Math.max(0.08, o.loops * o.density * (0.25 + 0.75 * f.g))) * (0.8 + 0.4 * rand());
         }
         const P = [];
         let k = 0;
         for (let s = s0; s <= s1 + 0.01;) {
           if (k < loops.length && s >= loops[k][0]) {
-            const rho = loops[k][1], adv = rho * 1.25; k++;
+            const rho = loops[k][1], adv = rho * 1.25, m = on(s + adv / 2); k++;
+            obs.push([m.v[0] + m.n[0] * rho, m.v[1] + m.n[1] * rho, rho + 0.5]);
             for (let i = 1; i <= 26; i++) { const u = i / 26, f = on(s + u * adv); P.push(add(add(f.v, f.n, rho * (1 - Math.cos(2 * Math.PI * u))), f.t, rho * Math.sin(2 * Math.PI * u))); }
             s += adv;
           } else { P.push(on(s).v); s += 0.9; }
         }
         put(P);
         /* an end that stops short of the next edge winds up in a curl */
-        [[s0, curl0, -1], [s1, curl1, 1]].forEach(([s, yes, way]) => { const f = on(s), r0 = clamp(0.22 * f.r, 0, 5); if (yes && r0 >= 1.4) put(curl(f.v, f.n, [f.t[0] * way, f.t[1] * way], r0, 1.4)); });
-        if (bold) return;
+        [[s0, curl0, -1], [s1, curl1, 1]].forEach(([s, yes, way]) => { const f = on(s), r0 = clamp(0.22 * f.r, 0, 5); if (yes && r0 >= 1.4) { put(curl(f.v, f.n, [f.t[0] * way, f.t[1] * way], r0, 1.4)); obs.push([f.v[0] + f.n[0] * r0, f.v[1] + f.n[1] * r0, r0 + 0.5]); } });
         /* leaves and flowers, the fuller the closer together */
         let side = 1;
         for (let s = s0 + 4 + 6 * rand(); s < s1 - 3;) {
@@ -171,6 +194,50 @@
           s += step * (0.7 + 0.6 * rand());
         }
       });
+      heads.forEach(h => obs.push([h[0], h[1], h[2] + 0.8]));
+      spirals(main, obs, twin);
+    }
+    /* fill the white space: spirals, the largest that fit first, each on a stem from the vine or from a spiral
+       before it, turning one way then the other. None comes nearer the words than the gap. */
+    function spirals(main, obs, twin) {
+      const count = Math.round((twin ? 90 : 50) * o.loops * o.density), big = clamp(most * 0.42, 4, 18), cand = [], placed = [];
+      if (!count || !main.length) return;
+      const nearVine = field(o.w, o.h, main.map(p => ({ x: p[0], y: p[1], w: 0, h: 0 })));
+      const x1 = o.mirror ? E.cx - 1 : R.x + R.w - 3, short = Math.min(R.w, R.h) / 2;
+      for (let y = R.y + 3; y <= R.y + R.h - 3; y += 3) for (let x = R.x + 3; x <= x1; x += 3) {
+        const dT = y - R.y, dB = R.y + R.h - y, dL = x - R.x, dR = R.x + R.w - x, qx = dL / R.w, qy = dT / R.h;
+        const depth = Math.min(has('T') ? dT : 1e9, has('B') ? dB : 1e9, has('L') ? dL : 1e9, has('R') ? dR : 1e9);
+        const g = clamp(grade({ x: qx, y: qy, corner: clamp(Math.min(Math.hypot(dL, dT), Math.hypot(dR, dT), Math.hypot(dL, dB), Math.hypot(dR, dB)) / short, 0, 1) }), 0, 1);
+        if (depth > most * (0.3 + 0.7 * g) + 2) continue;
+        let c = Math.min(far(x, y) - o.gap, dT - 1, dB - 1, dL - 1, dR - 1, o.mirror ? E.cx - x - 0.8 : 1e9, depth - 1);
+        c = Math.min(c, nearVine(x, y) - (twin ? 4.2 : 2.6));
+        for (let i = 0; i < obs.length && c > 2; i++) c = Math.min(c, Math.hypot(obs[i][0] - x, obs[i][1] - y) - obs[i][2] - 0.8);
+        if (c >= 2) cand.push([x, y, c, Math.min(big * (0.4 + 0.6 * g), 1e9), 0.86 + 0.14 * rand()]);
+      }
+      const clearPath = (P, skip) => P.every(p => far(p[0], p[1]) >= o.gap - 1 && !placed.some(q => q !== skip && Math.hypot(q[0] - p[0], q[1] - p[1]) < q[2] - 0.4));
+      let live = cand;
+      for (let tries = 0; placed.length < count && tries < count * 2; tries++) {
+        let best = null, score = 2;
+        live = live.filter(c => c[2] >= 2);
+        live.forEach(c => { const v = Math.min(c[2], c[3]) * c[4]; if (v > score) { score = v; best = c; } });
+        if (!best) break;
+        const leafy = !twin && o.style !== 'flowers' || !twin && Math.min(best[2], best[3]) < 5.5, x = best[0], y = best[1], r = Math.min(best[2], best[3]) * (0.84 + 0.16 * rand()) * (leafy ? 0.7 : 1), c = [x, y], w = placed.length % 2 ? 1 : -1;
+        /* the stem: from the nearest of the vine, or from the rim of a spiral nearer still */
+        let A = null, dA = 1e9, src = null;
+        main.forEach(p => { const d = Math.hypot(p[0] - x, p[1] - y); if (d < dA) { dA = d; A = p; } });
+        placed.forEach(q => { const d = Math.hypot(q[0] - x, q[1] - y) - q[2]; if (d < dA - 1) { dA = d; src = q; A = add(q, unit([x - q[0], y - q[1]]), q[2]); } });
+        const toA = unit([A[0] - x, A[1] - y]), a0 = Math.atan2(toA[1], toA[0]) + w * 0.9, u = [Math.cos(a0), Math.sin(a0)], Tn = [-u[1] * w, u[0] * w], En = add(c, u, r);
+        const stem = bezier(A, add(En, Tn, -Math.min(Math.hypot(A[0] - En[0], A[1] - En[1]) * 0.6, r * 1.5 + 3)), En, 14);
+        const P = stem.slice(), bloom = o.style === 'flowers' && !leafy, turns = bloom ? 1.2 : clamp(1.2 + r / 6, 1.5, 2.7), N = Math.ceil(turns * 26);
+        for (let i = 1; i <= N; i++) { const q = i / N, a = a0 + w * 2 * Math.PI * turns * q, rad = r * (1 - (bloom ? 0.55 : 0.86) * Math.pow(q, 0.9)); P.push([x + rad * Math.cos(a), y + rad * Math.sin(a)]); }
+        best[2] = 0;
+        if (dA > 1.5 * r + 7 || !clearPath(stem.slice(1, -1), src)) continue;                 // no way to it: leave the space
+        put(P);
+        if (bloom) for (let i = 0; i < 5; i++) { const a = a0 + i * 2 * Math.PI / 5, d = [Math.cos(a), Math.sin(a)]; put(drop(add(c, d, r * 0.05), d, r * 0.36, r * 0.11)); }
+        else if (leafy && r >= 2.4) { const a = a0 + w * 1.7, d = [Math.cos(a), Math.sin(a)]; put(drop(add(c, d, r), unit([d[0] + Tn[0] * 0.3, d[1] + Tn[1] * 0.3 - 0.2]), clamp(r * 0.4, 1.4, 3.6), clamp(r * 0.12, 0.4, 1))); }
+        placed.push([x, y, r]);
+        live.forEach(q => { if (q[2] > 0) q[2] = Math.min(q[2], Math.hypot(q[0] - x, q[1] - y) - r * (leafy ? 1.45 : 1) - 1.3); });
+      }
     }
     /* a leaf leans onward and inward, and a little upward, as leaves do */
     function leaf(f, side) {
@@ -258,6 +325,14 @@
     }
   }
 
+  /* a line round a box, drawn by hand: it waves a little and its corners are round, so no box is a ruled rectangle */
+  function frame(r) {
+    const E = edge(r, Math.min(5, r.w / 4, r.h / 4)), n = Math.max(4, Math.round(E.half / 9)) , P = [];
+    for (let s = -E.half; s <= E.half + 0.01; s += 0.8) { const f = E.at(s); P.push(add(f.p, f.n, 0.55 - 0.55 * Math.cos(2 * Math.PI * n * s / E.half))); }
+    P.push(P[0]);
+    return P.map(p => [r2(p[0]), r2(p[1])]);
+  }
+
   /* a flourish for a title, the same on both sides: a swash at each end of the words where there is room beside
      them, or else a rule under them. ink is where the words are, box the box they are in. */
   function title(o) {
@@ -282,7 +357,7 @@
     return { paths: out, rects: rects };
   }
 
-  const KitFlourish = { build: build, title: title, GRADIENTS: GRADIENTS, STYLES: { none: 'None', flowers: 'Vine and flowers', leaves: 'Vine and leaves', loops: 'Loops and curls', roman: 'Roman columns', aztec: 'Aztec steps', beads: 'Strings of beads' },
+  const KitFlourish = { build: build, title: title, frame: frame, VINES: /^(flowers|leaves|loops)$/, GRADIENTS: GRADIENTS, STYLES: { none: 'None', flowers: 'Vine and flowers', leaves: 'Vine and leaves', loops: 'Twisting vines and spirals', roman: 'Roman columns', aztec: 'Aztec steps', beads: 'Strings of beads' },
     FROM: { all: 'All four edges', top: 'The top, hanging', bottom: 'The bottom, growing up', sides: 'The two sides', topsides: 'The top and the sides', topbottom: 'The top and the bottom' },
     FULL: { corners: 'In the corners', middle: 'In the middle of each side', top: 'At the top', bottom: 'At the bottom', sides: 'At the sides', even: 'The same all round' } };
   if (typeof window !== 'undefined') window.KitFlourish = KitFlourish;
@@ -291,13 +366,13 @@
     const sign = (id, name, big, small, deco, tall) => {
       const W = tall ? 215.9 : 279.4, H = tall ? 279.4 : 215.9, w = W - (tall ? 76 : 120), x = (W - w) / 2, y = H * (tall ? 0.34 : 0.3);
       window.KIT_PRESETS.push({ id: 'deco-' + id, name: name, group: 'Decorated signs', design: { orient: tall ? 'portrait' : 'landscape', pw: W, ph: H, tone: 'black', font: 'solid', line: 0.35,
-        deco: Object.assign({ reach: 34, gap: 9, density: 1.1, loops: 0.45, pen: 1, mirror: true, full: 'corners', from: 'all', seed: 3 }, deco),
+        deco: Object.assign({ reach: 34, gap: 9, density: 1.1, loops: 0.45, pen: /^(roman|aztec|beads)$/.test(deco.style) ? 0.8 : 0.6, mirror: true, full: 'corners', from: 'all', seed: 3 }, deco),
         tiles: [{ type: 'text', x: x, y: y, w: w, h: H * 0.24, text: big, nib: 3, role: 'quote' }, { type: 'text', x: x + w * 0.1, y: y + H * 0.25, w: w * 0.8, h: H * 0.1, text: small, nib: 1.5, role: 'by' }] } });
     };
     sign('garden', 'Garden party', 'Garden Party', 'Saturday at four', { style: 'flowers', title: true });
     sign('welcome', 'Welcome, in bloom', 'Welcome', 'to our home', { style: 'flowers', from: 'topsides', full: 'top', seed: 11 }, true);
     sign('ivy', 'Reading room', 'Reading Room', 'Quiet, please', { style: 'leaves', from: 'top', full: 'even', reach: 44, density: 1.4 });
-    sign('thanks', 'Thank you, with a flourish', 'Thank You', 'for coming', { style: 'loops', loops: 0.9, full: 'corners', title: true, seed: 5 });
+    sign('thanks', 'Thank you, with a flourish', 'Thank You', 'for coming', { style: 'loops', loops: 0.9, full: 'corners', reach: 46, title: true, seed: 5 });
     sign('forum', 'The forum', 'The Forum', 'Debate at noon', { style: 'roman', from: 'topsides', reach: 30 });
     sign('fiesta', 'Fiesta', 'Fiesta', 'Music and dancing', { style: 'aztec', reach: 30 });
     sign('market', 'Bead market', 'Bead Market', 'Open every Sunday', { style: 'beads', full: 'top', reach: 50, density: 1.5, from: 'topsides', seed: 8 });

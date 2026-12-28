@@ -170,6 +170,7 @@ window.KIT_QUOTES = [
     ['They have uncrowned Him.', 'Archbishop Marcel Lefebvre, 1987'],
     ['Perfection is the biggest hindrance to function.', 'Physicsduck, on YouTube'],
     ['It is important to reiterate that the right to free speech is not the right to an audience.', ''],
+    ['Extraordinary claims require extraordinary evidence.', 'Carl Sagan, Cosmos, 1980'],
     ['Cantor\'s diagonalization proof holds a special place in my heart.', ''] ] },
   { id: 'hippie', group: 'Advice and goals', name: 'Peace and love: sayings of the 60s and 70s', note: 'Gentle slogans and song lines from the counterculture years.', items: [
     ['All you need is love.', 'The Beatles, 1967'],

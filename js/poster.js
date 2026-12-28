@@ -60,8 +60,8 @@
   }
   /* the decoration layer (js/flourish.js): a border that grows from the edges into the white space of the page */
   const FL = window.KitFlourish;
-  const DECO = { style: 'none', from: 'all', full: 'corners', reach: 30, gap: 8, density: 1, loops: 0.4, pen: 1, mirror: true, title: false, seed: 1 };
-  const DRANGE = { reach: [8, 80, 1], gap: [3, 30, 0.5], density: [0.3, 2.5, 0.1], loops: [0, 1, 0.05], pen: [0.5, 3, 0.1] };
+  const DECO = { style: 'none', from: 'all', full: 'corners', reach: 30, gap: 8, density: 1, loops: 0.5, pen: 0.6, mirror: true, title: false, seed: 1 };
+  const DRANGE = { reach: [8, 80, 1], gap: [3, 30, 0.5], density: [0.3, 2.5, 0.1], loops: [0, 1, 0.05], pen: [0.3, 3, 0.1] };
   function cleanDeco(o) {
     o = o && typeof o === 'object' ? o : {};
     const d = { style: FL.STYLES[o.style] ? o.style : 'none', from: FL.FROM[o.from] ? o.from : DECO.from, full: FL.FULL[o.full] ? o.full : DECO.full, mirror: o.mirror !== false, title: !!o.title, seed: Math.round(num(o.seed, 1, 99999, 1)) };
@@ -69,6 +69,7 @@
     return d;
   }
   const decorated = p => !!p.deco && (p.deco.style !== 'none' || p.deco.title);
+  const vined = p => !!p.deco && FL.VINES.test(p.deco.style);   // with a vine, the lines round the boxes are drawn by hand too
   function cleanDesign(o) {
     o = o && typeof o === 'object' ? o : {};
     return { made: !!o.made, orient: o.orient === 'landscape' ? 'landscape' : 'portrait', pw: num(o.pw, 50, 2000, 0), ph: num(o.ph, 50, 2000, 0),
@@ -294,6 +295,7 @@
       const frames = p.tiles.filter(t => t.type === 'none' && t.border && t.w >= 0.8 * W && t.h >= 0.8 * H).sort((a, b) => a.w * a.h - b.w * b.h), f = frames[0];
       const root = f ? { x: f.x + 1.5, y: f.y + 1.5, w: f.w - 3, h: f.h - 3 } : { x: MARGIN + 1, y: MARGIN + 1, w: W - 2 * MARGIN - 2, h: H - 2 * MARGIN - 2 };
       let head = null;
+      if (vined(p)) p.tiles.forEach(t => { if (t.border && !frames.includes(t)) paths.push(FL.frame(t)); });
       p.tiles.forEach(t => {
         if (frames.includes(t)) return;
         if (t.type !== 'text') { rects.push({ x: t.x, y: t.y, w: t.w, h: t.h }); return; }
@@ -319,7 +321,7 @@
     const decoSoon = () => { clearTimeout(decoTimer); decoTimer = setTimeout(decoNow, 220); };
     function tileSvg(t, draft) {
       return (t.type === 'text' ? wordsSvg(t, draft) : t.type === 'pic' ? pictureSvg(t) : '') +
-        (t.border ? '<rect x="' + r2(t.x) + '" y="' + r2(t.y) + '" width="' + r2(t.w) + '" height="' + r2(t.h) + '" fill="none" stroke="' + TONES[D().tone] + '" stroke-width="' + D().line + '"/>' : '');
+        (t.border && !vined(D()) ? '<rect x="' + r2(t.x) + '" y="' + r2(t.y) + '" width="' + r2(t.w) + '" height="' + r2(t.h) + '" fill="none" stroke="' + TONES[D().tone] + '" stroke-width="' + D().line + '"/>' : '');
     }
 
     /* ---------------- pictures ----------------
@@ -765,10 +767,10 @@
       d.tiles.forEach(t => {
         g.setTransform(z, 0, 0, z, 0, 0);
         if (t.type !== 'text') {
-          if (t.border) { g.strokeStyle = '#4a4756'; g.lineWidth = 1.3 / z; g.strokeRect(t.x, t.y, t.w, t.h); } else { g.fillStyle = '#e7e3fb'; g.fillRect(t.x, t.y, t.w, t.h); }
+          if (t.border && !vined(d)) { g.strokeStyle = '#4a4756'; g.lineWidth = 1.3 / z; g.strokeRect(t.x, t.y, t.w, t.h); } else { g.fillStyle = '#e7e3fb'; g.fillRect(t.x, t.y, t.w, t.h); }
           return;
         }
-        if (t.border) { g.strokeStyle = '#4a4756'; g.lineWidth = 1.3 / z; g.strokeRect(t.x, t.y, t.w, t.h); }
+        if (t.border && !vined(d)) { g.strokeStyle = '#4a4756'; g.lineWidth = 1.3 / z; g.strokeRect(t.x, t.y, t.w, t.h); }
         if (t.dir === 'up') { g.translate(t.x + PAD, t.y + t.h - PAD); g.rotate(-Math.PI / 2); } else if (t.dir === 'down') { g.translate(t.x + t.w - PAD, t.y + PAD); g.rotate(Math.PI / 2); } else g.translate(t.x + PAD, t.y + PAD);
         const L = layout(t), n = t.nib; g.fillStyle = '#111111'; g.beginPath();
         /* the nib's track; a hairline too fine for the screen is kept at about a dot */
@@ -803,6 +805,7 @@
         return '<optgroup label="' + label + '">' + here.map(k => '<option value="' + esc(k.name) + '">' + esc(k.name) + ' (' + k.n + ')</option>').join('') + '</optgroup>';
       }).join('') + (all ? '<option value="' + ALL + '">Everything (' + (PRESETS.length + S.presets.length) + ')</option>' : '');
     }
+    let from = null;                           // the kit's template this page was loaded from, while it is unchanged: a link can then name it
     let tab = '', way = '';                    // way: '' shows each template as designed, or all of them 'landscape' or 'portrait'
     /* the main words, ready to change */
     function chooseMain() { const W = D().tiles.filter(t => t.type === 'text'), area = t => t.w * t.h; if (W.length) sel = W.reduce((a, b) => (area(b) > area(a) ? b : a)).id; }
@@ -847,7 +850,7 @@
         '<label class="check"><input type="checkbox" id="ps-dtitle"> A flourish on each side of the title</label>' +
         '<div class="pbtns" data-deco-more>' + actBtn('reseed', 'Another pattern') + '</div>' +
         '<h3>Keep this design</h3><input type="text" id="ps-name" maxlength="40" autocomplete="off" placeholder="Name this design" aria-label="Name for this design"><div class="pbtns">' +
-          actBtn('savePreset', 'Save as a template') + actBtn('copyPreset', 'Copy as text') + '</div><p class="note" id="ps-saved" aria-live="polite"></p></section>';
+          actBtn('savePreset', 'Save as a template') + actBtn('copyLink', 'Copy a link') + actBtn('copyPreset', 'Copy as text') + '</div><p class="note" id="ps-saved" aria-live="polite"></p></section>';
       panel.innerHTML =
         '<p class="note" id="ps-say" aria-live="polite"></p>' +
         '<p class="note" id="ps-empty">Click a box on the page to change it. Drag it to move it; drag its edges to resize it.</p>' +
@@ -894,7 +897,7 @@
         const i = +b.dataset.i;
         if (b.dataset.del == null) {
           const p = (b.dataset.own ? S.presets : PRESETS)[i];
-          applyDesign(facingWay(p.design, way)); commit(); K.render();
+          applyDesign(facingWay(p.design, way)); from = { id: p.id, way: way, tiles: JSON.stringify(pack(D()).tiles) }; commit(); K.render();
           $('#ps-name').value = b.dataset.own ? p.name : ''; saved('');
         } else if (b.dataset.del) {                // the second press deletes
           const name = S.presets.splice(i, 1)[0].name; K.save(); fillPresets(); saved('Deleted “' + name + '”.');
@@ -1045,6 +1048,18 @@
         if (i < 0) S.presets.push(p); else S.presets[i] = p;
         tab = YOURS; $('#ps-tfind').value = ''; K.save(); fillPresets(); saved(i < 0 ? 'Saved in this browser.' : 'Saved over “' + name + '”.');
       },
+      /* a link that opens this page: by name while it is one of the kit's templates unchanged, or else with the whole design written into it */
+      async copyLink() {
+        const p = pack(D()), c = D().deco, base = location.href.split(/[?#]/)[0];
+        const plain = !decorated(D()) || !c.title && Object.keys(DECO).every(k => k === 'style' || k === 'from' || c[k] === DECO[k]);
+        const same = from && PRESETS.some(o => o.id === from.id) && JSON.stringify(p.tiles) === from.tiles && plain;
+        const link = base + '?view=poster' + (same
+          ? '&posterPreset=' + encodeURIComponent(from.id) + (from.way ? '&posterOrient=' + from.way : '') + (decorated(D()) ? '&posterBorder=' + c.style + (c.from !== DECO.from ? '&posterBorderFrom=' + c.from : '') : '')
+          : '&posterDesign=' + btoa(unescape(encodeURIComponent(JSON.stringify(p)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')) + (same && D().font !== 'inline' && !PRESETS.find(o => o.id === from.id).design.font ? '&posterFont=' + D().font : '');
+        const pics = D().tiles.some(t => t.type === 'pic' && t.img);
+        try { await navigator.clipboard.writeText(link); saved('Link copied.' + (pics ? ' Pictures stay in this browser and are not in the link.' : '')); }
+        catch (e) { saved('This browser did not allow copying. The link: ' + link); }
+      },
       /* one line for presets.js, to build this design into the kit */
       async copyPreset() {
         const name = cleanName($('#ps-name').value) || 'My design', id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'design';
@@ -1126,7 +1141,8 @@
     return {
       clean: cleanDesign, cleanPresets: cleanPresets, sheet: sheet, attach: attach, start: () => { build(); loadPictures(); }, flattenPictures: flattenPictures,
       layout: key => { if (LAYOUTS[key]) applyLayout(key); }, layoutAt: layoutAt, fit: layout, thumbOf: presetThumb, face: (raw, orient) => cleanDesign(facingWay(raw, orient)),
-      preset: (id, orient) => { const p = PRESETS.find(o => o.id === id); if (p) { applyDesign(facingWay(p.design, orient === 'landscape' || orient === 'portrait' ? orient : '')); tab = groupOf(p); chooseMain(); } },
+      preset: (id, orient) => { const p = PRESETS.find(o => o.id === id); if (p) { const w = orient === 'landscape' || orient === 'portrait' ? orient : ''; applyDesign(facingWay(p.design, w)); if (p.id) from = { id: p.id, way: w, tiles: JSON.stringify(pack(D()).tiles) }; tab = groupOf(p); chooseMain(); } },
+      design(code) { try { const d = JSON.parse(decodeURIComponent(escape(atob(String(code).replace(/-/g, '+').replace(/_/g, '/'))))); if (d && Array.isArray(d.tiles)) { applyDesign(d); if (d.font) setFont(d.font); chooseMain(); } } catch (e) { /* not a design: the page stays as it was */ } },
       font: setFont,
       border(style, from) { ensure(); S.poster.deco = cleanDeco(Object.assign({}, D().deco, { style: style }, from ? { from: from } : {})); },
       /* the dashboard's tile: every kind of page the designer can start from, a card for each page of a kind, and opening one */
