@@ -77,6 +77,17 @@ for (const style of Object.keys(F.STYLES).filter(s => s !== 'none')) {
     if (profile === 'expanding' && deepest <= 7) fail(style, profile, 'did not expand into the free margin');
   }
 }
+// Two columns above a full-width panel need both directions at once.
+const panels = [{ x: 0, y: 0, w: 60, h: 55 }, { x: 65, y: 0, w: 60, h: 55 },
+  { x: 0, y: 60, w: 125, h: 60 }];
+for (const style of Object.keys(F.STYLES).filter(s => s !== 'none')) {
+  const deco = { style, pen: 0.6, profile: 'full' };
+  const lines = F.dividers(panels, deco);
+  if (!lines.some(P => P.every(([x]) => x > 60 && x < 65)) ||
+      !lines.some(P => P.every(([, y]) => y > 55 && y < 60))) fail(style, 'missing gutter ornament');
+  if (lines.some(P => P.some(p => panels.some(r => far(p, r) < 0.3)))) fail(style, 'separator touched a panel');
+  if (F.dividers(panels, deco, [{ x: 0, y: 0, w: 125, h: 120 }]).length) fail(style, 'blocked gutter');
+}
 const t = F.title({ ink: { x: 100, y: 20, w: 80, h: 20 }, box: { x: 20, y: 14, w: 240, h: 32 } }), u = F.title({ ink: { x: 22, y: 20, w: 236, h: 20 }, box: { x: 20, y: 14, w: 240, h: 40 } });
 if (t.paths.length < 4 || u.paths.length < 3) fail('title flourish missing');
 for (const P of t.paths.concat(u.paths)) for (const p of P) if (p[0] > 100 && p[0] < 180 && p[1] > 20 && p[1] < 40 && P.length) { fail('title flourish over its words', p); break; }

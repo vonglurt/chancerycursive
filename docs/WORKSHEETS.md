@@ -114,7 +114,7 @@ The Quotes, Mark Twain, Great Works and Side by side templates reserve space for
 
 A template is a whole design: its boxes, words, pens, letter settings, orientation and line. Loading one replaces the page; **Undo** brings the old page back. The templates are filed by kind in the list under **Start from** (Signs, Quotes, Mark Twain, Formulas, Proofs, Impulse proofs, Communication proofs, Circuit proofs, Statics, Dynamics, Mechanics of materials, Thermodynamics, Electromagnetics, Control systems, Worked pages, the five great works, Side by side, the Lean sets, and Yours once you save one), each card shows its page in small, and the search field finds one by its name or its words.
 
-**Edge to edge.** A page design prints with no border, title or page number. Words run to 6 mm from the edge of the paper, about as near as a home printer reaches, and room for a painting runs to the edge itself. To print a line around a box, tick it in the box's panel.
+**Edge to edge.** A page design prints with no border, title or page number. Words run to 6 mm from the edge of the paper, about as near as a home printer reaches, and room for a painting runs to the edge itself. Choose **Add a scalloped outline** for an individual item. The designer fits themed pen strokes into the horizontal and vertical gaps between neighboring items. A gap too narrow for the pen stays open.
 
 **Landscape or portrait.** Almost every template is designed landscape. Press **Portrait** or **Landscape** above the templates to see and load them all that way, or turn the page you are working on with **Orientation**. The boxes are laid out again and the words resized to fit: room for a painting beside the words becomes room above them. Turning straight back restores the page as it was.
 

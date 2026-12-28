@@ -139,29 +139,10 @@
         paths.push(points.map(p => p.map(r2)));
         if (o.mirror) paths.push(points.map(([x, y]) => [r2(2 * cx - x), r2(y)]));
       }
-      const limit = across && o.mirror ? half : length;
       const corner = Math.min(32, length / 5, reach * 0.85);
-      const rail = !o.open && style !== 'signature' && style !== 'quill';
-      if (rail) {
-        for (const y of [pad, pad + pen + 0.52]) {
-          let start = null;
-          const end = Math.min(limit, length - y);
-          for (let x = y; x < end; x += 1) {
-            const next = Math.min(end, x + 1);
-            if (room(x, next) >= y) {
-              if (start === null) start = x;
-            } else if (start !== null) {
-              draw([[start, y], [x, y]]);
-              start = null;
-            }
-          }
-          if (start !== null) draw([[start, y], [end, y]]);
-        }
-      }
-
       // A motif may be reflected along its own axis, independently of page symmetry.
       function motif(origin, sign, span, height, kind) {
-        const base = rail ? 2 * pad + pen + 0.95 : pad;
+        const base = pad;
         const h = height - base;
         if (h < pen * 1.6 || span < 2) return;
         const put = P => draw(P.map(([x, y]) => [origin + sign * x * span, base + y * h]));
@@ -175,7 +156,14 @@
         }));
         const detail = h > 5 * pen;
         if (!detail) {
-          curve([0, 0.5], [0.24, 0.03], [0.76, 0.97], [1, 0.5]);
+          // A long flattened curl reads as a rule. Break it into short,
+          // open sprays with a bowed stem and a second stroke at the tip.
+          const count = Math.ceil(span / 21);
+          for (let i = 0; i < count; i++) {
+            const x = t => (i + t) / count;
+            curve([x(0.07), 0.52], [x(0.28), 0], [x(0.58), 1], [x(0.93), 0.4]);
+            if (h > 2.5 * pen) curve([x(0.38), 0.43], [x(0.51), 0.05], [x(0.72), 0.03], [x(0.93), 0.4]);
+          }
           return;
         }
         if (kind === 'seal') {
@@ -373,10 +361,10 @@
         widths.forEach((width, i) => {
           const t = i / steps;
           const amp = wave(t), room = width * (0.58 + 0.42 * amp);
-          const d = fine ? base + width * amp * 0.42
-            : base + Math.max(line * spacing, room * line / tracks);
+          const rise = Math.min(width * 0.42, 1.25) * amp;
+          const d = base + rise + Math.max(line * spacing, (room - rise) * line / tracks);
           const p = spot(t, d);
-          if (room >= line * spacing && clear(p)) P.push(p);
+          if (width > 0.15 && room - rise >= line * spacing && clear(p)) P.push(p);
           else flush();
         });
         flush();
@@ -598,7 +586,11 @@
 
       runs.forEach(([a, b]) => {
         const len = b - a;
-        const rail = (d, start = a, end = b) => patterned(sample(start, end, 1, s => track(s, d)));
+        const rail = d => {
+          const cycles = Math.max(1, Math.round(len / 19));
+          patterned(sample(a, b, 0.8, s => track(s, d + Math.min(0.85, width * 0.06) *
+            Math.sin(Math.PI * cycles * (s - a) / len) ** 2)));
+        };
         if (o.style === 'flowers') {
           const cycle = len / Math.max(1, Math.round(len / 48));
           const vineDepth = s => spacing * 1.55 + Math.min(width * 0.14, 3.7) * (1 - Math.cos(2 * Math.PI * (s - a) / cycle));
@@ -884,11 +876,18 @@
         if (o.mirror && e[0] === 'T') s0 = 0;
         if (o.mirror && e[0] === 'B') s1 = H;
         const c0 = s0 === e[1] ? block[e[3]] : 0, c1 = s1 === e[2] ? block[e[4]] : 0;
-        if (h < 3.5) { put([spot(s0, 0), spot(s1 - 0.01, 0)]); return; }
+        if (h < 3.5) {
+          if (h > 0.5) {
+            const n = Math.ceil((s1 - s0) / 14);
+            put(Array.from({ length: n * 16 + 1 }, (_, j) =>
+              spot(s0 + (s1 - s0 - 0.01) * j / (16 * n), h * 0.7 * Math.sin(Math.PI * j / 16) ** 2)));
+          }
+          return;
+        }
         const from = s0 + c0, len = s1 - c1 - from; if (len < h) return;
         const n = Math.max(1, Math.round(len / (h * S[2]) / (o.mirror && /T|B/.test(e[0]) ? 1 : 2)) * (o.mirror && /T|B/.test(e[0]) ? 1 : 2)), cw = len / n;
         const cell = (i, pts) => pts.map(p => spot(from + (i + p[0]) * cw, p[1] * h));
-        if (o.style !== 'beads') { put([spot(from, 0), spot(from + len, 0)]); put([spot(from, h), spot(from + len, h)]); }
+
         if (o.style === 'aztec') for (let i = 0; i < n; i++) {
           if (h >= 7 && (i + 1) % 4 === 2) {
             const center = [[0.12, 0.5], [0.5, 0.12], [0.88, 0.5], [0.5, 0.88], [0.12, 0.5]];
@@ -996,8 +995,8 @@
         const x0 = sx > 0 ? R.x + o0 : R.x + R.w - o0, y0 = sy > 0 ? R.y + o0 : R.y + R.h - o0, P = pts => pts.map(p => [x0 + sx * p[0] * k, y0 + sy * p[1] * k]);
         if (k < 3.5) return;
         if (o.style === 'beads') { put(ring(P([[0.5, 0.5]])[0], k * 0.42)); put(ring(P([[0.5, 0.5]])[0], k * 0.16, 10)); return; }
-        put(P([[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]));
-        if (o.style === 'aztec') { put(P([[0.22, 0.22], [0.78, 0.22], [0.78, 0.78], [0.22, 0.78], [0.22, 0.22]])); put(P([[0.5, 0.36], [0.64, 0.5], [0.5, 0.64], [0.36, 0.5], [0.5, 0.36]])); }
+        put(ring(P([[0.5, 0.5]])[0], k * 0.47, 32));
+        if (o.style === 'aztec') { put(P([[0.5, 0.11], [0.89, 0.5], [0.5, 0.89], [0.11, 0.5], [0.5, 0.11]])); put(P([[0.5, 0.36], [0.64, 0.5], [0.5, 0.64], [0.36, 0.5], [0.5, 0.36]])); }
         else if (sy > 0) { const m = P([[0.5, 0.5]])[0]; put(curl([m[0], m[1] - k * 0.38], [0, 1], [-sx, 0], k * 0.38, 1.6)); }   // a capital: the scroll of a column
         else put(P([[0, 0.5], [1, 0.5]]));                                                                                        // a base
       });
@@ -1036,37 +1035,86 @@
     return { paths: out, rects: rects };
   }
 
-  // Fit open pen flourishes inside the gutters between adjacent panels.
-  function dividers(panels, orientation, deco) {
-    const vertical = orientation === 'landscape', paths = [];
-    const [x, y, w, h] = vertical ? ['x', 'y', 'w', 'h'] : ['y', 'x', 'h', 'w'];
-    const sorted = panels.slice().sort((a, b) => a[x] - b[x]);
+  // Work in the gutter's own axes. Both directions use identical pen paths.
+  function separator(vertical, axis, start, end, gap, deco) {
     const pen = profilePen(deco.profile, deco.pen);
-    for (let i = 1; i < sorted.length; i++) {
-      const a = sorted[i - 1], b = sorted[i];
-      const gap = b[x] - a[x] - a[w], axis = b[x] - gap / 2;
-      const start = Math.max(a[y], b[y]), end = Math.min(a[y] + a[h], b[y] + b[h]);
-      const radius = Math.min(2.5, (gap - pen) * 0.46), half = (end - start) * 0.43;
-      if (radius < 0.35 || half < 12) continue;
-      const center = (start + end) / 2;
-      const point = (u, v) => {
-        const p = [r2(axis + u * radius), r2(center + v)];
-        return vertical ? p : p.reverse();
-      };
-      const jewel = Math.min(4, half / 5);
-      for (const sign of [-1, 1]) {
-        paths.push(bezier(point(0, -jewel), point(sign * 1.6, 0), point(0, jewel), 16));
-        const stem = [];
-        for (let j = 0; j <= 50; j++) {
-          const t = j / 50;
-          stem.push(point(sign * 0.28 * Math.sin(2 * Math.PI * t), sign * (jewel + 1 + t * (half - jewel - 1))));
+    const radius = Math.min(3.6, (gap - pen - 0.3) / 2), half = (end - start) * 0.41;
+    if (radius < 0.3 || half < 7) return [];
+    const center = (start + end) / 2, paths = [], style = deco.style;
+    const point = (u, v) => {
+      const p = [r2(axis + u * radius), r2(center + v)];
+      return vertical ? p : p.reverse();
+    };
+    const curve = (n, fn) => paths.push(Array.from({ length: n + 1 }, (_, i) => fn(i / n)));
+    const jewel = Math.min(half * 0.24, radius * 1.65);
+    const petals = { flowers: 5, minaret: 6, compass: 8, guilloche: 9, treasury: 7, cameo: 4 };
+    const lobes = petals[style];
+    if (lobes) {
+      curve(96, t => {
+        const a = t * Math.PI * 2, r = 0.69 + 0.28 * Math.cos(lobes * a);
+        return point(r * Math.cos(a), jewel * r * Math.sin(a));
+      });
+      if (radius > pen * 2) paths.push(ring(point(0, 0), radius * 0.24));
+    } else if (style === 'aztec') {
+      paths.push([point(0, -jewel), point(0.94, 0), point(0, jewel), point(-0.94, 0), point(0, -jewel)]);
+    } else {
+      for (const s of [-1, 1]) paths.push(bezier(point(0, -jewel), point(s * 1.65, 0), point(0, jewel), 16));
+    }
+    for (const sign of [-1, 1]) {
+      const at = (u, t) => point(sign * u, sign * (jewel + 0.6 + t * (half - jewel - 0.6)));
+      const sway = t => 0.37 * Math.sin(2 * Math.PI * t);
+      if (style === 'retro' || style === 'treasury') {
+        for (const k of [-1, 0, 1]) curve(40, t => at(sway(t) + k * 0.42, t));
+      } else if (style === 'celtic' || style === 'loops' || style === 'guilloche') {
+        for (const k of [-1, 1]) for (let j = 0; j < 3; j++) {
+          const lo = j / 3 + (j && k === 1 ? 0.035 : 0);
+          const hi = (j + 1) / 3 - (j < 2 && k === -1 ? 0.035 : 0);
+          curve(16, v => {
+            const t = lo + (hi - lo) * v;
+            return at(k * 0.7 * Math.sin(3 * Math.PI * t), t);
+          });
         }
-        paths.push(stem);
-        for (const side of [-1, 1]) {
-          paths.push(bezier(point(0, sign * half), point(side * 1.7, sign * (half - 2)),
-            point(side * 0.55, sign * (half - 6)), 16));
+      } else if (style === 'roman' || style === 'aztec') {
+        for (let i = 0; i < 4; i++) {
+          curve(20, t => at((i % 2 ? -1 : 1) * 0.73 * (style === 'roman'
+            ? Math.sin(Math.PI * t) : 1 - Math.abs(2 * t - 1)), (i + t) / 4));
         }
-        paths.push(ring(point(0, sign * (half + 1.8)), Math.min(radius * 0.38, 0.72), 12));
+      } else {
+        curve(42, t => at(sway(t), t));
+        if (style === 'beads') {
+          for (let j = 1; j <= 5; j++) paths.push(ring(at(sway(j / 6), j / 6), Math.min(radius * 0.48, half / 21)));
+        } else if (style === 'eagle' || style === 'quill') {
+          for (let j = 1; j < 9; j++) {
+            const t = j / 10;
+            for (const s of [-1, 1]) paths.push(bezier(at(sway(t), t), at(s * 0.8, t + 0.03), at(s * 0.9, t + 0.09), 8));
+          }
+        } else {
+          for (const t of [0.25, 0.67]) {
+            const s = t < 0.5 ? -1 : 1;
+            const tip = at(s * 0.87, t + 0.17);
+            paths.push(bezier(at(sway(t), t), at(s, t), tip, 14));
+            paths.push(bezier(at(sway(t), t), at(0, t + 0.17), tip, 14));
+          }
+        }
+      }
+      const tip = point(0, sign * (half + 0.9));
+      paths.push(ring(tip, Math.min(radius * 0.3, 0.6), 12));
+    }
+    return paths;
+  }
+
+  function dividers(panels, deco, obstacles = []) {
+    const paths = [];
+    for (const vertical of [true, false]) {
+      const [x, y, w, h] = vertical ? ['x', 'y', 'w', 'h'] : ['y', 'x', 'h', 'w'];
+      for (const a of panels) for (const b of panels) {
+        const left = a[x] + a[w], gap = b[x] - left;
+        if (gap <= 0 || gap > 20) continue;
+        const start = Math.max(a[y], b[y]), end = Math.min(a[y] + a[h], b[y] + b[h]);
+        if (end - start < 18) continue;
+        if ([...panels, ...obstacles].some(t => t !== a && t !== b && t[x] < b[x] - 0.1 &&
+          t[x] + t[w] > left + 0.1 && t[y] < end && t[y] + t[h] > start)) continue;
+        paths.push(...separator(vertical, left + gap / 2, start, end, gap, deco));
       }
     }
     return paths;

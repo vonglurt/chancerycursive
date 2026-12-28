@@ -33,8 +33,8 @@
     frame: { name: 'All around', t: [['text', 0, 0, 1, 0.16], ['text', 0, 0.16, 0.16, 0.68, 'up'], ['none', 0.16, 0.16, 0.68, 0.68], ['text', 0.84, 0.16, 0.16, 0.68, 'down'], ['text', 0, 0.84, 1, 0.16]],
       w: ['Calligraphy', 'One stroke at a time', 'One letter at a time', 'for all'] },
     over: { name: 'Over a picture', t: [['pic', 0, 0, 1, 1], ['text', 0.04, 0.03, 0.92, 0.2], ['text', 0.04, 0.77, 0.92, 0.2]], w: ['Calligraphy', 'for all'] },
-    parts2: { name: 'Two parts', t: [['text', 0, 0, 1, 0.2], ['text', 0, 0.22, 0.49, 0.64], ['text', 0.51, 0.22, 0.49, 0.64], ['text', 0, 0.88, 1, 0.12]], w: ['Calligraphy', 'Part one', 'Part two', 'for all'], box: [1, 2] },
-    triptych: { name: 'Triptych', t: [['text', 0, 0, 1, 0.2], ['text', 0, 0.22, 0.32, 0.64], ['text', 0.34, 0.22, 0.32, 0.64], ['text', 0.68, 0.22, 0.32, 0.64], ['text', 0, 0.88, 1, 0.12]], w: ['Calligraphy', 'Left', 'Shared', 'Right', 'for all'], box: [1, 2, 3] },
+    parts2: { name: 'Two parts', t: [['text', 0, 0, 1, 0.2], ['text', 0, 0.22, 0.49, 0.64], ['text', 0.51, 0.22, 0.49, 0.64], ['text', 0, 0.88, 1, 0.12]], w: ['Calligraphy', 'Part one', 'Part two', 'for all'] },
+    triptych: { name: 'Triptych', t: [['text', 0, 0, 1, 0.2], ['text', 0, 0.22, 0.32, 0.64], ['text', 0.34, 0.22, 0.32, 0.64], ['text', 0.68, 0.22, 0.32, 0.64], ['text', 0, 0.88, 1, 0.12]], w: ['Calligraphy', 'Left', 'Shared', 'Right', 'for all'] },
     words: { name: 'Words only', t: [['text', 0, 0, 1, 1]], w: ['Calligraphy for all'] }
   };
 
@@ -76,7 +76,7 @@
   }
   const decorated = p => !!p.deco && (p.deco.style !== 'none' || p.deco.title);
   const keepsDeco = p => decorated(p) || !!p.deco && (p.deco.ink === 'faint' || p.deco.ink === 'black' || p.deco.profile && p.deco.profile !== DECO.profile);
-  const vined = p => !!p.deco && FL.VINES.test(p.deco.style);   // with a vine, the lines round the boxes are drawn by hand too
+  const hasOrnaments = p => decorated(p) || p.tiles.some(t => t.border);
   function cleanDesign(o) {
     o = o && typeof o === 'object' ? o : {};
     return { made: !!o.made, orient: o.orient === 'landscape' ? 'landscape' : 'portrait', pw: num(o.pw, 50, 2000, 0), ph: num(o.ph, 50, 2000, 0),
@@ -89,16 +89,19 @@
   const plateStyles = Object.keys(FL.PLATES);
   // Set aside a margin once, after every built-in collection has loaded.
   PRESETS.forEach(({ design, group }, i) => {
-    if (design.deco || !/^(Quotes$|Mark Twain$|[1-5]\. |Side by side$)/.test(group)) return;
+    // Keep panel geometry for rotation without printing the layout guides.
     const panels = design.tiles.filter(t => t.border).length >= 3;
+    design.tiles = design.tiles.map(t => t.border
+      ? { ...t, border: false, panel: t.type === 'none' } : t);
+    if (!design.deco && group?.startsWith('Lean:')) {
+      design.deco = { style: plateStyles[i % plateStyles.length], profile: 'thin', gap: 1.5,
+        pen: 0.4, full: 'even', ink: 'black' };
+    }
+    if (design.deco || !/^(Quotes$|Mark Twain$|[1-5]\. |Side by side$)/.test(group)) return;
     const margin = panels || group === 'Side by side' ? 8 : 12;
     const sx = (design.pw - 2 * margin) / design.pw, sy = (design.ph - 2 * margin) / design.ph;
     design.tiles = design.tiles.map(t => {
       const tile = { ...t, x: margin + sx * t.x, y: margin + sy * t.y, w: sx * t.w, h: sy * t.h };
-      if (panels && t.type === 'none' && t.border) {
-        tile.panel = true;
-        tile.border = false;
-      }
       if (t.fit === false) tile.xh = Math.max(XH_MIN, r1((t.xh || 5) * 0.8));
       if (t.nib) tile.nib = Math.max(0.5, Math.floor(t.nib * Math.min(sx, sy) * 10) / 10);
       return tile;
@@ -319,11 +322,11 @@
        A border round the whole page is not in the way: the decoration grows from just inside it. */
     function decoPaths(p, lay) {
       const c = p.deco, W = p.pw, H = p.ph, rects = [], paths = [];
-      if (!decorated(p) || !W || !H) return paths;
+      if (!hasOrnaments(p) || !W || !H) return paths;
       const frames = p.tiles.filter(t => t.type === 'none' && t.border && t.w >= 0.8 * W && t.h >= 0.8 * H).sort((a, b) => a.w * a.h - b.w * b.h), f = frames[0];
       const root = f && !Object.hasOwn(FL.PLATES, c.style) ? { x: f.x + 1.5, y: f.y + 1.5, w: f.w - 3, h: f.h - 3 } : { x: MARGIN + 1, y: MARGIN + 1, w: W - 2 * MARGIN - 2, h: H - 2 * MARGIN - 2 };
       let head = null;
-      if (vined(p)) p.tiles.forEach(t => { if (t.border && !frames.includes(t)) paths.push(FL.frame(t)); });
+      p.tiles.forEach(t => { if (t.border) paths.push(FL.frame(t)); });
       p.tiles.forEach(t => {
         if (frames.includes(t) && !Object.hasOwn(FL.PLATES, c.style)) return;
         if (t.type !== 'text') { rects.push({ x: t.x, y: t.y, w: t.w, h: t.h }); return; }
@@ -336,13 +339,16 @@
       });
       if (c.title && head) { const tf = FL.title(head); paths.push(...tf.paths); rects.push(...tf.rects); }
       const panels = p.tiles.filter(t => t.panel && !t.border);
-      if (panels.length > 1) paths.push(...FL.dividers(panels, p.orient, c));
-      return paths.concat(FL.build(Object.assign({ w: W, h: H, root, rects, open: panels.length > 1 }, c)));
+      if (c.style !== 'none') {
+        const items = panels.length > 1 ? panels : p.tiles.filter(t => !frames.includes(t) && !t.panel);
+        paths.push(...FL.dividers(items, c, p.tiles));
+      }
+      return paths.concat(FL.build(Object.assign({ w: W, h: H, root, rects }, c)));
     }
     let decoKey = '', decoInk = '', decoTimer = 0;
     function decoSvg() {
       const p = D();
-      if (!decorated(p)) return '';
+      if (!hasOrnaments(p)) return '';
       const { ink, profile } = p.deco, pen = FL.profilePen(profile, p.deco.pen);
       const paths = decoPaths(p, t => laid.get(t.id) || layout(t));
       const key = JSON.stringify([paths, ink, pen, p.font, p.tone, p.line, S.angle]);
@@ -357,8 +363,7 @@
     function decoNow() { clearTimeout(decoTimer); const g = host && host.querySelector('[data-deco]'); if (g) { const s = decoSvg(); if (g.dataset.key !== decoKey || !s) { g.innerHTML = s; g.dataset.key = s ? decoKey : ''; } } }
     const decoSoon = () => { clearTimeout(decoTimer); decoTimer = setTimeout(decoNow, 220); };
     function tileSvg(t, draft) {
-      return (t.type === 'text' ? wordsSvg(t, draft) : t.type === 'pic' ? pictureSvg(t) : '') +
-        (t.border && !vined(D()) ? '<rect x="' + r2(t.x) + '" y="' + r2(t.y) + '" width="' + r2(t.w) + '" height="' + r2(t.h) + '" fill="none" stroke="' + TONES[D().tone] + '" stroke-width="' + D().line + '"/>' : '');
+      return t.type === 'text' ? wordsSvg(t, draft) : t.type === 'pic' ? pictureSvg(t) : '';
     }
 
     /* ---------------- pictures ----------------
@@ -438,7 +443,7 @@
       let i = 0;
       p.tiles = L.t.map(a => {
         const at = { type: a[0], x: r1(MARGIN + a[1] * W), y: r1(MARGIN + a[2] * H), w: r1(a[3] * W), h: r1(a[4] * H) };
-        if (a[0] === 'text') { const n = i++; return cleanTile(Object.assign({ nib: S.pen, slant: S.slant }, style, { text: own.length ? '' : L.w[n] }, words.get(a), at, { dir: a[5] || 'across', border: !!(L.box && L.box.includes(L.t.indexOf(a))) })); }
+        if (a[0] === 'text') { const n = i++; return cleanTile(Object.assign({ nib: S.pen, slant: S.slant }, style, { text: own.length ? '' : L.w[n] }, words.get(a), at, { dir: a[5] || 'across', border: false })); }
         return bleed(cleanTile(pics.length ? Object.assign({}, pics.shift(), at, { type: 'pic' }) : at), P.w, P.h);
       });
       p.made = true; p.pw = P.w; p.ph = P.h;
@@ -638,7 +643,7 @@
     function draw(list, draft) {
       (list || D().tiles).forEach(t => { const g = host.querySelector('[data-tile="' + t.id + '"]'); if (g) g.innerHTML = tileSvg(t, draft); });
       place();
-      if (!draft && decorated(D())) decoSoon();   // the decoration follows the words, a moment after them
+      if (!draft) decoSoon();   // the decoration follows the words, a moment after them
     }
     function select(id) { if (sel !== id) { sel = id; place(); sync(); } }
     /* after a box is added, removed or restacked the page is drawn again; the focus stays on the box */
@@ -811,11 +816,9 @@
       d.tiles.forEach(t => {
         g.setTransform(z, 0, 0, z, 0, 0);
         if (t.type !== 'text') {
-          if (t.panel && !t.border) return;
-          if (t.border && !vined(d)) { g.strokeStyle = '#4a4756'; g.lineWidth = 1.3 / z; g.strokeRect(t.x, t.y, t.w, t.h); } else { g.fillStyle = '#e7e3fb'; g.fillRect(t.x, t.y, t.w, t.h); }
+          if (!t.panel && !t.border) { g.fillStyle = '#e7e3fb'; g.fillRect(t.x, t.y, t.w, t.h); }
           return;
         }
-        if (t.border && !vined(d)) { g.strokeStyle = '#4a4756'; g.lineWidth = 1.3 / z; g.strokeRect(t.x, t.y, t.w, t.h); }
         if (t.dir === 'up') { g.translate(t.x + PAD, t.y + t.h - PAD); g.rotate(-Math.PI / 2); } else if (t.dir === 'down') { g.translate(t.x + t.w - PAD, t.y + PAD); g.rotate(Math.PI / 2); } else g.translate(t.x + PAD, t.y + PAD);
         const L = layout(t), n = t.nib; g.fillStyle = '#111111'; g.beginPath();
         /* the nib's track; a hairline too fine for the screen is kept at about a dot */
@@ -827,7 +830,7 @@
         });
         g.fill();
       });
-      if (decorated(d)) {
+      if (hasOrnaments(d)) {
         g.setTransform(z, 0, 0, z, 0, 0); g.beginPath();
         const { ink, profile } = d.deco, pen = FL.profilePen(profile, d.deco.pen), paths = decoPaths(d, layout);
         if (ink === 'faint') {
@@ -942,7 +945,7 @@
             '<div class="psliders">' + PSLIDERS.map(slider).join('') + '</div></div>' +
           '<p class="note" id="ps-none">Nothing prints here: the space is for your painting. Type its size below to match it.</p>' +
           '<div class="pgeo">' + [['x', 'Left'], ['y', 'Top'], ['w', 'Width'], ['h', 'Height']].map(a => '<label class="field"><span class="label">' + a[1] + ', mm</span><input type="number" id="ps-g' + a[0] + '" step="0.5" min="0"></label>').join('') + '</div>' +
-          '<label class="check"><input type="checkbox" id="ps-border"> Print a line around this box</label>' +
+          '<label class="check"><input type="checkbox" id="ps-border"> Add a scalloped outline</label>' +
           '<div class="pbtns">' + actBtn('splitH', 'Split side by side') + actBtn('splitV', 'Split top and bottom') + actBtn('twin', 'Duplicate') + actBtn('front', 'To front') + actBtn('back', 'To back') + actBtn('remove', 'Delete') + '</div></section>' + thePage;
 
       const on = (id, ev, fn) => $(id).addEventListener(ev, fn);
@@ -1159,7 +1162,7 @@
       });
       const vine = FL.VINES.test(c.style);
       document.querySelectorAll('[data-deco-more]').forEach(n => { n.hidden = c.style === 'none'; });
-      $('#ps-dink').closest('label').hidden = !decorated(p);
+      $('#ps-dink').closest('label').hidden = !hasOrnaments(p);
       const original = c.profile === 'full';
       $('#ps-dloops').closest('label').hidden = !vine || !original;
       $('#ps-dlayers').closest('label').hidden = !(original && FL.ORNAMENTS.test(c.style) || c.profile === 'expanding' && !Object.hasOwn(FL.PLATES, c.style));

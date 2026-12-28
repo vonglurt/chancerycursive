@@ -301,13 +301,13 @@
   .pgeo .label { letter-spacing: .03em; white-space: nowrap; }
   /* these lie on white paper in either theme, and never print */
   .player { position: absolute; inset: 0; --pen: #3d2c9f; }
-  .pbox { position: absolute; display: grid; place-items: center; cursor: move; outline: 1px dashed rgba(61, 44, 159, .38); outline-offset: -1px; user-select: none; -webkit-user-select: none; }
-  .pbox:hover { outline-color: var(--pen); }
+  .pbox { position: absolute; display: grid; place-items: center; cursor: move; outline: none; user-select: none; -webkit-user-select: none; }
+  .pbox:focus-visible { background: rgba(61, 44, 159, .06); }
   .pbox.is-none, .pbox.is-pic { color: #5b586b; }
   .pbox span { font: 500 13px var(--font-ui); color: #5b586b; text-align: center; padding: 4px; pointer-events: none; }
   .pbox.is-on { touch-action: none; }
-  .pframe { position: absolute; border: 2px solid var(--pen); pointer-events: none; }
-  .pframe i { position: absolute; width: 12px; height: 12px; margin: -7px; background: #ffffff; border: 2px solid var(--pen); border-radius: 3px; pointer-events: auto; touch-action: none; }
+  .pframe { position: absolute; pointer-events: none; }
+  .pframe i { position: absolute; width: 12px; height: 12px; margin: -6px; background: #ffffff; border: 2px solid var(--pen); border-radius: 50%; pointer-events: auto; touch-action: none; }
   .pframe i::after { content: ""; position: absolute; inset: -8px; }
   .pframe [data-h*="n"] { top: 0; } .pframe [data-h*="s"] { top: 100%; } .pframe [data-h="e"], .pframe [data-h="w"] { top: 50%; }
   .pframe [data-h*="w"] { left: 0; } .pframe [data-h*="e"] { left: 100%; } .pframe [data-h="n"], .pframe [data-h="s"] { left: 50%; }
@@ -709,9 +709,9 @@
 <script src="js/math.js?v=3c570fcd2c"></script>
 <script src="js/presets.js?v=8386769223"></script>
 <script src="js/giants.js?v=d7fd72d8e2"></script>
-<script src="js/flourish.js?v=64e3871b11"></script>
+<script src="js/flourish.js?v=9c9abb499a"></script>
 <script src="js/compare.js?v=0763665b09"></script>
-<script src="js/poster.js?v=86f12a5087"></script>
+<script src="js/poster.js?v=d96ef1c661"></script>
 <script src="js/kit.js?v=8a136b605c"></script>
 </body>
 </html>
