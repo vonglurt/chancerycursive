@@ -49,6 +49,7 @@
   function cleanTile(o) {
     const t = { id: 't' + nextId++, type: TYPES[o && o.type] ? o.type : 'none', border: !!(o && o.border), kern: {} };
     o = o || {};
+    if (o.panel && t.type === 'none') t.panel = true;
     t.x = num(o.x, 0, 2000, 0); t.y = num(o.y, 0, 2000, 0); t.w = num(o.w, MIN, 2000, 60); t.h = num(o.h, MIN, 2000, 30);
     [WORDS, PICTURE].forEach(D => Object.keys(D).forEach(k => {
       t[k] = RANGE[k] ? num(o[k], RANGE[k][0], RANGE[k][1], D[k]) : ONEOF[k] ? (ONEOF[k].includes(o[k]) ? o[k] : D[k]) : typeof o[k] === typeof D[k] ? o[k] : D[k];
@@ -85,6 +86,26 @@
 
   /* templates (presets, in the code): whole designs to load. The kit's own are in presets.js; the ones you save are kept with the settings. */
   const PRESETS = window.KIT_PRESETS || [];
+  const plateStyles = Object.keys(FL.PLATES);
+  // Set aside a margin once, after every built-in collection has loaded.
+  PRESETS.forEach(({ design, group }, i) => {
+    if (design.deco || !/^(Quotes$|Mark Twain$|[1-5]\. |Side by side$)/.test(group)) return;
+    const panels = design.tiles.filter(t => t.border).length >= 3;
+    const margin = panels || group === 'Side by side' ? 8 : 12;
+    const sx = (design.pw - 2 * margin) / design.pw, sy = (design.ph - 2 * margin) / design.ph;
+    design.tiles = design.tiles.map(t => {
+      const tile = { ...t, x: margin + sx * t.x, y: margin + sy * t.y, w: sx * t.w, h: sy * t.h };
+      if (panels && t.type === 'none' && t.border) {
+        tile.panel = true;
+        tile.border = false;
+      }
+      if (t.fit === false) tile.xh = Math.max(XH_MIN, r1((t.xh || 5) * 0.8));
+      if (t.nib) tile.nib = Math.max(0.5, Math.floor(t.nib * Math.min(sx, sy) * 10) / 10);
+      return tile;
+    });
+    design.deco = { style: plateStyles[i % plateStyles.length], profile: 'expanding', reach: 26, gap: 2,
+      pen: 0.4, full: 'even', seed: 1 + i, ink: design.tone === 'light' ? 'faint' : 'black' };
+  });
   const cleanName = s => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, 40);
   const cleanPresets = a => (Array.isArray(a) ? a : []).slice(0, 100).filter(o => o && cleanName(o.name)).map(o => ({ name: cleanName(o.name), design: cleanDesign(o.design) }));
   /* a design as short as it can be written: settings at their usual value are left out, and so are pictures */
@@ -94,6 +115,7 @@
       if (t.role) o.role = t.role;
       ['x', 'y', 'w', 'h'].forEach(k => { o[k] = r1(t[k]); });
       Object.keys(D).forEach(k => { if (k === 'nib' || k !== 'img' && t[k] !== D[k]) o[k] = t[k]; });
+      if (t.panel) o.panel = true;
       if (t.border) o.border = true;
       if (t.type === 'text' && Object.keys(t.kern).length) o.kern = t.kern;
       return o;
@@ -299,11 +321,11 @@
       const c = p.deco, W = p.pw, H = p.ph, rects = [], paths = [];
       if (!decorated(p) || !W || !H) return paths;
       const frames = p.tiles.filter(t => t.type === 'none' && t.border && t.w >= 0.8 * W && t.h >= 0.8 * H).sort((a, b) => a.w * a.h - b.w * b.h), f = frames[0];
-      const root = f ? { x: f.x + 1.5, y: f.y + 1.5, w: f.w - 3, h: f.h - 3 } : { x: MARGIN + 1, y: MARGIN + 1, w: W - 2 * MARGIN - 2, h: H - 2 * MARGIN - 2 };
+      const root = f && !Object.hasOwn(FL.PLATES, c.style) ? { x: f.x + 1.5, y: f.y + 1.5, w: f.w - 3, h: f.h - 3 } : { x: MARGIN + 1, y: MARGIN + 1, w: W - 2 * MARGIN - 2, h: H - 2 * MARGIN - 2 };
       let head = null;
       if (vined(p)) p.tiles.forEach(t => { if (t.border && !frames.includes(t)) paths.push(FL.frame(t)); });
       p.tiles.forEach(t => {
-        if (frames.includes(t)) return;
+        if (frames.includes(t) && !Object.hasOwn(FL.PLATES, c.style)) return;
         if (t.type !== 'text') { rects.push({ x: t.x, y: t.y, w: t.w, h: t.h }); return; }
         if (!t.text.trim()) return;
         const L = lay(t), n = t.nib, ink = t.math || t.dir !== 'across' ? [] : L.lines.filter(m => m.at.length).map(m => ({ x: t.x + PAD + (m.x + m.l) * n, y: t.y + PAD + (m.y - m.up) * n, w: (m.r - m.l) * n, h: (m.up + m.dn) * n }));
@@ -313,7 +335,9 @@
         if (!head || size > head.size) head = { size: size, box: t, ink: { x: x0, y: y0, w: Math.max(...ink.map(r => r.x + r.w)) - x0, h: Math.max(...ink.map(r => r.y + r.h)) - y0 } };
       });
       if (c.title && head) { const tf = FL.title(head); paths.push(...tf.paths); rects.push(...tf.rects); }
-      return paths.concat(FL.build(Object.assign({ w: W, h: H, root: root, rects: rects }, c)));
+      const panels = p.tiles.filter(t => t.panel && !t.border);
+      if (panels.length > 1) paths.push(...FL.dividers(panels, p.orient, c));
+      return paths.concat(FL.build(Object.assign({ w: W, h: H, root, rects, open: panels.length > 1 }, c)));
     }
     let decoKey = '', decoInk = '', decoTimer = 0;
     function decoSvg() {
@@ -400,7 +424,7 @@
     /* ---------------- layouts, and the page's own size ---------------- */
     /* a picture or a blank that comes to the margin goes on to the edge of the paper */
     function bleed(t, w, h) {
-      if (t.type === 'text' || t.border) return t;
+      if (t.type === 'text' || t.border || t.panel) return t;
       const x = t.x < MARGIN + 0.5 ? 0 : t.x, y = t.y < MARGIN + 0.5 ? 0 : t.y, r = t.x + t.w > w - MARGIN - 0.5 ? w : t.x + t.w, b = t.y + t.h > h - MARGIN - 0.5 ? h : t.y + t.h;
       return Object.assign(t, { x: x, y: y, w: r1(r - x), h: r1(b - y) });
     }
@@ -455,6 +479,13 @@
       const [x, y, w, h] = wide ? ['x', 'y', 'w', 'h'] : ['y', 'x', 'h', 'w'];   // x, w: the way the painting and the words share the old page
       const a = art[0], lo = Math.min(...words.map(t => t[x])), hi = Math.max(...words.map(t => t[x] + t[w]));
       if (art.length === 1 && words.length && words.every(t => t.type === 'text' && t.dir === 'across') && a[h] > 0.8 * A[h] && a[w] < 0.7 * A[w] && (lo >= a[x] + a[w] - 0.7 || hi <= a[x] + 0.7)) {
+        // A painting normally bleeds to the edge. Keep the decorated margin
+        // when rotating a split picture-and-quotation layout.
+        if (Object.hasOwn(FL.PLATES, d.deco.style)) {
+          const inset = Math.min(12, Math.min(B.w, B.h) / 6);
+          B.x += inset; B.y += inset;
+          B.w -= 2 * inset; B.h -= 2 * inset;
+        }
         const first = lo > a[x], part = r1(B[w === 'w' ? 'h' : 'w'] * a[w] / A[w]), gap = MARGIN, all = B[w === 'w' ? 'h' : 'w'], rest = all - part - gap;
         const slot = (from, len) => (wide ? { x: B.x, y: B.y + from, w: B.w, h: len } : { x: B.x + from, y: B.y, w: len, h: B.h });
         const top = Math.min(...words.map(t => t[y])), end = Math.max(...words.map(t => t[y] + t[h]));
@@ -486,7 +517,7 @@
        when it is laid down. In a wide part the heading goes to the left of what it heads; in a tall one, above it. */
     function stackPanels(d, A, B, move) {
       const same = (a, b) => Math.abs(a - b) < 0.7, up = d.orient === 'portrait', [y, w, h] = up ? ['y', 'w', 'h'] : ['x', 'w', 'h'];
-      const boxed = d.tiles.filter(t => t.border), first = boxed.find(a => boxed.filter(b => same(a[y], b[y]) && same(a.w, b.w) && same(a.h, b.h)).length > 1);
+      const boxed = d.tiles.filter(t => t.border || t.panel), first = boxed.find(a => boxed.filter(b => same(a[y], b[y]) && same(a.w, b.w) && same(a.h, b.h)).length > 1);
       if (!first) return false;
       const row = boxed.filter(b => same(first[y], b[y]) && same(first[w], b[w]) && same(first[h], b[h])), n = row.length;
       const inside = row.map(p => d.tiles.filter(t => t !== p && !row.includes(t) && t.x + t.w / 2 > p.x && t.x + t.w / 2 < p.x + p.w && t.y + t.h / 2 > p.y && t.y + t.h / 2 < p.y + p.h));
@@ -780,6 +811,7 @@
       d.tiles.forEach(t => {
         g.setTransform(z, 0, 0, z, 0, 0);
         if (t.type !== 'text') {
+          if (t.panel && !t.border) return;
           if (t.border && !vined(d)) { g.strokeStyle = '#4a4756'; g.lineWidth = 1.3 / z; g.strokeRect(t.x, t.y, t.w, t.h); } else { g.fillStyle = '#e7e3fb'; g.fillRect(t.x, t.y, t.w, t.h); }
           return;
         }
@@ -1130,10 +1162,10 @@
       $('#ps-dink').closest('label').hidden = !decorated(p);
       const original = c.profile === 'full';
       $('#ps-dloops').closest('label').hidden = !vine || !original;
-      $('#ps-dlayers').closest('label').hidden = !(original && FL.ORNAMENTS.test(c.style) || c.profile === 'expanding');
-      const fixedPattern = !original || c.style === 'celtic' || c.style === 'guilloche';
-      $('#ps-dfull').closest('label').hidden = c.style === 'none' || original && fixedPattern;
-      $('[data-ps="reseed"]').closest('.pbtns').hidden = c.style === 'none' || original && fixedPattern;
+      $('#ps-dlayers').closest('label').hidden = !(original && FL.ORNAMENTS.test(c.style) || c.profile === 'expanding' && !Object.hasOwn(FL.PLATES, c.style));
+      const fixedPattern = original && (c.style === 'celtic' || c.style === 'guilloche');
+      $('#ps-dfull').closest('label').hidden = c.style === 'none' || fixedPattern;
+      $('[data-ps="reseed"]').closest('.pbtns').hidden = c.style === 'none' || fixedPattern || !original && !Object.hasOwn(FL.PLATES, c.style);
       $('[data-ps="undo"]').disabled = !undo.length; $('[data-ps="redo"]').disabled = !redo.length;
     }
     function syncSize() {

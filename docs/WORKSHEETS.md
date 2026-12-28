@@ -102,6 +102,12 @@ An optional layer that grows a border from the edges of the page into its white 
 
 The words, pictures and parts already on the page are the mask: the decoration is laid out around them and moves as you type or drag. On a page of two or three parts it keeps to the margins around all of them, and with very little room, parts of a band can disappear. Move or resize the lettering to open up the border. For the largest rose and clearest engraved detail, start with one wide band and a fine decoration pen. The decoration pen is independent of each text box’s nib. A page with a border around the whole of it is decorated just inside that border. The decoration stays as you try templates, and a design you save keeps its own. A link can add one to any template: `?view=poster&posterPreset=quote&posterBorder=flowers&posterBorderFrom=top`.
 
+#### Illuminated borders
+
+Eight designs in **Decorated signs** show the new pen paths. Pomegranate Court pairs pointed arches with floral sprays. Penman’s Garden combines looping swashes and leaves. Treasury Swag hangs ribbons beside a fluted seal. Illuminated Margin follows a vine around the page. Laurel & Plume uses feather shafts and individual barbs. Regency Cameo repeats engraved scrolls. Signature Flourish leaves the sides open in its sample. Mariner’s Star uses compass roses.
+
+The Quotes, Mark Twain, Great Works and Side by side templates reserve space for these borders. **Expanding band** fits individual motifs into the available margin. Narrow sections simplify to fine curves, and a motif drops out when the clearance would be too small. Choose **Very faint** to trace the same paths by hand or **Full black** to see the nib strokes.
+
 ### Templates
 
 **Copy a link**, under **Keep this design**, copies a link that opens the page you see. For one of the kit's templates it is short, such as `?view=poster&posterPreset=sagan-evidence`; once you change the page, the whole design is written into the link. Pictures stay in your browser and are not in it.

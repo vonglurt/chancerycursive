@@ -97,6 +97,213 @@
   }
   function bezier(a, c, b, n) { const P = []; for (let i = 0; i <= n; i++) { const u = i / n, v = 1 - u; P.push([v * v * a[0] + 2 * u * v * c[0] + u * u * b[0], v * v * a[1] + 2 * u * v * c[1] + u * u * b[1]]); } return P; }
 
+  const PLATES = {
+    minaret: 'Pomegranate Court', quill: 'Penman’s Garden', treasury: 'Treasury Swag',
+    margin: 'Illuminated Margin', eagle: 'Laurel & Plume', cameo: 'Regency Cameo',
+    signature: 'Signature Flourish', compass: 'Mariner’s Star'
+  };
+
+  // Design in edge coordinates. Reserve a square for the corner and fit each
+  // spray to its own strip of free paper. No stretching of individual nibs.
+  function plate(o, pen) {
+    const R = o.root, style = o.style, edges = EDGES[o.from] || EDGES.all;
+    const paths = [], rand = rng(o.seed), cx = R.x + R.w / 2;
+    const cap = o.profile === 'fine' ? 3 : o.profile === 'thin' ? 7 : 46;
+    const reach = Math.min(cap, o.reach, R.w / 4, R.h / 4);
+    const pad = pen / 2 + 0.12, gap = o.gap + pad;
+    const obstacles = o.rects.slice();
+    if (o.mirror) o.rects.forEach(r => obstacles.push({ ...r, x: 2 * cx - r.x - r.w }));
+    const line = (n, fn) => Array.from({ length: n + 1 }, (_, i) => fn(i / n));
+    const tau = 2 * Math.PI;
+    for (const side of edges) {
+      const across = side === 'T' || side === 'B';
+      if (o.mirror && side === 'R') continue;
+      const length = across ? R.w : R.h, half = length / 2;
+      const local = obstacles.map(r => {
+        const x = r.x - R.x, y = r.y - R.y;
+        return across ? [x, x + r.w, side === 'T' ? y : R.h - y - r.h]
+          : [y, y + r.h, side === 'L' ? x : R.w - x - r.w];
+      });
+      const room = (a, b) => {
+        let d = reach;
+        for (const [left, right, top] of local) {
+          if (left < b + gap && right > a - gap) d = Math.min(d, top - gap);
+        }
+        return d - pad;
+      };
+      const project = ([x, y]) => across
+        ? [R.x + x, R.y + (side === 'T' ? y : R.h - y)]
+        : [R.x + (side === 'L' ? y : R.w - y), R.y + x];
+      function draw(P) {
+        const points = P.map(project);
+        paths.push(points.map(p => p.map(r2)));
+        if (o.mirror) paths.push(points.map(([x, y]) => [r2(2 * cx - x), r2(y)]));
+      }
+      const limit = across && o.mirror ? half : length;
+      const corner = Math.min(32, length / 5, reach * 0.85);
+      const rail = !o.open && style !== 'signature' && style !== 'quill';
+      if (rail) {
+        for (const y of [pad, pad + pen + 0.52]) {
+          let start = null;
+          const end = Math.min(limit, length - y);
+          for (let x = y; x < end; x += 1) {
+            const next = Math.min(end, x + 1);
+            if (room(x, next) >= y) {
+              if (start === null) start = x;
+            } else if (start !== null) {
+              draw([[start, y], [x, y]]);
+              start = null;
+            }
+          }
+          if (start !== null) draw([[start, y], [end, y]]);
+        }
+      }
+
+      // A motif may be reflected along its own axis, independently of page symmetry.
+      function motif(origin, sign, span, height, kind) {
+        const base = rail ? 2 * pad + pen + 0.95 : pad;
+        const h = height - base;
+        if (h < pen * 1.6 || span < 2) return;
+        const put = P => draw(P.map(([x, y]) => [origin + sign * x * span, base + y * h]));
+        const curve = (a, b, c, d) => put(line(26, t => {
+          const v = 1 - t;
+          return [0, 1].map(k => v ** 3 * a[k] + 3 * v * v * t * b[k] + 3 * v * t * t * c[k] + t ** 3 * d[k]);
+        }));
+        const oval = (x, y, w, r, lobes = 0) => put(line(lobes ? 96 : 36, t => {
+          const k = lobes ? 0.91 + 0.09 * Math.cos(tau * lobes * t) : 1;
+          return [x + w * k * Math.cos(tau * t), y + r * k * Math.sin(tau * t)];
+        }));
+        const detail = h > 5 * pen;
+        if (!detail) {
+          curve([0, 0.5], [0.24, 0.03], [0.76, 0.97], [1, 0.5]);
+          return;
+        }
+        if (kind === 'seal') {
+          // Half a cartouche with a fluted outer rim and a central compass rose.
+          const r = Math.min(0.46 * h / span, 0.98);
+          for (const scale of [1, 0.89, 0.72]) put(line(64, t => {
+            const a = Math.PI * (t - 0.5), k = scale === 1 ? 0.96 + 0.04 * Math.cos(16 * a) : scale;
+            return [r * k * Math.cos(a), 0.5 + 0.46 * k * Math.sin(a)];
+          }));
+          put(line(16, t => {
+            const a = Math.PI * (t - 0.5), k = (t * 16) % 2 ? 0.18 : 0.59;
+            return [r * k * Math.cos(a), 0.5 + 0.46 * k * Math.sin(a)];
+          }));
+          return;
+        }
+        if (kind === 'plume') {
+          const shaft = t => 0.5 - 0.27 * Math.sin(Math.PI * t) + 0.38 * t;
+          put(line(40, t => [t, shaft(t)]));
+          for (const s of [-1, 1]) {
+            const edge = t => shaft(t) + s * 0.24 * Math.sin(Math.PI * t) ** 0.65;
+            put(line(40, t => [t, edge(t)]));
+            const n = clamp(Math.round(span / (pen * 3.4)), 5, 24);
+            for (let i = 1; i < n; i++) {
+              const t = i / n, u = t + 0.14 * (1 - t);
+              curve([t, shaft(t)], [t, shaft(t)], [u, edge(u)], [u + 0.025 * (1 - u), edge(u)]);
+            }
+          }
+        } else if (kind === 'swag') {
+          for (const offset of [0, 0.06, 0.13, 0.31]) {
+            curve([0, 0.12 + offset], [0.35, 0.99 + offset * 0.3], [0.66, 0.89 + offset * 0.4], [1, 0.12 + offset]);
+          }
+          if (h > 8) for (let i = 0; i < 9; i++) {
+            const x = 0.025 + i * 0.023;
+            for (const side of [1, -1]) {
+              const u = side > 0 ? x : 1 - x;
+              curve([u, 0.18 + x * 1.6], [u, 0.31 + x * 1.6],
+                [u + side * 0.05, 0.41 + x * 1.6], [u + side * 0.08, 0.49 + x * 1.42]);
+            }
+          }
+          curve([0.15, 0.4], [0.03, 0.02], [0.42, 0.03], [0.29, 0.52]);
+          curve([0.85, 0.4], [0.97, 0.02], [0.58, 0.03], [0.71, 0.52]);
+        } else if (kind === 'scroll') {
+          for (const k of [0, 0.09, 0.16]) put(line(68, t => {
+            const a = tau * 1.44 * t, r = (0.47 - k) * (1 - 0.83 * t);
+            return [0.5 + r * Math.cos(a), 0.5 + r * Math.sin(a)];
+          }));
+          for (const k of [0.06, 0.18, 0.3]) curve([0.03, 0.49], [0.08, 0.05], [0.37, k], [0.55, 0.025]);
+        } else if (kind === 'court') {
+          for (const k of [0, 0.12, 0.24]) {
+            curve([0, 0.92 - k], [0.18, 0.36], [0.4, 0.65 - k], [0.5, 0.04 + k]);
+            curve([1, 0.92 - k], [0.82, 0.36], [0.6, 0.65 - k], [0.5, 0.04 + k]);
+          }
+          oval(0.5, 0.71, 0.125, 0.22, 6);
+          oval(0.5, 0.71, 0.04, 0.07);
+        } else if (kind === 'swash') {
+          curve([0, 0.62], [0.62, 0.03], [0.91, 0.12], [0.79, 0.55]);
+          curve([0.79, 0.55], [0.62, 1.16], [0.27, 0.15], [0.55, 0.12]);
+          curve([0.55, 0.12], [0.87, 0.08], [0.89, 0.97], [1, 0.76]);
+          curve([0.03, 0.71], [0.33, 0.46], [0.53, 1.03], [0.69, 0.82]);
+        } else if (kind === 'star') {
+          put(line(16, t => {
+            const k = (16 * t) % 2 ? 0.13 : (16 * t) % 4 ? 0.29 : 0.47;
+            return [0.5 + k * Math.cos(tau * t), 0.5 + k * Math.sin(tau * t)];
+          }));
+          oval(0.5, 0.5, 0.07, 0.07);
+          if (h > 9) oval(0.5, 0.5, 0.34, 0.34);
+        } else {
+          curve([0, 0.49], [0.28, 0.01], [0.74, 0.99], [1, 0.49]);
+          for (const [x, y, s] of [[0.18, 0.36, 1], [0.42, 0.44, -1], [0.69, 0.61, 1]]) {
+            const tip = [x + 0.23, y + s * 0.31];
+            curve([x, y], [x + 0.02, y + s * 0.29], [x + 0.12, tip[1]], tip);
+            curve([x, y], [x + 0.15, y + s * 0.06], [x + 0.2, y + s * 0.1], tip);
+          }
+          if (h > 8) {
+            for (const [x, y, s] of [[0.18, 0.36, 1], [0.42, 0.44, -1], [0.69, 0.61, 1]]) {
+              curve([x, y], [x + 0.08, y + s * 0.14], [x + 0.13, y + s * 0.19], [x + 0.21, y + s * 0.29]);
+            }
+            oval(0.77, 0.25, Math.min(0.05, 0.06 * h / span), 0.06);
+            curve([0.32, 0.39], [0.25, 0.77], [0.62, 0.98], [0.57, 0.72]);
+            oval(0.55, 0.72, 0.027, 0.042);
+          }
+          oval(0.77, 0.25, Math.min(0.16, 0.21 * h / span), 0.21, 5);
+          curve([0.59, 0.57], [0.72, 0.58], [0.64, 0.23], [0.77, 0.25]);
+        }
+      }
+      const seal = across && ['treasury', 'cameo', 'eagle', 'compass'].includes(style);
+      const center = seal ? Math.min(half / 4, reach / 2) : 0;
+      const copies = across && o.mirror ? [1] : [1, -1];
+      for (const sign of copies) {
+        const start = sign === 1 ? 0 : length;
+        if (seal) motif(half, -sign, center, room(half - center, half + center), 'seal');
+        const space = half - center - corner;
+        const main = { minaret: 'court', quill: 'vine', treasury: 'swag', margin: 'vine',
+          eagle: 'plume', cameo: 'scroll', signature: 'swash', compass: 'star' }[style];
+        const large = ['plume', 'swag', 'swash'].includes(main) || style === 'quill' && across;
+        const n = large ? 1 : clamp(Math.round(space * Math.sqrt(o.density) / (main === 'star' ? 24 : 36)), 1, 12);
+        for (let i = 0; i < n; i++) {
+          const x = start + sign * (corner + i * space / n), w = space / n;
+          const depth = room(Math.min(x, x + sign * w), Math.max(x, x + sign * w));
+          const grade = GRADIENTS[o.full] || GRADIENTS.even;
+          const t = (x + sign * w / 2) / length;
+          const g = grade({ x: across ? t : Number(side === 'R'), y: across ? Number(side === 'B') : t, corner: 2 * Math.min(t, 1 - t) });
+          const h = Math.min(depth, reach * (0.55 + 0.45 * g), w * (large ? 0.65 : 1.1));
+          if (o.profile === 'expanding' && large && h < reach * 0.65) {
+            // Break long swashes at narrow passages so one tight panel
+            // cannot flatten the ornament along the entire side.
+            const tiles = Math.ceil(w / 34);
+            for (let j = 0; j < tiles; j++) {
+              const left = x + sign * w * j / tiles, right = left + sign * w / tiles;
+              const depthHere = room(Math.min(left, right), Math.max(left, right));
+              motif(left, sign, w / tiles, Math.min(depthHere, w / tiles * 0.7), main);
+            }
+            continue;
+          }
+          const kind = style === 'minaret' && i % 2 === 0 ? 'vine'
+            : style === 'quill' && across ? 'swash' : main;
+          motif(x, sign, w, h * (large ? 1 : 0.91 + 0.09 * rand()), kind);
+        }
+        if (style !== 'signature' && (across || !edges.includes(sign === 1 ? 'T' : 'B'))) {
+          const h = room(Math.min(start, start + sign * corner), Math.max(start, start + sign * corner));
+          const size = Math.min(corner, h);
+          motif(start + sign * pad, sign, size - pad, size, style === 'compass' ? 'star' : 'scroll');
+        }
+      }
+    }
+    return paths;
+  }
+
   const PROFILES = { full: 'Original ornament', fine: 'Fine edge', thin: 'Thin band', expanding: 'Expanding band' };
   const profilePen = (profile, pen) => profile === 'fine' ? Math.min(pen, 0.35)
     : profile === 'thin' || profile === 'expanding' ? Math.min(pen, 0.65) : pen;
@@ -490,6 +697,7 @@
   function build(o) {
     const out = [], R = o.root, rand = rng(o.seed || 1), pen = o.pen || 1, band = /^(roman|aztec|beads)$/.test(o.style);
     if (!o.style || o.style === 'none' || R.w < 40 || R.h < 40) return out;
+    if (Object.hasOwn(PLATES, o.style)) return plate(o, profilePen(o.profile, pen));
     if (o.profile === 'fine' || o.profile === 'thin' || o.profile === 'expanding') {
       return fittedBorder(o, profilePen(o.profile, pen));
     }
@@ -828,7 +1036,43 @@
     return { paths: out, rects: rects };
   }
 
-  const KitFlourish = { build: build, title: title, frame: frame, VINES: /^(flowers|leaves|loops)$/, ORNAMENTS, PROFILES, profilePen, GRADIENTS: GRADIENTS, STYLES: { none: 'None', flowers: 'Rose and scrolling vines', celtic: 'Celtic ribbon knot', retro: '1970s coach stripes', guilloche: 'Engraved guilloche', leaves: 'Vine and leaves', loops: 'Twisting vines and spirals', roman: 'Roman arches and columns', aztec: 'Aztec steps', beads: 'Strings of beads' },
+  // Fit open pen flourishes inside the gutters between adjacent panels.
+  function dividers(panels, orientation, deco) {
+    const vertical = orientation === 'landscape', paths = [];
+    const [x, y, w, h] = vertical ? ['x', 'y', 'w', 'h'] : ['y', 'x', 'h', 'w'];
+    const sorted = panels.slice().sort((a, b) => a[x] - b[x]);
+    const pen = profilePen(deco.profile, deco.pen);
+    for (let i = 1; i < sorted.length; i++) {
+      const a = sorted[i - 1], b = sorted[i];
+      const gap = b[x] - a[x] - a[w], axis = b[x] - gap / 2;
+      const start = Math.max(a[y], b[y]), end = Math.min(a[y] + a[h], b[y] + b[h]);
+      const radius = Math.min(2.5, (gap - pen) * 0.46), half = (end - start) * 0.43;
+      if (radius < 0.35 || half < 12) continue;
+      const center = (start + end) / 2;
+      const point = (u, v) => {
+        const p = [r2(axis + u * radius), r2(center + v)];
+        return vertical ? p : p.reverse();
+      };
+      const jewel = Math.min(4, half / 5);
+      for (const sign of [-1, 1]) {
+        paths.push(bezier(point(0, -jewel), point(sign * 1.6, 0), point(0, jewel), 16));
+        const stem = [];
+        for (let j = 0; j <= 50; j++) {
+          const t = j / 50;
+          stem.push(point(sign * 0.28 * Math.sin(2 * Math.PI * t), sign * (jewel + 1 + t * (half - jewel - 1))));
+        }
+        paths.push(stem);
+        for (const side of [-1, 1]) {
+          paths.push(bezier(point(0, sign * half), point(side * 1.7, sign * (half - 2)),
+            point(side * 0.55, sign * (half - 6)), 16));
+        }
+        paths.push(ring(point(0, sign * (half + 1.8)), Math.min(radius * 0.38, 0.72), 12));
+      }
+    }
+    return paths;
+  }
+
+  const KitFlourish = { dividers, build: build, title: title, frame: frame, VINES: /^(flowers|leaves|loops)$/, ORNAMENTS, PROFILES, profilePen, GRADIENTS: GRADIENTS, PLATES, STYLES: { none: 'None', ...PLATES, flowers: 'Rose and scrolling vines', celtic: 'Celtic ribbon knot', retro: '1970s coach stripes', guilloche: 'Engraved guilloche', leaves: 'Vine and leaves', loops: 'Twisting vines and spirals', roman: 'Roman arches and columns', aztec: 'Aztec steps', beads: 'Strings of beads' },
     FROM: { all: 'All four edges', top: 'The top, hanging', bottom: 'The bottom, growing up', sides: 'The two sides', topsides: 'The top and the sides', topbottom: 'The top and the bottom' },
     FULL: { corners: 'In the corners', middle: 'In the middle of each side', top: 'At the top', bottom: 'At the bottom', sides: 'At the sides', even: 'The same all round' } };
   if (typeof window !== 'undefined') window.KitFlourish = KitFlourish;
@@ -840,6 +1084,10 @@
         deco: Object.assign({ reach: 34, gap: 9, density: 1.1, loops: 0.45, pen: /^(roman|aztec|beads)$/.test(deco.style) ? 0.8 : 0.6, mirror: true, full: 'corners', from: 'all', seed: 3 }, deco),
         tiles: [{ type: 'text', x: x, y: y, w: w, h: H * 0.24, text: big, nib: 3, role: 'quote' }, { type: 'text', x: x + w * 0.1, y: y + H * 0.25, w: w * 0.8, h: H * 0.1, text: small, nib: 1.5, role: 'by' }] } });
     };
+    const styles = Object.keys(PLATES);
+    const titles = ['The Garden', 'Master Penman', 'Certificate', 'Illumination', 'In Recognition', 'With Honour', 'Our Mission', 'True North'];
+    styles.forEach((style, i) => sign(style, PLATES[style], titles[i], 'The art of fine writing',
+      { style, reach: 40, pen: 0.48, full: 'even', gap: 4, from: style === 'signature' ? 'topbottom' : 'all' }));
     sign('garden', 'Garden party', 'Garden Party', 'Saturday at four', { style: 'flowers', title: true, reach: 42, full: 'even' });
     sign('welcome', 'Welcome, in bloom', 'Welcome', 'to our home', { style: 'flowers', from: 'topsides', full: 'top', seed: 11, reach: 38 }, true);
     sign('knot', 'Celtic ribbon plaque', 'Fáilte', 'A warm welcome', { style: 'celtic', reach: 34, full: 'even' });
