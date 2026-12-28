@@ -53,6 +53,30 @@ for (const style of Object.keys(F.STYLES).filter(s => F.ORNAMENTS.test(s))) {
   }
   if (!F.build({ ...plaque, style, layers: 4, reach: 8, pen: 3 }).length) fail(style, 'no fallback for shallow reach');
 }
+const triptych = { ...plaque, gap: 4, reach: 30, mirror: false, rects: [
+  { x: 18, y: 11, w: 72, h: 183 }, { x: 104, y: 31, w: 70, h: 137 },
+  { x: 189, y: 11, w: 72, h: 183 }
+] };
+const depthIn = ([x, y], r) => Math.min(x - r.x, r.x + r.w - x, y - r.y, r.y + r.h - y);
+for (const style of Object.keys(F.STYLES).filter(s => s !== 'none')) {
+  for (const [profile, maximum] of [['fine', 3], ['thin', 7], ['expanding', 30]]) {
+    const pen = F.profilePen(profile, triptych.pen);
+    const paths = F.build({ ...triptych, style, profile });
+    if (!paths.length) fail(style, profile, 'no fitted border');
+    let deepest = 0;
+    for (const path of paths) for (const [i, p] of path.entries()) {
+      const depth = depthIn(p, triptych.root);
+      deepest = Math.max(depth, deepest);
+      const q = i ? [(p[0] + path[i - 1][0]) / 2, (p[1] + path[i - 1][1]) / 2] : p;
+      if (depth < 0 || depth + pen / 2 > maximum + 0.02 ||
+        triptych.rects.some(r => Math.min(far(p, r), far(q, r)) < triptych.gap + pen / 2 - 0.02)) {
+        fail(style, profile, 'fitted ornament exceeded its depth or clearance', p);
+        break;
+      }
+    }
+    if (profile === 'expanding' && deepest <= 7) fail(style, profile, 'did not expand into the free margin');
+  }
+}
 const t = F.title({ ink: { x: 100, y: 20, w: 80, h: 20 }, box: { x: 20, y: 14, w: 240, h: 32 } }), u = F.title({ ink: { x: 22, y: 20, w: 236, h: 20 }, box: { x: 20, y: 14, w: 240, h: 40 } });
 if (t.paths.length < 4 || u.paths.length < 3) fail('title flourish missing');
 for (const P of t.paths.concat(u.paths)) for (const p of P) if (p[0] > 100 && p[0] < 180 && p[1] > 20 && p[1] < 40 && P.length) { fail('title flourish over its words', p); break; }

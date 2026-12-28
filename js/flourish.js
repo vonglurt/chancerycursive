@@ -97,6 +97,87 @@
   }
   function bezier(a, c, b, n) { const P = []; for (let i = 0; i <= n; i++) { const u = i / n, v = 1 - u; P.push([v * v * a[0] + 2 * u * v * c[0] + u * u * b[0], v * v * a[1] + 2 * u * v * c[1] + u * u * b[1]]); } return P; }
 
+  const PROFILES = { full: 'Original ornament', fine: 'Fine edge', thin: 'Thin band', expanding: 'Expanding band' };
+  const profilePen = (profile, pen) => profile === 'fine' ? Math.min(pen, 0.35)
+    : profile === 'thin' || profile === 'expanding' ? Math.min(pen, 0.65) : pen;
+
+  // Fit each side independently. It can stay narrow beside a panel and
+  // recover its depth where the panel ends, even midway through a side.
+  function fittedBorder(o, pen) {
+    const { root: R, rects, gap } = o, out = [];
+    const edges = EDGES[o.from] || EDGES.all, grade = GRADIENTS[o.full] || GRADIENTS.even;
+    const fine = o.profile === 'fine', expanding = o.profile === 'expanding';
+    const limit = Math.min(o.reach, fine ? 3 : expanding ? 35 : 7, Math.min(R.w, R.h) / 3);
+    const base = pen / 2 + 0.3, spacing = pen + 0.55;
+    const safe = ([x, y]) => rects.every(r => Math.hypot(
+      Math.max(r.x - x, 0, x - r.x - r.w), Math.max(r.y - y, 0, y - r.y - r.h)
+    ) >= gap + pen / 2 + 0.025);
+    const reflect = ([x, y]) => [2 * R.x + R.w - x, y];
+    const clear = p => safe(p) && (!o.mirror || safe(reflect(p)));
+
+    for (const side of edges) {
+      if (o.mirror && side === 'R') continue;
+      const horizontal = side === 'T' || side === 'B';
+      const length = horizontal ? R.w : R.h, steps = Math.ceil(length * 2);
+      const spot = (t, d) => horizontal
+        ? [R.x + d + t * (R.w - 2 * d), side === 'T' ? R.y + d : R.y + R.h - d]
+        : [side === 'L' ? R.x + d : R.x + R.w - d, R.y + d + t * (R.h - 2 * d)];
+      const room = Array.from({ length: steps + 1 }, (_, i) => {
+        const t = i / steps;
+        let d = base;
+        while (d <= limit - pen / 2 && clear(spot(t, d))) d += 0.5;
+        return d - 0.5;
+      });
+      const count = Math.max(2, 2 * Math.round(length * Math.sqrt(o.density) / (fine ? 22 : 32)));
+      const wave = t => {
+        const u = t * count, phase = u - Math.floor(u), z = 1 - Math.abs(2 * phase - 1);
+        switch (o.style) {
+          case 'aztec': return Math.round(z * 3) / 3;
+          case 'retro': return clamp((z - 0.24) / 0.52, 0, 1);
+          case 'roman': return Math.sin(Math.PI * phase) ** 0.55;
+          case 'beads': return Math.sin(Math.PI * phase) ** 3;
+          case 'celtic': return (1 - Math.cos(2 * Math.PI * phase)) / 2;
+          case 'guilloche': return (1 - Math.cos(4 * Math.PI * phase)) / 2;
+          default: return (1 - Math.cos(2 * Math.PI * phase)) / 2;
+        }
+      };
+      const widths = room.map((available, i) => {
+        // The nearest shallow point limits the slope into and out of a pocket.
+        for (let j = Math.max(0, i - 28); j <= Math.min(steps, i + 28); j++) {
+          available = Math.min(available, room[j] + Math.abs(i - j) * length / steps * 0.38);
+        }
+        const t = i / steps;
+        const x = horizontal ? t : side === 'L' ? 0 : 1;
+        const y = horizontal ? (side === 'T' ? 0 : 1) : t;
+        const full = grade({ x, y, corner: 2 * Math.min(t, 1 - t) });
+        return Math.max(0, Math.min(available - base, Math.min(t, 1 - t) * length * 0.45)) * (0.45 + 0.55 * full);
+      });
+
+      const tracks = fine ? 1 : expanding ? 1 + clamp(Math.round(o.layers || 1), 1, 4) : 2;
+      for (let line = 0; line < tracks; line++) {
+        let P = [];
+        const flush = () => {
+          if (P.length > 1) {
+            out.push(P.map(p => p.map(r2)));
+            if (o.mirror && !horizontal) out.push(P.map(p => reflect(p).map(r2)));
+          }
+          P = [];
+        };
+        widths.forEach((width, i) => {
+          const t = i / steps;
+          const amp = wave(t), room = width * (0.58 + 0.42 * amp);
+          const d = fine ? base + width * amp * 0.42
+            : base + Math.max(line * spacing, room * line / tracks);
+          const p = spot(t, d);
+          if (room >= line * spacing && clear(p)) P.push(p);
+          else flush();
+        });
+        flush();
+      }
+    }
+    return out;
+  }
+
   const ORNAMENTS = /^(flowers|celtic|retro|guilloche)$/;
 
   // Each nested band gets its own rounded perimeter. Offsetting a single perimeter
@@ -409,6 +490,9 @@
   function build(o) {
     const out = [], R = o.root, rand = rng(o.seed || 1), pen = o.pen || 1, band = /^(roman|aztec|beads)$/.test(o.style);
     if (!o.style || o.style === 'none' || R.w < 40 || R.h < 40) return out;
+    if (o.profile === 'fine' || o.profile === 'thin' || o.profile === 'expanding') {
+      return fittedBorder(o, profilePen(o.profile, pen));
+    }
     if (ORNAMENTS.test(o.style)) return ornament(Object.assign({}, o, { pen }));
     const far = field(o.w, o.h, o.rects);
     const want = EDGES[o.from] || EDGES.all, grade = GRADIENTS[o.full] || GRADIENTS.even;
@@ -744,7 +828,7 @@
     return { paths: out, rects: rects };
   }
 
-  const KitFlourish = { build: build, title: title, frame: frame, VINES: /^(flowers|leaves|loops)$/, ORNAMENTS, GRADIENTS: GRADIENTS, STYLES: { none: 'None', flowers: 'Rose and scrolling vines', celtic: 'Celtic ribbon knot', retro: '1970s coach stripes', guilloche: 'Engraved guilloche', leaves: 'Vine and leaves', loops: 'Twisting vines and spirals', roman: 'Roman arches and columns', aztec: 'Aztec steps', beads: 'Strings of beads' },
+  const KitFlourish = { build: build, title: title, frame: frame, VINES: /^(flowers|leaves|loops)$/, ORNAMENTS, PROFILES, profilePen, GRADIENTS: GRADIENTS, STYLES: { none: 'None', flowers: 'Rose and scrolling vines', celtic: 'Celtic ribbon knot', retro: '1970s coach stripes', guilloche: 'Engraved guilloche', leaves: 'Vine and leaves', loops: 'Twisting vines and spirals', roman: 'Roman arches and columns', aztec: 'Aztec steps', beads: 'Strings of beads' },
     FROM: { all: 'All four edges', top: 'The top, hanging', bottom: 'The bottom, growing up', sides: 'The two sides', topsides: 'The top and the sides', topbottom: 'The top and the bottom' },
     FULL: { corners: 'In the corners', middle: 'In the middle of each side', top: 'At the top', bottom: 'At the bottom', sides: 'At the sides', even: 'The same all round' } };
   if (typeof window !== 'undefined') window.KitFlourish = KitFlourish;

@@ -62,18 +62,19 @@
   const FL = window.KitFlourish;
   const BORDER_INK = { match: 'Match lettering', faint: 'Very faint', black: 'Full black' };
   const BORDER_TRACE = { color: '#dcdcdc', width: 0.1 };
-  const DECO = { style: 'none', ink: 'match', from: 'all', full: 'corners', reach: 30, gap: 8, density: 1, layers: 1, loops: 0.5, pen: 0.6, mirror: true, title: false, seed: 1 };
-  const DRANGE = { reach: [8, 80, 1], gap: [3, 30, 0.5], density: [0.3, 2.5, 0.1], layers: [1, 4, 1], loops: [0, 1, 0.05], pen: [0.3, 3, 0.1] };
+  const DECO = { style: 'none', ink: 'match', profile: 'full', from: 'all', full: 'corners', reach: 30, gap: 8, density: 1, layers: 1, loops: 0.5, pen: 0.6, mirror: true, title: false, seed: 1 };
+  const DRANGE = { reach: [8, 80, 1], gap: [1, 30, 0.5], density: [0.3, 2.5, 0.1], layers: [1, 4, 1], loops: [0, 1, 0.05], pen: [0.3, 3, 0.1] };
   function cleanDeco(o) {
     o = o && typeof o === 'object' ? o : {};
     const d = { style: FL.STYLES[o.style] ? o.style : 'none', from: FL.FROM[o.from] ? o.from : DECO.from, full: FL.FULL[o.full] ? o.full : DECO.full, mirror: o.mirror !== false, title: !!o.title, seed: Math.round(num(o.seed, 1, 99999, 1)) };
+    d.profile = typeof o.profile === 'string' && Object.hasOwn(FL.PROFILES, o.profile) ? o.profile : DECO.profile;
     d.ink = o.ink === 'faint' || o.ink === 'black' ? o.ink : DECO.ink;
     Object.keys(DRANGE).forEach(k => { d[k] = num(o[k], DRANGE[k][0], DRANGE[k][1], DECO[k]); });
     d.layers = Math.round(d.layers);
     return d;
   }
   const decorated = p => !!p.deco && (p.deco.style !== 'none' || p.deco.title);
-  const keepsDeco = p => decorated(p) || !!p.deco && (p.deco.ink === 'faint' || p.deco.ink === 'black');
+  const keepsDeco = p => decorated(p) || !!p.deco && (p.deco.ink === 'faint' || p.deco.ink === 'black' || p.deco.profile && p.deco.profile !== DECO.profile);
   const vined = p => !!p.deco && FL.VINES.test(p.deco.style);   // with a vine, the lines round the boxes are drawn by hand too
   function cleanDesign(o) {
     o = o && typeof o === 'object' ? o : {};
@@ -318,7 +319,7 @@
     function decoSvg() {
       const p = D();
       if (!decorated(p)) return '';
-      const { ink, pen } = p.deco;
+      const { ink, profile } = p.deco, pen = FL.profilePen(profile, p.deco.pen);
       const paths = decoPaths(p, t => laid.get(t.id) || layout(t));
       const key = JSON.stringify([paths, ink, pen, p.font, p.tone, p.line, S.angle]);
       if (key !== decoKey) {
@@ -796,7 +797,7 @@
       });
       if (decorated(d)) {
         g.setTransform(z, 0, 0, z, 0, 0); g.beginPath();
-        const { ink, pen } = d.deco, paths = decoPaths(d, layout);
+        const { ink, profile } = d.deco, pen = FL.profilePen(profile, d.deco.pen), paths = decoPaths(d, layout);
         if (ink === 'faint') {
           g.strokeStyle = BORDER_TRACE.color;
           g.lineWidth = BORDER_TRACE.width;
@@ -870,7 +871,7 @@
           '<label class="field slider"><span class="label">Line thickness <output id="ps-line-out"></output></span><input type="range" id="ps-line" min="0.1" max="0.6" step="0.02"></label></div>' +
         '<label class="check"><input type="checkbox" id="ps-link"> Boxes that touch resize together</label><label class="check"><input type="checkbox" id="ps-snap"> Snap to edges and centers</label>' +
         '<h3>Decoration</h3><div class="controls">' +
-          [['dstyle', 'Border', FL.STYLES], ['dink', 'Border ink', BORDER_INK], ['dfrom', 'Grows from', FL.FROM], ['dfull', 'Fullest', FL.FULL]].map(a => '<label class="field"' + (a[0] === 'dstyle' ? '' : ' data-deco-more') + '><span class="label">' + a[1] + '</span><select id="ps-' + a[0] + '">' + Object.keys(a[2]).map(k => '<option value="' + k + '">' + a[2][k] + '</option>').join('') + '</select></label>').join('') + '</div>' +
+          [['dstyle', 'Border', FL.STYLES], ['dink', 'Border ink', BORDER_INK], ['dprofile', 'Border profile', FL.PROFILES], ['dfrom', 'Grows from', FL.FROM], ['dfull', 'Fullest', FL.FULL]].map(a => '<label class="field"' + (a[0] === 'dstyle' ? '' : ' data-deco-more') + '><span class="label">' + a[1] + '</span><select id="ps-' + a[0] + '">' + Object.keys(a[2]).map(k => '<option value="' + k + '">' + a[2][k] + '</option>').join('') + '</select></label>').join('') + '</div>' +
         '<div class="psliders" data-deco-more>' + [['reach', 'Reach into the page'], ['gap', 'Space kept around the words'], ['density', 'How much'], ['layers', 'Nested bands'], ['loops', 'Loops and curls'], ['pen', 'Pen']].map(a => '<label class="field slider"><span class="label">' + a[1] + ' <output id="ps-d' + a[0] + '-out"></output></span><input type="range" id="ps-d' + a[0] + '" min="' + DRANGE[a[0]][0] + '" max="' + DRANGE[a[0]][1] + '" step="' + DRANGE[a[0]][2] + '"></label>').join('') + '</div>' +
         '<label class="check" data-deco-more><input type="checkbox" id="ps-dmirror"> The same on the left and the right</label>' +
         '<label class="check"><input type="checkbox" id="ps-dtitle"> A flourish on each side of the title</label>' +
@@ -946,7 +947,7 @@
       on('#ps-line', 'change', () => { draw(); commit(); });
       /* the decoration */
       const deco = () => D().deco;
-      [['dstyle', 'style'], ['dink', 'ink'], ['dfrom', 'from'], ['dfull', 'full']].forEach(a => on('#ps-' + a[0], 'change', e => { deco()[a[1]] = e.target.value; decoNow(); commit(); syncPage(); }));
+      [['dstyle', 'style'], ['dink', 'ink'], ['dprofile', 'profile'], ['dfrom', 'from'], ['dfull', 'full']].forEach(a => on('#ps-' + a[0], 'change', e => { deco()[a[1]] = e.target.value; decoNow(); commit(); syncPage(); }));
       Object.keys(DRANGE).forEach(k => { on('#ps-d' + k, 'input', e => { deco()[k] = +e.target.value; syncPage(); decoSoon(); }); on('#ps-d' + k, 'change', () => { decoNow(); commit(); }); });
       [['dmirror', 'mirror'], ['dtitle', 'title']].forEach(a => on('#ps-' + a[0], 'change', e => { deco()[a[1]] = e.target.checked; decoNow(); commit(); syncPage(); }));
       on('#ps-link', 'change', e => { D().link = e.target.checked; commit(); });
@@ -1117,16 +1118,22 @@
       press('#ps-orient', p.orient); $('#ps-font').value = p.font; $('#ps-tone').value = p.tone; $('#ps-line').disabled = p.font === 'solid'; $('#ps-line').value = p.line; $('#ps-line-out').textContent = p.line.toFixed(2) + ' mm';
       $('#ps-link').checked = p.link; $('#ps-snap').checked = p.snap;
       const c = p.deco, mmOut = v => v + ' mm';
-      $('#ps-dstyle').value = c.style; $('#ps-dink').value = c.ink; $('#ps-dfrom').value = c.from; $('#ps-dfull').value = c.full; $('#ps-dmirror').checked = c.mirror; $('#ps-dtitle').checked = c.title;
-      Object.keys(DRANGE).forEach(k => { $('#ps-d' + k).value = c[k]; $('#ps-d' + k + '-out').textContent = k === 'density' || k === 'loops' ? Math.round(c[k] * 100) + '%' : k === 'layers' ? c[k] : mmOut(c[k]); });
+      $('#ps-dstyle').value = c.style; $('#ps-dink').value = c.ink; $('#ps-dprofile').value = c.profile; $('#ps-dfrom').value = c.from; $('#ps-dfull').value = c.full; $('#ps-dmirror').checked = c.mirror; $('#ps-dtitle').checked = c.title;
+      Object.keys(DRANGE).forEach(k => {
+        $('#ps-d' + k).value = c[k];
+        const value = k === 'pen' ? FL.profilePen(c.profile, c.pen) : c[k];
+        $('#ps-d' + k + '-out').textContent = k === 'density' || k === 'loops'
+          ? Math.round(value * 100) + '%' : k === 'layers' ? value : mmOut(value);
+      });
       const vine = FL.VINES.test(c.style);
       document.querySelectorAll('[data-deco-more]').forEach(n => { n.hidden = c.style === 'none'; });
       $('#ps-dink').closest('label').hidden = !decorated(p);
-      $('#ps-dloops').closest('label').hidden = !vine;
-      $('#ps-dlayers').closest('label').hidden = !FL.ORNAMENTS.test(c.style);
-      const fixedPattern = c.style === 'celtic' || c.style === 'guilloche';
-      $('#ps-dfull').closest('label').hidden = c.style === 'none' || fixedPattern;
-      $('[data-ps="reseed"]').closest('.pbtns').hidden = c.style === 'none' || fixedPattern;
+      const original = c.profile === 'full';
+      $('#ps-dloops').closest('label').hidden = !vine || !original;
+      $('#ps-dlayers').closest('label').hidden = !(original && FL.ORNAMENTS.test(c.style) || c.profile === 'expanding');
+      const fixedPattern = !original || c.style === 'celtic' || c.style === 'guilloche';
+      $('#ps-dfull').closest('label').hidden = c.style === 'none' || original && fixedPattern;
+      $('[data-ps="reseed"]').closest('.pbtns').hidden = c.style === 'none' || original && fixedPattern;
       $('[data-ps="undo"]').disabled = !undo.length; $('[data-ps="redo"]').disabled = !redo.length;
     }
     function syncSize() {
