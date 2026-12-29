@@ -27,7 +27,7 @@ Letters are drawn as an **inline** by default: white inside, so your pen has cle
 | Character map | Every symbol and Greek letter with its common name and its shorthand: by kind, then A to Z by name. |
 | The alphabet | Every character once, laid out as a grid: each cell holds the black model, an inline trace, then a blank space to write it, and every letter starts left-aligned on the slant line of its column. Capitals on page 1, small letters on page 2, numbers and symbols on page 3, then the extended alphabet: accented and extra Latin letters, Greek, Russian Cyrillic, more symbols and the ligatures ff fi fl ffi ffl. Each script starts a new page and keeps one set of columns from top to bottom. A short last row of the capitals or small letters is closed with fun extras (& and Æ, ß and æ), so the grid comes out even. |
 | Basic strokes | The 14 strokes on one chart, then a sheet per stroke: alone, then inside every letter that uses it. |
-| Letter sheets | Each letter built stroke by stroke on the line, then traced, then written from its start points alone, then a full line of sample words. |
+| Letter sheets | Each letter built stroke by stroke on the line and traced in order; then a line of light, thin inline letters, the same line as a single center line, and a blank line to write on; then its start points alone, and sample words in the same three steps. |
 | Stroke order | Letters grouped by the stroke they start with, every step named, then letter pairs and words for each group. |
 | Quotes | Lines to trace and copy, filed by purpose (below). |
 | Random quote | One quote, every letter broken down stroke by stroke, then the whole quote to trace and copy. |

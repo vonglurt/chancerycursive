@@ -88,7 +88,7 @@ Any pen: font size in pt = nib width in mm × 37.8. [Full table](docs/PRINTING.m
 
 ## Practice the hand
 
-![A worksheet: lowercase a, built stroke by stroke, traced, then written from its start points.](docs/images/worksheet-sample.png)
+![A worksheet: lowercase a, built stroke by stroke, traced, then a line of thin inline letters, a line of center lines and a blank line.](docs/images/worksheet-sample.png)
 
 1. **[Open the worksheets](https://vonglurt.github.io/chancerycursive/#workbook)** and choose a 2.0 mm or 3.0 mm pen.
 2. Print at **100% (Actual size)**, so each letter is exactly as wide as your nib.

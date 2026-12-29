@@ -316,7 +316,7 @@
       add(s) { body += s; },
       /* glyphs repeat a lot on a sheet, so each is drawn once in <defs> and placed with <use> */
       glyph(key, g, ox, oy, u, color) {
-        const k = key + '|' + u + '|' + color;
+        const k = key + '|' + u + '|' + color + '|' + S.trace + '|' + S.modelLook;   // a sheet can hold one letter in two looks
         let ref = defs.get(k);
         if (!ref) { ref = { id: id + 'g' + defs.size, svg: '' }; ref.svg = '<g id="' + ref.id + '">' + glyphAt(g, 0, 0, u, color) + '</g>'; defs.set(k, ref); }
         body += '<use xlink:href="#' + ref.id + '" x="' + r2(ox) + '" y="' + r2(oy) + '"/>';
@@ -674,15 +674,21 @@
     /* the words line is filled edge to edge; with a very small pen the list starts again once every word is used */
     let wq = words.slice();
     if (rows.length) { const room = (rows[0].end - rows[0].x) / rows[0].u; while (words.length && unitWidth(wq) < room) wq = wq.concat(words); }
-    const plan = rows.length >= 7 ? ['build', 'steps', 'run', 'hints', 'alt', 'words', 'model', 'blank']
-                                   : ['build', 'steps', 'run', 'hints', 'words', 'blank'];
+    /* after the build-up, the practice runs in threes: a line of light, thin inline letters, the same line as a
+       single center line, then a blank line to write on. First the letter, then its sample words. */
+    const plan = rows.length >= 7 ? ['build', 'steps', 'trace', 'center', 'blank', 'hints', 'words', 'wordsCenter', 'blank']
+                                   : ['build', 'steps', 'trace', 'center', 'blank', 'words'];
+    const asInline = fn => withState({ trace: 'inline' }, fn), asLine = fn => withState({ trace: 'single' }, fn);
+    let shown = wq;
     rows.forEach((row, i) => {
       const m = plan[i] || 'blank';
       if (m === 'build') buildRow(sh, row, ch, g, false);
       else if (m === 'steps') buildRow(sh, row, ch, g, true);
-      else if (m === 'words') { if (wq.length) wq = wordsRow(sh, row, wq, C.ghost); }
+      else if (m === 'trace') asInline(() => fillRow(sh, row, ch, g, m));
+      else if (m === 'center') asLine(() => fillRow(sh, row, ch, g, m));
+      else if (m === 'words') { if (wq.length) { shown = wq; wq = asInline(() => wordsRow(sh, row, wq, C.ghost)); } }
+      else if (m === 'wordsCenter') { if (shown.length) asLine(() => wordsRow(sh, row, shown, C.ghost)); }
       else if (m === 'hints') hintRow(sh, row, g);
-      else if (m !== 'blank') fillRow(sh, row, ch, g, m);
     });
     return sh.html();
   }
@@ -2636,7 +2642,7 @@
     /* each lesson is a kata: one form, repeated session after session until it is exact */
     if (S.wbStrokes) sec.push({ title: 'Basic strokes', kata: 'pull each of the 14 strokes ten times, slowly, until every one matches its card.', about: 'The 14 strokes on one chart, then a sheet for each stroke: on its own, then inside the letters that use it.',
       html: sheetStrokeChart() + upTo(14).map(i => sheetStroke(i + 1)).join('') });
-    if (S.wbLetters) sec.push({ title: 'Letters ' + label, kata: 'one letter family a session; build each letter from its strokes until you can write it without the trace.', about: 'Each letter built up stroke by stroke on the line, traced in order, written from start points alone, then a full line of sample words. Review sheets close the lesson.',
+    if (S.wbLetters) sec.push({ title: 'Letters ' + label, kata: 'one letter family a session; build each letter from its strokes until you can write it without the trace.', about: 'Each letter built up stroke by stroke on the line and traced in order; then a line of light, thin inline letters, the same line as a single center line, and a blank line to write on; then its start points alone, and sample words in the same three steps. Review sheets close the lesson.',
       html: [...chars].map(sheetLetter).join('') + reviewSheets(chars) });
     if (S.wbOrder) sec.push({ title: 'Stroke order and joins', kata: 'one group a session: a line of pairs, then a line of words, until the spacing stays even.', about: 'Letters grouped by the stroke they start with, every step named, then letter pairs and words for each group.',
       html: withState({ arrange: 'group', combos: 'both' }, () => sheetsOrder(chars)) });
