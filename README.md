@@ -24,7 +24,7 @@
 |    in calligraphy    |   |  for your computer   |   |      with a pen      |
 +----------------------+   +----------------------+   +----------------------+
             |                          |                          |
-[ <a href="https://vonglurt.github.io/chancerycursive/#poster"><b>Open the sign maker</b></a> ]    [ <a href="https://github.com/vonglurt/chancerycursive/releases/download/v1.19.0/chancery-cursive-fonts-v1.19.0.zip"><b>Download the latest</b></a> ]    [ <a href="https://vonglurt.github.io/chancerycursive/#workbook"><b>Open the worksheets</b></a> ] 
+[ <a href="https://vonglurt.github.io/chancerycursive/#poster"><b>Open the sign maker</b></a> ]    [ <a href="https://github.com/vonglurt/chancerycursive/releases/download/v1.24.0/chancery-cursive-fonts-v1.24.0.zip"><b>Download the latest</b></a> ]    [ <a href="https://vonglurt.github.io/chancerycursive/#workbook"><b>Open the worksheets</b></a> ] 
             |                          |                          |
  1. Pick a sign             1. Unzip it                1. Pick your pen
  2. Type your words         2. Open the .otf files     2. Print at 100%
@@ -68,7 +68,7 @@ The same designer lays out quotes, words around a painting, and formulas and pro
 
 ![Chancery Cursive, Chancery Cursive Inline and Chancery Cursive Split Nib, each in Regular and Italic.](docs/images/font-families.png)
 
-1. **[Download the fonts, v1.19.0](https://github.com/vonglurt/chancerycursive/releases/download/v1.19.0/chancery-cursive-fonts-v1.19.0.zip)** (.zip, 6 MB).
+1. **[Download the fonts, v1.24.0](https://github.com/vonglurt/chancerycursive/releases/download/v1.24.0/chancery-cursive-fonts-v1.24.0.zip)** (.zip, 6 MB).
 2. Unzip it and open the `.otf` files.
 3. Click **Install**. [Steps for Mac, Windows, Linux and older systems](fonts/INSTALL.md)
 
@@ -96,9 +96,9 @@ Any pen: font size in pt = nib width in mm × 37.8. [Full table](docs/PRINTING.m
 
 | Ready to print | File |
 | :--- | :--- |
-| The full workbook | [Landscape, PDF](https://github.com/vonglurt/chancerycursive/releases/download/v1.19.0/chancery-cursive-v1.19.0-workbook-2.0mm-landscape.pdf) · [Portrait, PDF](https://github.com/vonglurt/chancerycursive/releases/download/v1.19.0/chancery-cursive-v1.19.0-workbook-2.0mm-portrait.pdf) |
-| The alphabet | [Landscape, PDF](https://github.com/vonglurt/chancerycursive/releases/download/v1.19.0/chancery-cursive-v1.19.0-alphabet-2.0mm-landscape.pdf) · [Portrait, PDF](https://github.com/vonglurt/chancerycursive/releases/download/v1.19.0/chancery-cursive-v1.19.0-alphabet-2.0mm-portrait.pdf) |
-| The whole kit, to use offline | [One HTML file](https://github.com/vonglurt/chancerycursive/releases/download/v1.19.0/chancery-cursive-v1.19.0-offline.html), opened in any browser |
+| The full workbook | [Landscape, PDF](https://github.com/vonglurt/chancerycursive/releases/download/v1.24.0/chancery-cursive-v1.24.0-workbook-2.0mm-landscape.pdf) · [Portrait, PDF](https://github.com/vonglurt/chancerycursive/releases/download/v1.24.0/chancery-cursive-v1.24.0-workbook-2.0mm-portrait.pdf) |
+| The alphabet | [Landscape, PDF](https://github.com/vonglurt/chancerycursive/releases/download/v1.24.0/chancery-cursive-v1.24.0-alphabet-2.0mm-landscape.pdf) · [Portrait, PDF](https://github.com/vonglurt/chancerycursive/releases/download/v1.24.0/chancery-cursive-v1.24.0-alphabet-2.0mm-portrait.pdf) |
+| The whole kit, to use offline | [One HTML file](https://github.com/vonglurt/chancerycursive/releases/download/v1.24.0/chancery-cursive-v1.24.0-offline.html), opened in any browser |
 
 ---
 
