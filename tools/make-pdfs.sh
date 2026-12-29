@@ -37,8 +37,8 @@ J=(
  words-plaques-2.0mm "view=words&coll=plaque&quote=all"
  words-epitaphs-2.0mm "view=words&coll=memorial&quote=all"
  words-declarations-and-certificates-2.0mm "view=words&coll=declaration&quote=all"
- workbook-a-f-2.0mm "view=workbook&wbSet=af&$PICKS&$COMP"
- workbook-a-z-2.0mm "view=workbook&wbSet=lc&$PICKS&$COMP"
+ workbook-a-f-2.0mm "view=workbook&wbSet=af&wbSigns=0&$PICKS&$COMP"
+ workbook-a-z-2.0mm "view=workbook&wbSet=lc&wbSigns=0&$PICKS&$COMP"
  workbook-everything-2.0mm "view=workbook&wbSet=all&$PICKS&$COMP"
  workbook-everything-2.0mm-landscape "view=workbook&wbSet=all&orient=landscape&$PICKS&$COMP"
  tournament-round-robin-7-seats "view=tournament&tnFormat=rr&tnSeats=7"
@@ -76,7 +76,7 @@ for name q in ${(kv)J}; do
   # the kit reads the FIRST value of a repeated key, so defaults go in only when the job has none
   extra=""; [[ "$q" == *orient=* ]] || extra="$extra&orient=portrait"; [[ "$q" == *pen=* ]] || extra="$extra&pen=2"
   url="file://$PWD/index.html?$BASE&$q$extra"
-  "$CH" --headless=new --disable-gpu --no-pdf-header-footer --user-data-dir="$TMP/prof" --virtual-time-budget=60000 --print-to-pdf="print/$name.pdf" "$url" 2>/dev/null
+  "$CH" --headless=new --disable-gpu --no-pdf-header-footer --user-data-dir="$TMP/prof" --virtual-time-budget=120000 --print-to-pdf="print/$name.pdf" "$url" 2>/dev/null
   n=$(python3 -c "import re;print(len(re.findall(rb'/Type\s*/Page[^s]',open('print/$name.pdf','rb').read())))")
   echo "$name $n"
 done

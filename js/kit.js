@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  const VERSION = '1.23.0';   // printed on every sheet, so a page shows which release it came from
+  const VERSION = '1.24.0';   // printed on every sheet, so a page shows which release it came from
   const KIT = window.KIT;
   const QUOTES = window.KIT_QUOTES || [];
   const PAPER = {
@@ -61,7 +61,7 @@
     wscale: 1, track: 0, wordsp: 3.8, arrange: 'group', combos: 'both',
     paperGuides: 'full', compText: COMP_DEFAULT, compAlign: 'center', compModel: 'ghost',
     compGuides: 'edges', compEdge: 16, compCenter: false, compExtra: 0, compAppendix: false, compTitle: false, compSizing: false, compLabels: false, compLadder: false,
-    wbSet: 'all', defaultsV: 2, wbN: 3, wbPicks: '', wbStrokes: true, wbLetters: true, wbOrder: true, wbQuotes: true, wbCompose: true, wbPaper: true, wbAlphabet: true,
+    wbSet: 'all', defaultsV: 2, wbN: 3, wbPicks: '', wbStrokes: true, wbLetters: true, wbOrder: true, wbQuotes: true, wbCompose: true, wbPaper: true, wbAlphabet: true, wbSigns: true,
     tnFormat: 'rr', tnSeats: 6, tnGuide: true, tnGuidePen: 2,
     tnNames: 'Franklin, Adams, Jefferson, Madison, Hamilton, Jay', tnFill: false, tnFillBlack: false, tnPractice: false,
     poster: { made: false, orient: 'portrait', tiles: [] },   // the page designer's boxes: js/poster.js
@@ -2649,7 +2649,23 @@
       about: S.compText === COMP_DEFAULT ? 'The finale: letter your own congratulations. Trace the centered example, then write it out clean for display.'
                                          : 'The finale: your own text from the dashboard. Trace the centered example, then write it out clean for display.',
       html: withState({ compAppendix: false, compExtra: 0, compTitle: true, compSizing: true, compLabels: true, compLadder: true }, sheetsComposition) });
+    /* after the finale: every sign, quote and template of the page designer, a page each, to trace */
+    if (S.wbSigns && signCount()) sec.push({ title: 'Signs, quotes and templates', kata: 'one sign a session: follow the line with the middle of your nib, then letter the sign again on clean paper.',
+      about: 'All ' + signCount() + ' pages of the page designer, each in a gray border: signs, quotes, formulas, proofs, the great works and Lean. Each is a single faint line where the middle of the nib travels, with its pens named at the foot.',
+      html: sheetsSigns() });
     return sec;
+  }
+  /* a template of the page designer as a sheet to trace: a single faint line inside a gray border, its name and pens at the foot */
+  const signCount = () => POSTER.templates().length;
+  function sheetsSigns() {
+    const P = paper();
+    return POSTER.templates().map(o => {
+      const sh = Sheet(o.name + ', to trace'), pg = POSTER.trace(o.design, S.orient), e = pg.edge;
+      sh.add(pg.svg + '<rect x="' + e + '" y="' + e + '" width="' + r2(P.w - 2 * e) + '" height="' + r2(P.h - 2 * e) + '" fill="none" stroke="' + pg.color + '" stroke-width="0.2"/>');
+      sh.add(txt(e + 2, P.h - e - 1.2, o.group + ' · ' + o.name + (pg.pens.length ? ' · ' + pg.pens.map(n => n.toFixed(1)).join(', ') + ' mm pen' + (pg.pens.length > 1 ? 's' : '') : ''), 1.8, C.faint));
+      sh.add(txt(P.w - e - 2, P.h - e - 1.2, PAGE_TOKEN, 1.8, C.faint, { anchor: 'end' }));
+      return sh.html();
+    }).join('');
   }
   function withFooter(sheetHtml, text) { return sheetHtml.replace(PAGE_TOKEN, esc(text + ' · v' + VERSION)); }
   function sheetsWorkbook() {
@@ -2659,6 +2675,7 @@
     let page = contentsPage + 1;
     sections.forEach((s, i) => { s.n = i + 1; s.start = page; page += s.pages.length; s.end = page - 1; });
     const total = page - 1, P = paper(), x0 = M.l, x1 = P.w - M.r, chars = Math.floor((x1 - x0) / 1.32);
+    const tight = sections.length > 6 && P.h < 230 ? 1 : 0;   // seven lessons on a landscape page: the rows sit closer
     const sh = Sheet('Workbook contents');
     let y = header(sh, 'Chancery Cursive Workbook', 'Every lesson in order, from single strokes to a finished composition. ' + specLine());
     sh.add(txt(x0, y + 3, 'HOW TO USE THIS WORKBOOK', 2.2, C.label, { weight: 600, ls: 0.3 }));
@@ -2667,8 +2684,7 @@
       'Tick a box for each session you practice a kata, and move on when a whole session goes cleanly; come back whenever a stroke feels shaky. ' +
       'Print at 100% (Actual size) so the nib widths stay true.';
     wrap(intro, chars).forEach(l => { sh.add(txt(x0, y, l, 2.9, C.ink)); y += 4.3; });
-    y += 1.5;
-    y += 3;
+    y += 4.5 - 2 * tight;
     sh.add(txt(x0, y + 3, 'CONTENTS AND KATAS', 2.2, C.label, { weight: 600, ls: 0.3 }));
     sh.add(txt(x1, y + 3, total + ' pages', 2.2, C.label, { anchor: 'end' }));
     y += 6;
@@ -2685,7 +2701,7 @@
       sh.add('<rect x="' + r2(x0) + '" y="' + r2(y + 3) + '" width="5" height="5" fill="none" stroke="' + C.ink + '" stroke-width="0.2"/>');
       sh.add(txt(x0 + 9, y + 5, 'LESSON ' + s.n, 2.1, C.label, { weight: 600, ls: 0.3 }));
       sh.add(txt(x0 + 9, y + 10.4, s.title, 4.6, C.ink, { font: F.disp, italic: true, weight: 500 }));
-      let ay = y + 15;
+      let ay = y + 15 - tight;
       wrap(s.about, Math.floor((x1 - x0 - 60) / 1.12)).forEach(l => { sh.add(txt(x0 + 9, ay, l, 2.4, C.label)); ay += 3.3; });
       if (s.kata) wrap('Kata: ' + s.kata, Math.floor((x1 - x0 - 60) / 1.3)).forEach(l => { sh.add(txt(x0 + 9, ay + 0.5, l, 3.0, C.ink, { font: F.disp, italic: true })); ay += 3.9; });
       sh.add(txt(x1, y + 5, s.start === s.end ? 'page ' + s.start : 'pages ' + s.start + '–' + s.end, 2.6, C.ink, { anchor: 'end', weight: 600 }));
@@ -2694,7 +2710,7 @@
       const bx0 = x1 - 7 * 4.2 + 1.2;
       for (let k = 0; k < 7; k++) sh.add('<rect x="' + r2(bx0 + k * 4.2) + '" y="' + r2(y + 13.6) + '" width="3" height="3" fill="none" stroke="' + C.label + '" stroke-width="' + LW + '"/>');
       sh.add(txt(bx0 - 1.5, y + 16.1, 'sessions', 2.0, C.faint, { anchor: 'end' }));
-      y = Math.max(ay, y + 17) + 2.5;
+      y = Math.max(ay, y + 17) + 2.5 - 2 * tight;
     });
     sh.add(line(x0, y, x1, y, C.hair, LW));
     sh.add(txt(x0, y + 5, 'Chancery Cursive Practice Kit · free and open source under the MIT License · vonglurt.github.io/chancerycursive', 2.1, C.faint));
@@ -2867,7 +2883,7 @@
     if (q.get('slant')) S.slant = parseFloat(q.get('slant'));
     ['paper', 'orient', 'trace', 'modelLook', 'set', 'custom', 'text', 'view', 'coll', 'quote', 'layout', 'ink', 'studyColl', 'strokesShow', 'arrange', 'combos', 'paperGuides', 'compText', 'compAlign', 'compModel', 'compGuides'].forEach(k => { if (q.get(k)) S[k] = q.get(k); });
     ['compEdge', 'compExtra'].forEach(k => { if (q.get(k) && !isNaN(parseFloat(q.get(k)))) S[k] = parseFloat(q.get(k)); });
-    ['compCenter', 'compAppendix', 'compTitle', 'compSizing', 'compLabels', 'compLadder', 'wbStrokes', 'wbLetters', 'wbOrder', 'wbQuotes', 'wbCompose', 'wbPaper', 'wbAlphabet'].forEach(k => { if (q.get(k)) S[k] = q.get(k) === '1'; });
+    ['compCenter', 'compAppendix', 'compTitle', 'compSizing', 'compLabels', 'compLadder', 'wbStrokes', 'wbLetters', 'wbOrder', 'wbQuotes', 'wbCompose', 'wbPaper', 'wbAlphabet', 'wbSigns'].forEach(k => { if (q.get(k)) S[k] = q.get(k) === '1'; });
     if (q.get('wbSet')) S.wbSet = q.get('wbSet');
     if (q.get('wbN')) S.wbN = Math.min(10, Math.max(1, parseInt(q.get('wbN'), 10) || 3));
     if (q.get('wbPicks')) S.wbPicks = q.get('wbPicks');
@@ -3027,7 +3043,7 @@
     $('#model-look').value = S.modelLook;
     $('#paper').value = S.paper; $('#orient').value = S.orient; $('#ink').value = S.ink; $('#slant').value = String(S.slant);
     $('#wb-set').value = SETS[S.wbSet] ? S.wbSet : 'all'; $('#wb-n').value = String(S.wbN);
-    ['strokes', 'letters', 'order', 'quotes', 'compose', 'paper', 'alphabet'].forEach(k => { $('#wb-' + k).checked = S['wb' + k[0].toUpperCase() + k.slice(1)]; });
+    ['strokes', 'letters', 'order', 'quotes', 'compose', 'paper', 'alphabet', 'signs'].forEach(k => { $('#wb-' + k).checked = S['wb' + k[0].toUpperCase() + k.slice(1)]; });
     $('#comp-edge').value = String(S.compEdge); $('#comp-edge-out').textContent = S.compEdge + ' mm';
     $('#comp-center').checked = S.compCenter;
     ['title', 'sizing', 'labels', 'ladder'].forEach(k => { $('#comp-' + k).checked = S['comp' + k[0].toUpperCase() + k.slice(1)]; });
@@ -3197,7 +3213,7 @@
     $('#wb-set').addEventListener('change', e => { S.wbSet = e.target.value; render(); });
     $('#wb-n').addEventListener('change', e => { S.wbN = parseInt(e.target.value, 10) || 3; S.wbPicks = ''; render(); });
     $('#wb-reroll').addEventListener('click', () => { S.wbPicks = ''; render(); });
-    ['strokes', 'letters', 'order', 'quotes', 'compose', 'paper', 'alphabet'].forEach(k => {
+    ['strokes', 'letters', 'order', 'quotes', 'compose', 'paper', 'alphabet', 'signs'].forEach(k => {
       $('#wb-' + k).addEventListener('change', e => { S['wb' + k[0].toUpperCase() + k.slice(1)] = e.target.checked; render(); });
     });
     $('#comp-align').addEventListener('change', e => { S.compAlign = e.target.value; render(); });

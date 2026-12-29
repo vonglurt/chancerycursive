@@ -1319,6 +1319,7 @@
     sign('coach', 'Scenic route', 'Scenic Route', 'Take the long way', { style: 'retro', reach: 36, full: 'even', mirror: false });
     sign('engraving', 'Engraved certificate', 'Certificate', 'With distinction', { style: 'guilloche', reach: 34, full: 'even', pen: 0.45 });
     sign('ivy', 'Reading room', 'Reading Room', 'Quiet, please', { style: 'leaves', from: 'top', full: 'even', reach: 44, density: 1.4 });
+    sign('joy', 'Joy, with swashes', 'Joy', 'to the world', { style: 'leaves', from: 'topbottom', full: 'sides', title: true, reach: 40, loops: 0.6, seed: 21 });
     sign('forum', 'The forum', 'The Forum', 'Debate at noon', { style: 'roman', from: 'topsides', reach: 42 });
   }
   if (typeof module !== 'undefined') module.exports = KitFlourish;

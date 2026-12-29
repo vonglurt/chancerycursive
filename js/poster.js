@@ -362,6 +362,22 @@
     }
     function decoNow() { clearTimeout(decoTimer); const g = host && host.querySelector('[data-deco]'); if (g) { const s = decoSvg(); if (g.dataset.key !== decoKey || !s) { g.innerHTML = s; g.dataset.key = s ? decoKey : ''; } } }
     const decoSoon = () => { clearTimeout(decoTimer); decoTimer = setTimeout(decoNow, 220); };
+    /* a template as a page of the workbook, to trace: everything on it one faint line, the thinnest, where the middle of the
+       nib travels. The page being designed is left as it was. Gives the drawing and the pens the words are written with */
+    function tracePage(raw, orient) {
+      const was = S.poster, P = size(), p = cleanDesign(Object.assign(copy(facingWay(raw, orient)), { made: true, tone: 'light', font: 'single', line: 0.1 }));
+      if (p.pw && p.ph && (p.pw !== P.w || p.ph !== P.h)) {
+        const kx = P.w / p.pw, ky = P.h / p.ph;
+        p.tiles.forEach(t => { t.x *= kx; t.w = Math.max(MIN, t.w * kx); t.y *= ky; t.h = Math.max(MIN, t.h * ky); });
+      }
+      p.pw = P.w; p.ph = P.h;
+      S.poster = p;
+      try {
+        const body = p.tiles.map(t => tileSvg(t, false)).join('');
+        const paths = decoPaths(p, t => laid.get(t.id) || layout(t)), deco = paths.length ? K.centerLine(paths, TONES.light, p.line) : '';   // the border too, whatever its own ink
+        return { svg: deco + body, color: TONES.light, edge: MARGIN, pens: [...new Set(p.tiles.filter(t => t.type === 'text' && t.text.trim()).map(t => t.nib))].sort((x, y) => x - y) };
+      } finally { p.tiles.forEach(t => laid.delete(t.id)); S.poster = was; }
+    }
     function tileSvg(t, draft) {
       return t.type === 'text' ? wordsSvg(t, draft) : t.type === 'pic' ? pictureSvg(t) : '';
     }
@@ -1223,7 +1239,7 @@
       layout: key => { if (LAYOUTS[key]) applyLayout(key); }, layoutAt: layoutAt, fit: layout, thumbOf: presetThumb, face: (raw, orient) => cleanDesign(facingWay(raw, orient)),
       preset: (id, orient) => { const p = PRESETS.find(o => o.id === id); if (p) { const w = orient === 'landscape' || orient === 'portrait' ? orient : ''; applyDesign(facingWay(p.design, w)); if (p.id) from = { id: p.id, way: w, tiles: JSON.stringify(pack(D()).tiles) }; tab = groupOf(p); chooseMain(); } },
       design(code) { try { const d = JSON.parse(decodeURIComponent(escape(atob(String(code).replace(/-/g, '+').replace(/_/g, '/'))))); if (d && Array.isArray(d.tiles)) { applyDesign(d); if (d.font) setFont(d.font); chooseMain(); } } catch (e) { /* not a design: the page stays as it was */ } },
-      font: setFont,
+      font: setFont, trace: tracePage, templates: () => PRESETS.map(p => ({ name: p.name, group: groupOf(p), design: p.design })),
       border(style, from) { ensure(); S.poster.deco = cleanDeco(Object.assign({}, D().deco, { style: style }, from ? { from: from } : {})); },
       /* the dashboard's tile: every kind of page the designer can start from, a card for each page of a kind, and opening one */
       kindOptions: kindOptions, paint: paint,
