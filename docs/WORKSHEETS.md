@@ -13,7 +13,7 @@ The map at the top, **You are here**, leads to three sections: **Make a sign**, 
 | **Make a sign** | The page designer, with a list of everything it can start from: signs, quotes, the great works, engineering side by side, proofs in Lean, formulas and blank layouts. Pick a kind to see its pages, and press one to open it and change the words. Only the letters, borders and pictures print. |
 | **Get the font** | The newest font package to download, with the install steps for each computer. |
 | **The alphabet, on two pages** | One press prints the capitals and the small letters: two pages for a 2.0 mm pen, six for a 3.0 mm pen. The whole alphabet, with every script and symbol, is under **More sheets**. |
-| **The full workbook** | Every lesson in one printout: the alphabet, a contents page that doubles as a kata plan, then strokes, letters, stroke order, quotes and a final composition, and after it every sign, quote and template of the page designer, 517 pages, each a single faint line inside a gray border. |
+| **The full workbook** | Every lesson in one printout: the alphabet, a contents page that doubles as a kata plan, then strokes, letters, stroke order, quotes and a final composition, and after it every sign, quote and template of the page designer, 557 pages, each a single faint line inside a gray border. |
 | **Review letters** | Letter sheets for the characters you pick: everything, a–z, A–Z, 0–9, symbols, **Extras** (accented Latin letters, Greek, Cyrillic, more symbols and ligatures), **Math and logic**, **Electrical**, a–f or your own. |
 | **Write your own text** | A trial area to trace, then a clean final area with marks only on the outer border. It prints as clean paper: no title, page numbers or labels, only your text and the guides. |
 | **Chess tournament** | A blank tournament sheet to fill in on the night, in calligraphy, on one landscape page, after a page of stroke directions. Pick the format: round robin, knockout, double elimination, Swiss, pools and final, or arena. Type the players' names to have them written in the plaques, ready to trace or in black. **All rules explained** prints the rules, a page for each format. |
@@ -112,13 +112,13 @@ Under **The whole page**, select **Inner Line** and enable **Botanical inline fi
 
 Eight designs in **Decorated signs** show the new pen paths. Pomegranate Court pairs pointed arches with floral sprays. Penman’s Garden combines looping swashes and leaves. Treasury Swag hangs ribbons beside a fluted seal. Illuminated Margin follows a vine around the page. Laurel & Plume uses feather shafts and individual barbs. Regency Cameo repeats engraved scrolls. Signature Flourish leaves the sides open in its sample. Mariner’s Star uses compass roses.
 
-The Quotes, Mark Twain, Great Works and Side by side templates reserve space for these borders. **Expanding band** fits individual motifs into the available margin. Narrow sections simplify to fine curves, and a motif drops out when the clearance would be too small. Choose **Very faint** to trace the same paths by hand or **Full black** to see the nib strokes.
+The Quotes, Mark Twain, Gen Z slang, Gen X slang, Great Works and Side by side templates reserve space for these borders. **Expanding band** fits individual motifs into the available margin. Narrow sections simplify to fine curves, and a motif drops out when the clearance would be too small. Choose **Very faint** to trace the same paths by hand or **Full black** to see the nib strokes.
 
 ### Templates
 
 **Copy a link**, under **Keep this design**, copies a link that opens the page you see. For one of the kit's templates it is short, such as `?view=poster&posterPreset=sagan-evidence`; once you change the page, the whole design is written into the link. Pictures stay in your browser and are not in it.
 
-A template is a whole design: its boxes, words, pens, letter settings, orientation and line. Loading one replaces the page; **Undo** brings the old page back. The templates are filed by kind in the list under **Start from** (Signs, Quotes, Mark Twain, Formulas, Proofs, Impulse proofs, Communication proofs, Circuit proofs, Statics, Dynamics, Mechanics of materials, Thermodynamics, Electromagnetics, Control systems, Worked pages, the five great works, Side by side, the Lean sets, and Yours once you save one), each card shows its page in small, and the search field finds one by its name or its words.
+A template is a whole design: its boxes, words, pens, letter settings, orientation and line. Loading one replaces the page; **Undo** brings the old page back. The templates are filed by kind in the list under **Start from** (Signs, Quotes, Mark Twain, Gen Z slang, Gen X slang, Formulas, Proofs, Impulse proofs, Communication proofs, Circuit proofs, Statics, Dynamics, Mechanics of materials, Thermodynamics, Electromagnetics, Control systems, Worked pages, the five great works, Side by side, the Lean sets, and Yours once you save one), each card shows its page in small, and the search field finds one by its name or its words.
 
 **Edge to edge.** A page design prints with no border, title or page number. Words run to 6 mm from the edge of the paper, about as near as a home printer reaches, and room for a painting runs to the edge itself. Choose **Add a scalloped outline** for an individual item. The designer fits themed pen strokes into the horizontal and vertical gaps between neighboring items. A gap too narrow for the pen stays open.
 
@@ -132,6 +132,8 @@ A template is a whole design: its boxes, words, pens, letter settings, orientati
   - With no author, the words filling the page: Shortest path to happiness, Free speech and an audience, A place for Cantor.
   - With room for a painting: Slow and steady and Here comes the sun (beside the words), Bloom and A single step (above them).
 - **Mark Twain**: 15 of his lines in the same shapes, each checked against his books or notebooks. They are also a list on the Quotes sheets.
+- **Gen Z slang**: 14 sayings of the 2020s, from “6 7!” to “No cap.”, each explained below it in the same slang, and four lines about the way they are spoken. They are also a list on the Quotes sheets, under Just for fun.
+- **Gen X slang**: 22 sayings of the 1980s and 1990s, from “Whatever.” to “I want my MTV.”, each explained below it in the same slang. They are also a list on the Quotes sheets, under Just for fun.
 - **Formulas**, in the same style with the formula's name below: Euler’s identity and formula, Pythagoras, the quadratic formula, the Gaussian integral, the Basel problem, the fundamental theorem, the derivative, the Laplace transform, Taylor series, Bayes’ theorem, the binomial theorem, Fermat, F = ma, E = mc² and Maxwell’s equations.
 - **Proofs**, each with a title and who first gave it: √2 is irrational, infinitely many primes, 1 + 2 + … + n, the odd numbers add up to a square, the geometric series, the derivative of x², Pythagoras, the quadratic formula and Cantor’s diagonal argument, in words and with the diagonal drawn out in a grid of 0s and 1s.
 - **Impulse proofs**, on the Dirac delta: its area, sifting, scaling, the unit step, the doublet, its flat spectrum, a cosine as two impulses, the impulse train, convolution, the transfer function and the impulse response of an RC circuit.
@@ -194,11 +196,11 @@ Five books, in the order of *On the Shoulders of Giants: The Great Works of Phys
 | Advice and goals | Presidents, other languages, Alan Watts, Mark Twain, duty and conviction, peace and love, bucket list |
 | Faith and philosophy | Ten Commandments, Qur'an, Tao Te Ching, Buddhist teachings |
 | Movies, TV and games | Star Trek, Rules of Acquisition, The Godfather, The Matrix, anime and gaming |
-| Just for fun | Satirical advice, Demotivators, LinkedIn parodies |
+| Just for fun | Gen Z slang, Gen X slang, satirical advice, Demotivators, LinkedIn parodies |
 | Word lists | Cities, rivers, waterways |
 
 ## The workbook as katas
 
 Each lesson is a kata: one form, repeated until it is exact. The contents page gives every lesson one line saying what to repeat and seven boxes to tick, one per session. Move on when a whole session goes cleanly.
 
-The last lesson, **Signs, quotes and templates**, is every page of the page designer to trace, in the order of its tabs: signs, quotes, formulas, proofs, the great works, side by side and Lean. Each page is drawn as a single line, the path the middle of the nib follows, in light gray at 0.10 mm, the thinnest the kit prints, inside a gray border. The foot of each page names the template and the pens its words are written with. It makes the workbook about 690 pages; untick it under **Settings**, **Lessons to include**, for the lessons alone.
+The last lesson, **Signs, quotes and templates**, is every page of the page designer to trace, in the order of its tabs: signs, quotes, formulas, proofs, the great works, side by side and Lean. Each page is drawn as a single line, the path the middle of the nib follows, in light gray at 0.10 mm, the thinnest the kit prints, inside a gray border. The foot of each page names the template and the pens its words are written with. It makes the workbook about 730 pages; untick it under **Settings**, **Lessons to include**, for the lessons alone.

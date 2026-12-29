@@ -97,7 +97,7 @@
       design.deco = { style: plateStyles[i % plateStyles.length], profile: 'thin', gap: 1.5,
         pen: 0.4, full: 'even', ink: 'black' };
     }
-    if (design.deco || !/^(Quotes$|Mark Twain$|[1-5]\. |Side by side$)/.test(group)) return;
+    if (design.deco || !/^(Quotes$|Mark Twain$|Gen Z slang$|Gen X slang$|[1-5]\. |Side by side$)/.test(group)) return;
     const margin = panels || group === 'Side by side' ? 8 : 12;
     const sx = (design.pw - 2 * margin) / design.pw, sy = (design.ph - 2 * margin) / design.ph;
     design.tiles = design.tiles.map(t => {
@@ -874,7 +874,7 @@
     /* the templates, filed under tabs: the kit's groups in the order they come in presets.js, then yours, then all of them */
     const ALL = 'All', YOURS = 'Yours', ROOM = 'Blank layouts', groupOf = p => p.group || 'More';
     /* the kinds of page, for the list on the front page and the one in the designer */
-    const SHELVES = [['Signs, quotes and art', /^(Signs|Decorated signs|Quotes|Mark Twain|Blank layouts|Yours)$/], ['The great works', /^\d\. /], ['Side by side, and Lean', /^(Side by side|Lean)/], ['Formulas and proofs', /./]];
+    const SHELVES = [['Signs, quotes and art', /^(Signs|Decorated signs|Quotes|Mark Twain|Gen Z slang|Gen X slang|Blank layouts|Yours)$/], ['The great works', /^\d\. /], ['Side by side, and Lean', /^(Side by side|Lean)/], ['Formulas and proofs', /./]];
     const kinds = () => [...new Set(PRESETS.map(groupOf))].map(g => ({ name: g, n: PRESETS.filter(p => groupOf(p) === g).length })).concat({ name: ROOM, n: Object.keys(LAYOUTS).length }, S.presets.length ? { name: YOURS, n: S.presets.length } : []);
     function kindOptions(all) {
       const left = kinds();
